@@ -1,9 +1,9 @@
 import http, { request } from "http";
+import {routes} from "./routes/routes.js"
 
 const servidor = http.createServer((requisicao, resposta) => {
     console.log(requisicao.method, requisicao.url); 
-    resposta.writeHead(200, {'Content-Type': 'text/plain'})
-    resposta.end("Ola, voce");
+    routes(requisicao, resposta)
 });
 
 servidor.listen(3000, () => {
