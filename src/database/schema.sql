@@ -114,3 +114,53 @@ alter table plantas
 add column saude int not null;
 
 describe plantas;
+
+insert into admin(nomeAdmin, senhaAdmin, emailAdmin, usuario_id)
+values("Lula","lula13@gmail.com","vaitodomundosifude13", 3);
+
+
+
+INSERT INTO dashboard (
+    totalUsers,
+    totalPlants,
+    totalPosts,
+    denuncias,
+    bloqueios,
+    plantsVivas,
+    usersNovos,
+    totalComments,
+    usersAtivos,
+    plantsNovas
+)
+VALUES
+(150, 320, 85, 4, 2, 210, 25, 430, 98, 40);
+
+
+
+INSERT INTO relatorio (dataRelatorio, ocorrencia)
+VALUES
+('2026-11-01', 'Novo usuário cadastrado'),
+('2026-11-02', 'Nova planta adicionada'),
+('2026-11-03', 'Publicação denunciada'),
+('2026-11-04', 'Usuário bloqueado'),
+('2026-11-05', 'Novo comentário publicado');
+
+create table explorar(
+	id int not null auto_increment primary key,
+    explorePlantaReal varchar (100),
+    explorePlanta varchar (100),
+    exploreTipo varchar (100)
+);
+
+INSERT INTO explorar (explorePlantaReal, explorePlanta, exploreTipo)
+VALUES
+('Monstera deliciosa', 'Costela-de-Adão', 'Tropical'),
+('Echeveria elegans', 'Rosa-de-pedra', 'Suculenta'),
+('Lavandula angustifolia', 'Lavanda', 'Aromática'),
+('Helianthus annuus', 'Girassol', 'Ornamental'),
+('Aloe vera', 'Babosa', 'Medicinal'),
+('Rosa gallica', 'Rosa', 'Ornamental'),
+('Ocimum basilicum', 'Manjericão', 'Erva aromática'),
+('Cactaceae', 'Cacto', 'Suculenta'),
+('Ficus lyrata', 'Figueira-lira', 'Tropical'),
+('Epipremnum aureum', 'Jiboia', 'Trepadeira');
