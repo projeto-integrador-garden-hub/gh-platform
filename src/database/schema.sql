@@ -37,6 +37,7 @@ create table posts(
     curtidas int default 0,
     comentarios int default 0,
     reposts int default 0,
+    descricao varchar (100),
     usuario_id int not null,
     planta_id int null,
     foreign key (usuario_id) references usuario(id),
@@ -70,12 +71,7 @@ values ("Jiboia","Verdinha","Ornamental",1),
 
 select * from plantas;
 
-insert into posts(dataPost, curtidas, comentarios, reposts, usuario_id, planta_id)
-values ('2026-10-22','22','22','22',1, 1),
-('2026-10-25','13','13','13',2,2),
-('2026-08-25','14','14','14',3,3);
 
-select * from posts;
 
 select u.id, u.nome, u.email ,pl.id, pl.nomePlanta, pl.apelidoPlanta, pl.tipo
 FROM usuario AS u
@@ -164,3 +160,16 @@ VALUES
 ('Cactaceae', 'Cacto', 'Suculenta'),
 ('Ficus lyrata', 'Figueira-lira', 'Tropical'),
 ('Epipremnum aureum', 'Jiboia', 'Trepadeira');
+
+INSERT INTO posts (
+    dataPost,
+    curtidas,
+    comentarios,
+    reposts,
+    descricao,
+    usuario_id,
+    planta_id
+) VALUES
+('2026-11-01', 10, 2, 1, 'Planta crescendo muito bem.', 1, 1),
+('2026-11-02', 25, 5, 4, 'Primeira flor apareceu!', 2, 2),
+('2026-11-03', 8, 1, 0, 'Dicas para cuidar de suculentas.', 3, NULL);

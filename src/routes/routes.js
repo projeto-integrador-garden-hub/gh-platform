@@ -677,109 +677,6 @@ export async function routes(requisicao, resposta){
         resposta.end(html);
         return;
     }
-    if (url.pathname === '/feed'){
-        let sql = 'SELECT * FROM posts'
-    let params = []
-
-    const filtrosPermitidos = [
-        'dataPost',
-        'curtidas',
-        'comentarios',
-        'reposts'
-    ]
-
-    if (
-        chave &&
-        valor &&
-        valor.trim() !== '' &&
-        filtrosPermitidos.includes(chave)
-    ) {
-        sql += ` WHERE ${chave} LIKE ?`;
-        params.push(`%${valor.trim()}%`);
-    }
-
-    const [rows] = await pool.query(sql, params)
-
-    const lines = rows.map((ps) => `
-        <tr>
-            <td>${ps.dataPost}</td>
-            <td>${ps.curtidas}</td>
-            <td>${ps.comentarios}</td>
-            <td>${ps.reposts}</td>
-        </tr>
-    `).join("")
-
-    const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <title>Feed</title>
-    </head>
-    <body>
-
-        <h1>Veja o que os outros estão postando</h1>
-
-        <form method="GET" action="/feed">
-
-            <label>Pesquisar por:</label>
-
-            <select name="chave">
-                <option value="dataPost">Data do post</option>
-                <option value="curtidas">Curtidas</option>
-                <option value="comentarios">Comentários</option>
-                <option value="reposts">Reposts</option>
-            </select>
-
-            <button type="submit">
-                Pesquisar
-            </button>
-
-        </form>
-
-        <br>
-
-        <table border="1">
-
-            <tr>
-                <th>Data do post</th>
-                <th>Curtidas</th>
-                <th>Comentários</th>
-                <th>Reposts</th>
-            </tr>
-
-            ${lines}
-
-        </table>
-
-        <br>
-
-        <nav>
-            <a href="/home">
-                <button>Voltar</button>
-            </a>
-        </nav>
-        <nav>
-            <a href="/feed">
-                <button>Limpar filtro</button>
-            </a>
-        </nav>
-
-    </body>
-    </html>
-    `
-
-    resposta.writeHead(200, {
-        "content-type": "text/html"
-    })
-
-    resposta.end(html)
-    return 
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-
 //Perfil
     if(requisicao.url === '/perfil'){
         const html = /*html*/ `
@@ -836,12 +733,125 @@ export async function routes(requisicao, resposta){
         <h1>Perfil</h1>
         <input type="text" placeholder="Mudar nome">
         <input type="text" placeholder="Mudar senha">
-        <input type="text" placeholder="MMudar Descrição">
-        <button>Salvra alterações</button>
+        <button>Salvar alterações</button>
     </body>
     </html>`
         resposta.writeHead(200, {"content-type": "text/html"})
         resposta.end(html)
+    }
+
+//Feed
+    if(url.pathname === '/feed'){
+        let sql = 'SELECT * FROM posts'
+    let params = []
+
+    const filtrosPermitidos = [
+        "dataPost",
+        "curtidas",
+        "comentarios",
+        "reposts",
+        "descricao",
+        "usuario_id",
+        "planta_id"
+    ]
+
+    if (
+        chave &&
+        valor &&
+        valor.trim() !== '' &&
+        filtrosPermitidos.includes(chave)
+    ) {
+        sql += ` WHERE ${chave} LIKE ?`;
+        params.push(`%${valor.trim()}%`);
+    }
+
+    const [rows] = await pool.query(sql, params)
+
+    const lines = rows.map((ps) => `
+        <tr>
+            <td>${ps.dataPost}</td>
+            <td>${ps.curtidas}</td>
+            <td>${ps.comentarios}</td>
+            <td>${ps.reposts}</td>
+            <td>${ps.descricao}</td>
+            <td>${ps.usuario_id}</td>
+            <td>${ps.planta_id}</td>
+        </tr>
+    `).join("")
+
+    const html = /*html*/ `
+    <!DOCTYPE html>
+    <html lang="pt-br">
+    <head>
+        <meta charset="UTF-8">
+        <title>Feed</title>
+    </head>
+    <body>
+
+        <h1>Veja o que os outros estão postando</h1>
+
+        <form method="GET" action="/feed">
+
+            <label>Pesquisar por:</label>
+
+            <select name="chave">
+                <option value="usuario_id">Usuário</option>
+                <option value="planta_id">Planta</option>
+            </select>
+
+            <input
+                type="text"
+                name="valor"
+                placeholder="Digite a pesquisa"
+            >
+
+            <button type="submit">
+                Pesquisar
+            </button>
+
+        </form>
+
+        <br>
+
+        <table border="1">
+
+            <tr>
+                <th>Data do Post</th>
+                <th>Curtidas</th>
+                <th>Comentários</th>
+                <th>Reposts</th>
+                <th>Descrição</th>
+                <th>Usuário</th>
+                <th>Planta</th>
+            </tr>
+
+            ${lines}
+
+        </table>
+
+        <br>
+
+        <nav>
+            <a href="/home">
+                <button>Voltar</button>
+            </a>
+        </nav>
+        <nav>
+            <a href="/feed">
+                <button>Limpar filtro</button>
+            </a>
+        </nav>
+
+    </body>
+    </html>
+    `
+
+    resposta.writeHead(200, {
+        "content-type": "text/html"
+    })
+
+    resposta.end(html)
+    return 
     }
     resposta.writeHead(404, {"content-type": "text/html"})
     resposta.end('<h1>Erro 404 - voltar para o inicio</h1> <a href="/home"><button>Voltar para home</button></a>')
