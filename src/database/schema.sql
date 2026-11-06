@@ -38,6 +38,8 @@ create table posts(
     comentarios int default 0,
     reposts int default 0,
     descricao varchar (100),
+    donoPost varchar (100),
+    hashtag varchar (100),
     usuario_id int not null,
     planta_id int null,
     foreign key (usuario_id) references usuario(id),
