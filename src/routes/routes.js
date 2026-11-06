@@ -1,207 +1,64 @@
-import {pool} from "../database/db.js"
+import { pool } from "../database/db.js"
+import * as view from "../views/views.js"
 
-export async function routes(requisicao, resposta){
+export async function routes(req, res) {
+
     const url = new URL(
-        requisicao.url,
-        `http://${requisicao.headers.host}`
+        req.url,
+        `http://${req.headers.host}`
     )
 
+    try {
 
-    const chave = url.searchParams.get('chave')
-    const valor = url.searchParams.get('valor')
+        if (url.pathname === "/") {
+
+           
+
+            return view.home(res)
+
+        }
 
 
-    if (requisicao.url === '/'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Página inicial</h1>
-        <nav>
-            <a href="/login"><button>Login</button></a>
-            <a href="/cadastro"><button>Cadastre-se</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if (requisicao.url === '/login'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>login</h1>
-        <input type="text" placeholder="Nome/Email">
-        <input type="text" placeholder="Senha">
-        <nav>
-            <a href="/esqueciminhasenha">Esqueceu sua senha</a>
-        </nav>
-        <nav>
-            <a href="/home"><button>Entrar</button></a>
-        </nav>
-        <nav>
-            <a href="/cadastro">Não tem conta? Crie aqui</a>
-        </nav>
-        <nav>
-            <a href="/admin"><button>Admin (Tô testando)</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if (requisicao.url === '/cadastro'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Cadastre-se</h1>
-        <input type="text" placeholder="Nome">
-        <input type="text" placeholder="Email">
-        <input type="text" placeholder="Senha">
-        <input type="text" placeholder="Confirmar senha">
-        <a href="/home"><button>Entrar</button></a>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if (requisicao.url === '/esqueciminhasenha'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Esqueceu sua senha</h1>
-        <h2>Informe sue email cadastrado</h2>
-        <input type="text" placeholder="Email">
 
-        <nav>
-            <a href="/novasenha"><button>Continuar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if (requisicao.url === '/novasenha'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Nova senha</h1>
-        <h2>Crie uma nova senha (não vai esquecer hein)</h2>
-        <input type="text" placeholder="Nova senha">
-        <input type="text" placeholder="Confirme a senha">
+        if (url.pathname === "/login") {
 
-        <nav>
-            <a href="/senhacriada"><button>Continuar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if (requisicao.url === '/senhacriada'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Nice guys!</h1>
-        <h2>Sua nova senha foi criada</h2>
+           
 
-        <nav>
-            <a href="/login"><button>Continuar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if (requisicao.url === '/home'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Homepage</h1>
-        <nav>
-            <a href="/meujardim"><button>Seu jardim</button></a>
-            <a href="/meujardim/explore"><button>Explore</button></a>
-            <a href="/feed"><button>Feed/Comunidade</button></a>
-            <a href="/perfil"><button>Perfil</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
+            return view.login(res)
 
-//Meu jardim (acho q tá completinho já)
-    if (requisicao.url === '/meujardim'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Meu jardim</h1>
-        <nav>
-            <a href="/meujardim/suasplantas"><button>Suas Plantas</button></a>
-            <a href="/meujardim/explore"><button>Explore</button></a>
-            <a href="/home"><button>Voltar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if(url.pathname=== '/meujardim/explore'){
+        }
+
+
+
+        if (url.pathname === "/cadastro") {
+
+           
+
+            return view.cadastro(res)
+
+        }
+
+
+
+        if (url.pathname === "/home") {
+
+           
+
+            return view.homePage(res)
+
+        }
+
+
+        if (url.pathname === "/meujardim") {
+
+           
+
+            return view.meuJardim(res)
+
+        }
+
+
+        if(url.pathname=== '/meujardim/explore'){
         let sql = 'SELECT * FROM explorar'
     let params = []
 
@@ -325,10 +182,10 @@ export async function routes(requisicao, resposta){
 
     const lines = rows.map((pl) => `
         <tr>
-            <td>${pl.id}</td>
             <td>${pl.nomePlanta}</td>
             <td>${pl.apelidoPlanta}</td>
             <td>${pl.tipo}</td>
+            <td>${pl.saude}</td>
         </tr>
     `).join("")
 
@@ -351,6 +208,7 @@ export async function routes(requisicao, resposta){
                 <option value="nomePlanta">Nome</option>
                 <option value="apelidoPlanta">Apelido</option>
                 <option value="tipo">Tipo</option>
+                <option value="saude">Saúde</option>
             </select>
 
             <input
@@ -370,10 +228,10 @@ export async function routes(requisicao, resposta){
         <table border="1">
 
             <tr>
-                <th>ID</th>
                 <th>Nome</th>
                 <th>Apelido</th>
                 <th>Tipo</th>
+                <th>Saúde</th>
             </tr>
 
             ${lines}
@@ -403,457 +261,208 @@ export async function routes(requisicao, resposta){
 
     resposta.end(html)
     return
-        //Parametros para procuar plantas por = nome; tipo; saúde; apelido. 
     }
 
-//Admin (acho q tá completinho já)
-    if (requisicao.url === '/admin'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Admin - Controle </h1>
-        <nav>
-            <a href="/home"><button>Home</button></a>
-            <a href="/admin/dashboard"><button>Dashboard</button></a>
-            <a href="/admin/relatorio"><button>Relatório</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-        // Apenas admin (pessoa com acesso) pode acessar
-        //Rotas para = usuarios (atualizar, deletar, denuncias); feed (apagar por = denuncias (conteudo ofensivo, indesejado, não tem haver com a platafora)); plantas (atualizar, deletar), dashboard (grafico de desempenho)
-    }
-    if (url.pathname === '/admin/dashboard') {
 
-        const filtrosPermitidos = {
-            totalUsers: 'Total de usuários',
-            totalPlants: 'Total de plantas',
-            totalPosts: 'Total de posts',
-            denuncias: 'Denúncias',
-            bloqueios: 'Bloqueios',
-            plantsVivas: 'Plantas vivas',
-            usersNovos: 'Novos usuários',
-            totalComments: 'Total de comentários',
-            usersAtivos: 'Usuários ativos',
-            plantsNovas: 'Novas plantas'
-        };
+        if (url.pathname === "/feed") {
 
-        const chave = url.searchParams.get('chave');
+            const [posts] =
+                await pool.query(
+                    `
+                    SELECT
+                        p.id,
+                        p.descricao,
+                        p.dataPost,
+                        p.reposts,
+                        u.nome
 
-        const campoSelecionado = filtrosPermitidos[chave];
+                    FROM posts p
 
-        let sql = 'SELECT * FROM dashboard';
+                    JOIN usuario u
+                    ON u.id = p.usuario_id
 
-        if (campoSelecionado) {
-            sql = `SELECT ${chave} FROM dashboard`;
+                    ORDER BY p.dataPost DESC
+                    `
+                )
+
+            return view.feed(
+                res,
+                posts
+            )
+
         }
 
-        const [rows] = await pool.query(sql);
 
-        const cabecalho = campoSelecionado
-            ? `<th>${campoSelecionado}</th>`
-            : Object.values(filtrosPermitidos)
-                .map(nome => `<th>${nome}</th>`)
-                .join('');
+        if (url.pathname === "/perfil") {
 
-        const linhas = rows.map((ad) => {
+            const usuarioId = 1
 
-            if (campoSelecionado) {
-                return `
-                    <tr>
-                        <td>${ad[chave]}</td>
-                    </tr>
-                `;
-            }
+            const [[plantas]] =
+                await pool.query(
+                    `
+                    SELECT COUNT(*) total
+                    FROM plantas
+                    WHERE usuario_id = ?
+                    `,
+                    [usuarioId]
+                )
 
-            return `
-                <tr>
-                    ${Object.keys(filtrosPermitidos)
-                        .map(campo => `<td>${ad[campo]}</td>`)
-                        .join('')}
-                </tr>
-            `;
+            const [[posts]] =
+                await pool.query(
+                    `
+                    SELECT COUNT(*) total
+                    FROM posts
+                    WHERE usuario_id = ?
+                    `,
+                    [usuarioId]
+                )
 
-        }).join('');
+            return view.perfil(
+                res,
+                {
+                    totalPlantas:
+                        plantas.total,
 
-        const html = /*html*/ `
-        <!DOCTYPE html>
-        <html lang="pt-br">
+                    totalPosts:
+                        posts.total
+                }
+            )
 
-        <head>
-            <meta charset="UTF-8">
-            <title>Admin - Dashboard</title>
-        </head>
-
-        <body>
-
-            <h1>Admin - Dashboard</h1>
-
-            <form method="GET" action="/admin/dashboard">
-
-                <label>Pesquisar por nome:</label>
-
-                <input 
-                    type="text"
-                    name="chave"
-                    placeholder="Ex: totalUsers"
-                    value="${chave || ''}"
-                    list="nomes"
-                >
-
-                <datalist id="nomes">
-                    ${Object.keys(filtrosPermitidos)
-                        .map(campo => `<option value="${campo}">`)
-                        .join('')}
-                </datalist>
-
-                <button type="submit">Pesquisar</button>
-
-            </form>
-
-            <br>
-
-            <table border="1">
-
-                <tr>
-                    ${cabecalho}
-                </tr>
-
-                ${linhas || `
-                    <tr>
-                        <td>Nenhum resultado encontrado.</td>
-                    </tr>
-                `}
-
-            </table>
-
-            <br>
-
-            <a href="/admin"><button>Voltar</button></a>
-
-            <br><br>
-
-            <a href="/admin/dashboard"><button>Limpar filtro</button></a>
-
-        </body>
-        </html>
-        `;
-
-        resposta.writeHead(200, {
-            'content-type': 'text/html; charset=UTF-8'
-        });
-
-        resposta.end(html);
-        return;
-    }
-    if (url.pathname === '/admin/relatorio') {
-
-        const filtrosPermitidos = {
-            dataRelatorio: "Data do relatório",
-            ocorrencia: "Texto da ocorrência"
-        };
-
-        const chave = url.searchParams.get('chave');
-
-        const campoSelecionado = filtrosPermitidos[chave];
-
-        let sql = 'SELECT * FROM relatorio';
-
-        if (campoSelecionado) {
-            sql = `SELECT ${chave} FROM relatorio`;
         }
 
-        const [rows] = await pool.query(sql);
 
-        const cabecalho = campoSelecionado
-            ? `<th>${campoSelecionado}</th>`
-            : Object.values(filtrosPermitidos)
-                .map(nome => `<th>${nome}</th>`)
-                .join('');
+        if (
+            url.pathname ===
+            "/perfil/configuracoes"
+        ) {
 
-        const linhas = rows.map((ad) => {
+            return view.configuracoes(res)
 
-            if (campoSelecionado) {
-                return `
-                    <tr>
-                        <td>${ad[chave]}</td>
-                    </tr>
-                `;
-            }
+        }
 
-            return `
-                <tr>
-                    ${Object.keys(filtrosPermitidos)
-                        .map(campo => `<td>${ad[campo]}</td>`)
-                        .join('')}
-                </tr>
-            `;
 
-        }).join('');
 
-        const html = /*html*/ `
-        <!DOCTYPE html>
-        <html lang="pt-br">
+        if (url.pathname === "/admin") {
 
-        <head>
-            <meta charset="UTF-8">
-            <title>Admin - Relatório</title>
-        </head>
+            return view.admin(res)
 
-        <body>
+        }
 
-            <h1>Admin - Relatório</h1>
 
-            <form method="GET" action="/admin/relatorio">
+        if (
+            url.pathname ===
+            "/admin/dashboard"
+        ) {
 
-                <label>Pesquisar por nome:</label>
+            const [[usuarios]] =
+                await pool.query(
+                    `
+                    SELECT COUNT(*) total
+                    FROM usuario
+                    `
+                )
 
-                <input 
-                    type="text"
-                    name="chave"
-                    placeholder=""
-                    value="${chave || ''}"
-                    list="nomes"
-                >
+            const [[plantas]] =
+                await pool.query(
+                    `
+                    SELECT COUNT(*) total
+                    FROM plantas
+                    `
+                )
 
-                <datalist id="nomes">
-                    ${Object.keys(filtrosPermitidos)
-                        .map(campo => `<option value="${campo}">`)
-                        .join('')}
-                </datalist>
+            const [[posts]] =
+                await pool.query(
+                    `
+                    SELECT COUNT(*) total
+                    FROM posts
+                    `
+                )
 
-                <button type="submit">Pesquisar</button>
+            const [[comentarios]] =
+                await pool.query(
+                    `
+                    SELECT COUNT(*) total
+                    FROM comentarios
+                    `
+                )
 
-            </form>
+            const [[curtidas]] =
+                await pool.query(
+                    `
+                    SELECT COUNT(*) total
+                    FROM curtidas
+                    `
+                )
 
-            <br>
+            return view.dashboard(
+                res,
+                {
+                    usuarios:
+                        usuarios.total,
 
-            <table border="1">
+                    plantas:
+                        plantas.total,
 
-                <tr>
-                    ${cabecalho}
-                </tr>
+                    posts:
+                        posts.total,
 
-                ${linhas || `
-                    <tr>
-                        <td>Nenhum resultado encontrado.</td>
-                    </tr>
-                `}
+                    comentarios:
+                        comentarios.total,
 
-            </table>
+                    curtidas:
+                        curtidas.total
+                }
+            )
 
-            <br>
+        }
 
-            <a href="/admin"><button>Voltar</button></a>
 
-            <br><br>
 
-            <a href="/admin/relatorio"><button>Limpar filtro</button></a>
+        if (
+            url.pathname ===
+            "/admin/relatorio"
+        ) {
 
-            <br><br>
-            
-            <input
-                type="text"
-                placeholder="Ocorrência"
-            >
-            <a><button>Criar nova ocorrência</button></a>
+            const [relatorios] =
+                await pool.query(
+                    `
+                    SELECT *
+                    FROM relatorio
+                    ORDER BY dataRelatorio DESC
+                    `
+                )
 
-        </body>
-        </html>
-        `;
+            return view.relatorio(
+                res,
+                relatorios
+            )
 
-        resposta.writeHead(200, {
-            'content-type': 'text/html; charset=UTF-8'
-        });
+        }
 
-        resposta.end(html);
-        return;
+
+        res.writeHead(404, {
+            "content-type": "text/html"
+        })
+
+        return view.notFound(res)
+
     }
-//Perfil
-    if(requisicao.url === '/perfil'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Perfil</title>
-    </head>
-    <body>
-        <h1>Perfil</h1>
-        <table>
-            <tr>
-                <th>Plantas</th>
-                <th>Posts</th>
-                <th>Likes</th>
-            </tr>
-            <tr>
-                <th>22</th>
-                <th>4</th>
-                <th>203</th>
-            </tr>
+    catch (erro) {
 
-        <nav>
-            <a href="/meujardim/suasplantas"><button>Suas Plantas</button></a>
-            <a href="/home"><button>Voltar</button></a>
-            <a href="/perfil/configuracoes"><button>Configurações</button></a>
-        </nav>
-        </table>
-        <section>
-            <h2>Sobre mim</h2>
-            <div>
-                <p>Sou apaixonado por plantas e pela natureza. Comecei a cultivar no meu apartamento e hoje já tenho várias espécies que fazem parte da minha rotina. <br><br>Aqui no GardenHub compartilho minha jornada, troco experiências e aprendo sempre mais sobre esse universo tão incrível.</p>
-            </div>
-        </section>
-        
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if(requisicao.url === '/perfil/configuracoes'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Perfil - Configurações</title>
-    </head>
-    <body>
-        <h1>Perfil</h1>
-        <input type="text" placeholder="Mudar nome">
-        <input type="text" placeholder="Mudar senha">
-        <button>Salvar alterações</button>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
+        console.error(
+            "[ERRO NAS ROTAS]",
+            erro
+        )
+
+        res.writeHead(500, {
+            "content-type": "text/html"
+        })
+
+        res.end(`
+            <h1>Erro interno do servidor</h1>
+            <p>Tente novamente mais tarde.</p>
+        `)
+
     }
 
-//Feed
-    if (url.pathname === '/feed') {
-
-    const filtrosPermitidos = {
-        donoPost: 'Dono do post',
-        hashtag: 'Hashtag',
-        dataPost: 'Data do post',
-        curtidas: 'Curtidas',
-        comentarios: 'Comentários',
-        reposts: 'Reposts',
-        planta_id: 'Id da Planta',
-        descricao: 'Descrição'
-    };
-
-    const campo = url.searchParams.get('campo');
-    const valor = url.searchParams.get('valor');
-
-    let sql = 'SELECT * FROM posts';
-    let parametros = [];
-
-    if (campo && valor && filtrosPermitidos[campo]) {
-
-        sql = `SELECT * FROM posts WHERE ${campo} LIKE ?`;
-
-        parametros = [`%${valor}%`];
-    }
-
-    const [rows] = await pool.query(sql, parametros);
-
-    const cabecalho = Object.values(filtrosPermitidos)
-        .map(nome => `<th>${nome}</th>`)
-        .join('');
-
-    const linhas = rows.map(ad => {
-
-        return `
-            <tr>
-                ${Object.keys(filtrosPermitidos)
-                    .map(campo => `<td>${ad[campo] ?? ''}</td>`)
-                    .join('')}
-            </tr>
-        `;
-
-    }).join('');
-
-    const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-
-    <head>
-        <meta charset="UTF-8">
-        <title>Feed</title>
-    </head>
-
-    <body>
-
-        <h1>Feed</h1>
-
-        <form method="GET" action="/feed">
-
-            <label>Pesquisar por:</label>
-
-            <select name="campo">
-                <option value="donoPost">Usuário</option>
-                <option value="hashtag">Hashtag</option>
-            </select>
-
-            <input
-                type="text"
-                name="valor"
-                placeholder="Digite sua pesquisa"
-            >
-
-            <button type="submit">Pesquisar</button>
-
-        </form>
-
-        <br>
-
-        <table border="1">
-
-            <tr>
-                ${cabecalho}
-            </tr>
-
-            ${linhas || `
-                <tr>
-                    <td colspan="8">
-                        Nenhum resultado encontrado.
-                    </td>
-                </tr>
-            `}
-
-        </table>
-
-        <br>
-
-        <a href="/admin"><button>Voltar</button></a>
-
-        <br><br>
-
-        <a href="/feed"><button>Limpar filtro</button></a>
-
-    </body>
-    </html>
-    `;
-
-    resposta.writeHead(200, {
-        'content-type': 'text/html; charset=UTF-8'
-    });
-
-    resposta.end(html);
-    return;
-}
-    resposta.writeHead(404, {"content-type": "text/html"})
-    resposta.end('<h1>Erro 404 - voltar para o inicio</h1> <a href="/home"><button>Voltar para home</button></a>')
 }
