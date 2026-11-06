@@ -741,73 +741,79 @@ export async function routes(requisicao, resposta){
     }
 
 //Feed
-    if(url.pathname === '/feed'){
-        let sql = 'SELECT * FROM posts'
-    let params = []
+    if (url.pathname === '/feed') {
 
-    const filtrosPermitidos = [
-        "dataPost",
-        "curtidas",
-        "comentarios",
-        "reposts",
-        "descricao",
-        "usuario_id",
-        "planta_id"
-    ]
+    const filtrosPermitidos = {
+        donoPost: 'Dono do post',
+        hashtag: 'Hashtag',
+        dataPost: 'Data do post',
+        curtidas: 'Curtidas',
+        comentarios: 'Comentários',
+        reposts: 'Reposts',
+        planta_id: 'Id da Planta',
+        descricao: 'Descrição'
+    };
 
-    if (
-        chave &&
-        valor &&
-        valor.trim() !== '' &&
-        filtrosPermitidos.includes(chave)
-    ) {
-        sql += ` WHERE ${chave} LIKE ?`;
-        params.push(`%${valor.trim()}%`);
+    const campo = url.searchParams.get('campo');
+    const valor = url.searchParams.get('valor');
+
+    let sql = 'SELECT * FROM posts';
+    let parametros = [];
+
+    if (campo && valor && filtrosPermitidos[campo]) {
+
+        sql = `SELECT * FROM posts WHERE ${campo} LIKE ?`;
+
+        parametros = [`%${valor}%`];
     }
 
-    const [rows] = await pool.query(sql, params)
+    const [rows] = await pool.query(sql, parametros);
 
-    const lines = rows.map((ps) => `
-        <tr>
-            <td>${ps.dataPost}</td>
-            <td>${ps.curtidas}</td>
-            <td>${ps.comentarios}</td>
-            <td>${ps.reposts}</td>
-            <td>${ps.descricao}</td>
-            <td>${ps.usuario_id}</td>
-            <td>${ps.planta_id}</td>
-        </tr>
-    `).join("")
+    const cabecalho = Object.values(filtrosPermitidos)
+        .map(nome => `<th>${nome}</th>`)
+        .join('');
+
+    const linhas = rows.map(ad => {
+
+        return `
+            <tr>
+                ${Object.keys(filtrosPermitidos)
+                    .map(campo => `<td>${ad[campo] ?? ''}</td>`)
+                    .join('')}
+            </tr>
+        `;
+
+    }).join('');
 
     const html = /*html*/ `
     <!DOCTYPE html>
     <html lang="pt-br">
+
     <head>
         <meta charset="UTF-8">
         <title>Feed</title>
     </head>
+
     <body>
 
-        <h1>Veja o que os outros estão postando</h1>
+        <h1>Feed</h1>
 
         <form method="GET" action="/feed">
 
             <label>Pesquisar por:</label>
 
-            <select name="chave">
-                <option value="usuario_id">Usuário</option>
-                <option value="planta_id">Planta</option>
+            <select name="campo">
+                <option value="donoPost">Usuário</option>
+                <option value="hashtag">Hashtag</option>
             </select>
 
             <input
                 type="text"
                 name="valor"
-                placeholder="Digite a pesquisa"
+                placeholder="Digite sua pesquisa"
             >
 
-            <button type="submit">
-                Pesquisar
-            </button>
+            <button type="submit">Pesquisar</button>
 
         </form>
 
@@ -816,43 +822,38 @@ export async function routes(requisicao, resposta){
         <table border="1">
 
             <tr>
-                <th>Data do Post</th>
-                <th>Curtidas</th>
-                <th>Comentários</th>
-                <th>Reposts</th>
-                <th>Descrição</th>
-                <th>Usuário</th>
-                <th>Planta</th>
+                ${cabecalho}
             </tr>
 
-            ${lines}
+            ${linhas || `
+                <tr>
+                    <td colspan="8">
+                        Nenhum resultado encontrado.
+                    </td>
+                </tr>
+            `}
 
         </table>
 
         <br>
 
-        <nav>
-            <a href="/home">
-                <button>Voltar</button>
-            </a>
-        </nav>
-        <nav>
-            <a href="/feed">
-                <button>Limpar filtro</button>
-            </a>
-        </nav>
+        <a href="/admin"><button>Voltar</button></a>
+
+        <br><br>
+
+        <a href="/feed"><button>Limpar filtro</button></a>
 
     </body>
     </html>
-    `
+    `;
 
     resposta.writeHead(200, {
-        "content-type": "text/html"
-    })
+        'content-type': 'text/html; charset=UTF-8'
+    });
 
-    resposta.end(html)
-    return 
-    }
+    resposta.end(html);
+    return;
+}
     resposta.writeHead(404, {"content-type": "text/html"})
     resposta.end('<h1>Erro 404 - voltar para o inicio</h1> <a href="/home"><button>Voltar para home</button></a>')
 }
