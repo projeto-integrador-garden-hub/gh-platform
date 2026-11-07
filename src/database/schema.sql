@@ -38,6 +38,7 @@ create table posts(
     comentarios int default 0,
     reposts int default 0,
     descricao varchar (100),
+    donoPost varchar (100),
     hashtag varchar (100),
     usuario_id int not null,
     planta_id int null,
@@ -117,39 +118,46 @@ values("Lula","lula13@gmail.com","vaitodomundosifude13", 3);
 
 
 
-INSERT INTO dashboard (
-    totalUsers,
-    totalPlants,
-    totalPosts,
-    denuncias,
-    bloqueios,
-    plantsVivas,
-    usersNovos,
-    totalComments,
-    usersAtivos,
-    plantsNovas
+INSERT INTO curtidas
+(
+usuario_id,
+post_id
 )
 VALUES
-(150, 320, 85, 4, 2, 210, 25, 430, 98, 40);
+
+(1,1),
+(2,1),
+(3,1),
+(1,2),
+(3,2);
 
 
 
-INSERT INTO relatorio (dataRelatorio, ocorrencia)
+INSERT INTO relatorio
+(
+dataRelatorio,
+ocorrencia
+)
 VALUES
-('2026-11-01', 'Novo usuário cadastrado'),
-('2026-11-02', 'Nova planta adicionada'),
-('2026-11-03', 'Publicação denunciada'),
-('2026-11-04', 'Usuário bloqueado'),
-('2026-11-05', 'Novo comentário publicado');
 
-create table explorar(
-	id int not null auto_increment primary key,
-    explorePlantaReal varchar (100),
-    explorePlanta varchar (100),
-    exploreTipo varchar (100)
+(
+'2026-11-01',
+'Novo usuário cadastrado'
+),
+
+(
+'2026-11-02',
+'Publicação denunciada'
 );
 
-INSERT INTO explorar (explorePlantaReal, explorePlanta, exploreTipo)
+
+
+INSERT INTO explorar
+(
+explorePlantaReal,
+explorePlanta,
+exploreTipo
+)
 VALUES
 ('Monstera deliciosa', 'Costela-de-Adão', 'Tropical'),
 ('Echeveria elegans', 'Rosa-de-pedra', 'Suculenta'),
@@ -174,7 +182,3 @@ INSERT INTO posts (
 ('2026-11-01', 10, 2, 1, 'Planta crescendo muito bem.', 1, 1),
 ('2026-11-02', 25, 5, 4, 'Primeira flor apareceu!', 2, 2),
 ('2026-11-03', 8, 1, 0, 'Dicas para cuidar de suculentas.', 3, NULL);
-
-ALTER TABLE curtidas
-ADD CONSTRAINT uk_curtida
-UNIQUE(usuario_id, post_id);
