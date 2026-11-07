@@ -38,7 +38,6 @@ create table posts(
     comentarios int default 0,
     reposts int default 0,
     descricao varchar (100),
-    donoPost varchar (100),
     hashtag varchar (100),
     usuario_id int not null,
     planta_id int null,
@@ -175,3 +174,7 @@ INSERT INTO posts (
 ('2026-11-01', 10, 2, 1, 'Planta crescendo muito bem.', 1, 1),
 ('2026-11-02', 25, 5, 4, 'Primeira flor apareceu!', 2, 2),
 ('2026-11-03', 8, 1, 0, 'Dicas para cuidar de suculentas.', 3, NULL);
+
+ALTER TABLE curtidas
+ADD CONSTRAINT uk_curtida
+UNIQUE(usuario_id, post_id);

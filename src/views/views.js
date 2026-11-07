@@ -1,14 +1,3 @@
-function render(res, html) {
-
-    res.writeHead(200, {
-        "content-type": "text/html; charset=UTF-8"
-    })
-
-    res.end(html)
-
-}
-
-
 export function home(res) {
 
     render(res, `
@@ -24,8 +13,6 @@ export function home(res) {
     `)
 
 }
-
-
 
 export function login(res) {
 
@@ -60,14 +47,16 @@ export function login(res) {
 
         <br>
 
+        <a href="/esqueceu-senha">
+            Esqueceu a senha?
+        </a>
+
         <a href="/cadastro">
             Criar conta
         </a>
     `)
 
 }
-
-
 
 export function cadastro(res) {
 
@@ -112,9 +101,91 @@ export function cadastro(res) {
 
 }
 
+export function esqueceuSenha(res) {
+
+    render(res, `
+        <h1>Esqueceu a Senha</h1>
+
+        <form method="POST" action="/esqueceu-senha">
+
+            <input
+                type="email"
+                name="email"
+                placeholder="Email"
+                required
+            >
+
+            <br><br>
 
 
-export function homePage(res) {
+            <br><br>
+
+            <button type="submit">
+                Continuar
+            </button>
+
+        </form>
+
+        <br>
+
+    `)
+
+}
+
+export function novaSenha(res) {
+
+    render(res, `
+        <h1>Nova Senha</h1>
+
+        <form method="POST" action="/nova-senha">
+
+            <input
+                type="password"
+                name="novaSenha"
+                placeholder="Nova senha"
+                required
+            >
+
+            <br><br>
+
+            <input
+                type="password"
+                name="confirmarSenha"
+                placeholder="Confirmar nova senha"
+                required
+            >
+
+            <br><br>
+
+            <button type="submit">
+                Alterar Senha
+            </button>
+
+        </form>
+
+    `)
+}
+
+export function senhaAlterada(res) {
+
+    render(res, `
+        <h1>Senha alterada com sucesso!</h1>
+
+        <p>
+            Sua senha foi atualizada.
+        </p>
+
+        <br>
+
+        <a href="/login">
+            <button>
+                Voltar para Login
+            </button>
+        </a>
+    `)
+}
+
+export function homePage(res, usuario) {
 
     render(res, `
         <h1>Homepage</h1>
@@ -131,14 +202,13 @@ export function homePage(res) {
             <button>Perfil</button>
         </a>
 
-        <a href="/admin">
-            <button>Admin</button>
-        </a>
+        ${usuario.admin ? `
+            <a href="/admin">
+                <button>Admin</button>
+            </a>
+        ` : ""}
     `)
-
 }
-
-
 
 export function meuJardim(res){
     render(res, `
@@ -159,17 +229,14 @@ export function meuJardim(res){
         
 }
 
-
-
-
 export function feed(res, posts) {
 
     const linhas = posts.map(post => `
         <tr>
-            <td>${post.donoPost}</td>
-            <td>${post.hashtag}</td>
+            <td>${post.nome}</td>
             <td>${post.descricao}</td>
-            <td>${post.curtidas}</td>
+            <td>${post.dataPost}</td>
+            <td>${post.reposts}</td>
         </tr>
     `).join("")
 
@@ -180,9 +247,9 @@ export function feed(res, posts) {
 
             <tr>
                 <th>Usuário</th>
-                <th>Hashtag</th>
                 <th>Descrição</th>
-                <th>Curtidas</th>
+                <th>Data</th>
+                <th>Reposts</th>
             </tr>
 
             ${linhas}
@@ -195,10 +262,7 @@ export function feed(res, posts) {
             <button>Voltar</button>
         </a>
     `)
-
 }
-
-
 
 export function perfil(res, dados) {
 
@@ -210,11 +274,13 @@ export function perfil(res, dados) {
             <tr>
                 <th>Plantas</th>
                 <th>Posts</th>
+                <th>Curtidas Recebidas</th>
             </tr>
 
             <tr>
                 <td>${dados.totalPlantas}</td>
                 <td>${dados.totalPosts}</td>
+                <td>${dados.totalCurtidas || 0}</td>
             </tr>
 
         </table>
@@ -229,10 +295,7 @@ export function perfil(res, dados) {
             <button>Voltar</button>
         </a>
     `)
-
 }
-
-
 
 export function admin(res) {
 
@@ -254,20 +317,77 @@ export function admin(res) {
 
 }
 
+export function configuracoes(res) {
 
+    render(res, `
+        <h1>Configurações</h1>
+
+        <form method="POST" action="/perfil/configuracoes">
+
+            <input
+                type="text"
+                name="nome"
+                placeholder="Novo nome"
+            >
+
+            <br><br>
+
+            <input
+                type="password"
+                name="senha"
+                placeholder="Nova senha"
+            >
+
+            <br><br>
+
+            <button type="submit">
+                Salvar
+            </button>
+
+        </form>
+
+        <br>
+
+        <a href="/perfil">
+            <button>Voltar</button>
+        </a>
+    `)
+}
 
 export function dashboard(res, dados) {
 
-    const linhas = dados.map(item => `
-        <tr>
-            <td>${item.totalUsers}</td>
-            <td>${item.totalPlants}</td>
-            <td>${item.totalPosts}</td>
-        </tr>
-    `).join("")
-
     render(res, `
         <h1>Dashboard</h1>
+
+        <form method="POST" action="/admin/dashboard">
+
+            <button type="submit">
+                Atualizar Dados
+            </button>
+
+            <label>Pesquisar por:</label>
+
+            <select name="filtro">
+                <option value="usuarios">Usuários</option>
+                <option value="plantas">Plantas</option>
+                <option value="posts">Posts</option>
+                <option value="curtidas">Curtidas</option>
+                <option value="comentarios">Comentários</option>
+            </select>
+
+            <input
+                type="text"
+                name="termo"
+                placeholder="Digite o termo de pesquisa"
+            >
+
+            <button type="submit">
+                Pesquisar
+            </button>
+
+        </form>
+
+        <br>
 
         <table border="1">
 
@@ -275,9 +395,17 @@ export function dashboard(res, dados) {
                 <th>Usuários</th>
                 <th>Plantas</th>
                 <th>Posts</th>
+                <th>Curtidas</th>
+                <th>Comentários</th>
             </tr>
 
-            ${linhas}
+            <tr>
+                <td>${dados.usuarios}</td>
+                <td>${dados.plantas}</td>
+                <td>${dados.posts}</td>
+                <td>${dados.curtidas}</td>
+                <td>${dados.comentarios}</td>
+            </tr>
 
         </table>
 
@@ -286,14 +414,13 @@ export function dashboard(res, dados) {
         <a href="/admin">
             <button>Voltar</button>
         </a>
-    `)
 
+    `)
 }
 
+export function relatorio(res, relatorios) {
 
-export function relatorio(res, dados) {
-
-    const linhas = dados.map(rel => `
+    const linhas = relatorios.map(rel => `
         <tr>
             <td>${rel.dataRelatorio}</td>
             <td>${rel.ocorrencia}</td>
@@ -319,55 +446,19 @@ export function relatorio(res, dados) {
         <a href="/admin">
             <button>Voltar</button>
         </a>
+
     `)
-
 }
-
-
-export function configuracoes(res) {
-
-    render(res, `
-        <h1>Configurações</h1>
-
-        <form>
-
-            <input
-                type="text"
-                placeholder="Novo nome"
-            >
-
-            <br><br>
-
-            <input
-                type="password"
-                placeholder="Nova senha"
-            >
-
-            <br><br>
-
-            <button>
-                Salvar
-            </button>
-
-        </form>
-    `)
-
-}
-
-
 
 export function notFound(res) {
 
-    res.writeHead(404, {
-        "content-type": "text/html"
-    })
 
     res.end(`
         <h1>404</h1>
 
         <p>Página não encontrada.</p>
 
-        <a href="/">
+        <a href="/home">
             <button>Ir para início</button>
         </a>
     `)
