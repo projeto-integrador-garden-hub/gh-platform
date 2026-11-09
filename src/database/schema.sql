@@ -1,120 +1,322 @@
-create database GardenHub;
-use GardenHub;
+CREATE DATABASE GardenHub;
 
-create table usuario(
-	id int not null auto_increment primary key,
-    nome varchar (100) not null,
-    email varchar(100) not null unique,
-    senha varchar (100) not null
+USE GardenHub;
+
+
+
+CREATE TABLE usuario(
+
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+
+    nome VARCHAR(100) NOT NULL,
+
+    email VARCHAR(100) NOT NULL UNIQUE,
+
+    senha VARCHAR(255) NOT NULL,
+
+    admin BOOLEAN DEFAULT FALSE
+
 );
 
-create table plantas(
-	id int not null auto_increment primary key,
-    nomePlanta varchar (100),
-    apelidoPlanta varchar (100),
-    tipo varchar (50),
-    usuario_id int not null,
-    foreign key (usuario_id) references usuario(id)
+
+
+CREATE TABLE plantas(
+
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+
+    nomePlanta VARCHAR(100) NOT NULL,
+
+    apelidoPlanta VARCHAR(100),
+
+    tipo VARCHAR(50) NOT NULL,
+
+    saude INT NOT NULL DEFAULT 100,
+
+    usuario_id INT NOT NULL,
+
+    FOREIGN KEY(usuario_id)
+    REFERENCES usuario(id),
+
+    CHECK(saude BETWEEN 0 AND 100)
+
 );
 
-create table registro(
-	id int not null auto_increment primary key,
-    dataRegistro date,
-    planta_id int not null,
-    foreign key (planta_id) references plantas(id)
+
+
+CREATE TABLE eventosPlanta(
+
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+
+    tipoEvento VARCHAR(50) NOT NULL,
+
+    dataEvento DATE NOT NULL,
+
+    planta_id INT NOT NULL,
+
+    FOREIGN KEY(planta_id)
+    REFERENCES plantas(id)
+
 );
 
-create table regar(
-	id int not null auto_increment primary key,
-    dataRegar date,
-    planta_id int not null,
-    foreign key (planta_id) references plantas(id)
+
+
+CREATE TABLE posts(
+
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+
+    dataPost DATE NOT NULL,
+
+    descricao VARCHAR(255),
+
+    reposts INT DEFAULT 0,
+
+    usuario_id INT NOT NULL,
+
+    planta_id INT NULL,
+
+    FOREIGN KEY(usuario_id)
+    REFERENCES usuario(id),
+
+    FOREIGN KEY(planta_id)
+    REFERENCES plantas(id)
+
 );
 
-create table posts(
-	id int not null auto_increment primary key,
-    dataPost date,
-    curtidas int default 0,
-    comentarios int default 0,
-    reposts int default 0,
-    descricao varchar (100),
-    donoPost varchar (100),
-    hashtag varchar (100),
-    usuario_id int not null,
-    planta_id int null,
-    foreign key (usuario_id) references usuario(id),
-    foreign key (planta_id) references plantas(id)
+
+
+CREATE TABLE comentarios(
+
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+
+    texto VARCHAR(255) NOT NULL,
+
+    dataComentario DATE NOT NULL,
+
+    usuario_id INT NOT NULL,
+
+    post_id INT NOT NULL,
+
+    FOREIGN KEY(usuario_id)
+    REFERENCES usuario(id),
+
+    FOREIGN KEY(post_id)
+    REFERENCES posts(id)
+
 );
 
-create table pesquisa(
-	id int not null auto_increment primary key,
-    resposta1 varchar (100),
-    resposta2 varchar (100),
-    resposta3 varchar (100),
-    usuario_id int not null,
-    foreign key (usuario_id) references usuario(id)
+
+
+CREATE TABLE curtidas(
+
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+
+    usuario_id INT NOT NULL,
+
+    post_id INT NOT NULL,
+
+    FOREIGN KEY(usuario_id)
+    REFERENCES usuario(id),
+
+    FOREIGN KEY(post_id)
+    REFERENCES posts(id)
+
 );
 
-alter table pesquisa
-add column resposta4 varchar (100);
-
-insert into usuario(nome, email, senha) 
-values ("Jair Bolsonaro","bolso22@gmail.com","rachadinha22"),
-("Lula","lula13@gmail.com","vaitodomundosifude13"),
-("REnan Santos","missao14@gmail.com","prendeumatou14");
-
-select * from usuario;
-
-insert into plantas(nomePlanta, apelidoPlanta, tipo, usuario_id)
-values ("Jiboia","Verdinha","Ornamental",1),
-("Orquidea","Lua-da-noite","Ornamental",2),
-("Violeta-Africana","Rose","Ornamental",3);
 
 
-select * from plantas;
+CREATE TABLE pesquisa(
 
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
 
+    resposta1 VARCHAR(100),
 
-select u.id, u.nome, u.email ,pl.id, pl.nomePlanta, pl.apelidoPlanta, pl.tipo
-FROM usuario AS u
-JOIN plantas AS pl ON u.id = pl.usuario_id;
+    resposta2 VARCHAR(100),
 
-create table admin(
-	id int not null auto_increment primary key,
-    nomeAdmin varchar (100),
-    senhaAdmin varchar (100),
-    emailAdmin varchar (100) UNIQUE,
-    usuario_id int not null,
-    foreign key (usuario_id) references usuario(id)
+    resposta3 VARCHAR(100),
+
+    resposta4 VARCHAR(100),
+
+    usuario_id INT NOT NULL,
+
+    FOREIGN KEY(usuario_id)
+    REFERENCES usuario(id)
+
 );
 
-create table dashboard(
-	id int not null auto_increment primary key,
-    totalUsers int,
-    totalPlants int,
-    totalPosts int,
-    denuncias int,
-    bloqueios int,
-    plantsVivas int,
-	usersNovos int,
-    totalComments int,
-	usersAtivos int,
-    plantsNovas int
+
+CREATE TABLE relatorio(
+
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+
+    dataRelatorio DATE NOT NULL,
+
+    ocorrencia VARCHAR(255)
+
 );
 
-create table relatorio(
-	id int not null auto_increment primary key,
-    dataRelatorio date,
-    ocorrencia varchar (100)
+
+
+CREATE TABLE explorar(
+
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+
+    explorePlantaReal VARCHAR(100) NOT NULL,
+
+    explorePlanta VARCHAR(100) NOT NULL,
+
+    exploreTipo VARCHAR(100) NOT NULL
+
 );
 
-alter table plantas
-add column saude int not null;
 
-describe plantas;
 
-insert into admin(nomeAdmin, senhaAdmin, emailAdmin, usuario_id)
-values("Lula","lula13@gmail.com","vaitodomundosifude13", 3);
+INSERT INTO usuario
+(nome,email,senha,admin)
+VALUES
+
+(
+'Administrador',
+'admin@gardenhub.com',
+'123456',
+TRUE
+),
+
+(
+'Maria Silva',
+'maria@gmail.com',
+'123456',
+FALSE
+),
+
+(
+'João Souza',
+'joao@gmail.com',
+'123456',
+FALSE
+);
+
+
+INSERT INTO plantas
+(
+nomePlanta,
+apelidoPlanta,
+tipo,
+saude,
+usuario_id
+)
+VALUES
+
+(
+'Jiboia',
+'Verdinha',
+'Trepadeira',
+90,
+2
+),
+
+(
+'Orquídea',
+'Lua da Noite',
+'Ornamental',
+85,
+2
+),
+
+(
+'Cacto',
+'Espinhoso',
+'Suculenta',
+100,
+3
+);
+
+
+
+INSERT INTO eventosPlanta
+(
+tipoEvento,
+dataEvento,
+planta_id
+)
+VALUES
+
+(
+'Rega',
+'2026-11-01',
+1
+),
+
+(
+'Poda',
+'2026-11-02',
+1
+),
+
+(
+'Adubação',
+'2026-11-03',
+2
+);
+
+
+INSERT INTO posts
+(
+dataPost,
+descricao,
+reposts,
+usuario_id,
+planta_id
+)
+VALUES
+
+(
+'2026-11-01',
+'Minha planta cresceu bastante!',
+1,
+2,
+1
+),
+
+(
+'2026-11-02',
+'Primeira flor da temporada.',
+0,
+2,
+2
+),
+
+(
+'2026-11-03',
+'Como cuidar de cactos.',
+2,
+3,
+3
+);
+
+
+
+INSERT INTO comentarios
+(
+texto,
+dataComentario,
+usuario_id,
+post_id
+)
+VALUES
+
+(
+'Parabéns pela planta!',
+'2026-11-02',
+3,
+1
+),
+
+(
+'Ficou muito bonita.',
+'2026-11-02',
+1,
+1
+);
 
 
 
@@ -159,26 +361,169 @@ explorePlanta,
 exploreTipo
 )
 VALUES
-('Monstera deliciosa', 'Costela-de-Adão', 'Tropical'),
-('Echeveria elegans', 'Rosa-de-pedra', 'Suculenta'),
-('Lavandula angustifolia', 'Lavanda', 'Aromática'),
-('Helianthus annuus', 'Girassol', 'Ornamental'),
-('Aloe vera', 'Babosa', 'Medicinal'),
-('Rosa gallica', 'Rosa', 'Ornamental'),
-('Ocimum basilicum', 'Manjericão', 'Erva aromática'),
-('Cactaceae', 'Cacto', 'Suculenta'),
-('Ficus lyrata', 'Figueira-lira', 'Tropical'),
-('Epipremnum aureum', 'Jiboia', 'Trepadeira');
 
-INSERT INTO posts (
-    dataPost,
-    curtidas,
-    comentarios,
-    reposts,
-    descricao,
-    usuario_id,
-    planta_id
-) VALUES
-('2026-11-01', 10, 2, 1, 'Planta crescendo muito bem.', 1, 1),
-('2026-11-02', 25, 5, 4, 'Primeira flor apareceu!', 2, 2),
-('2026-11-03', 8, 1, 0, 'Dicas para cuidar de suculentas.', 3, NULL);
+(
+'Monstera deliciosa',
+'Costela-de-Adão',
+'Tropical'
+),
+
+(
+'Echeveria elegans',
+'Rosa-de-pedra',
+'Suculenta'
+),
+
+(
+'Aloe vera',
+'Babosa',
+'Medicinal'
+),
+
+(
+'Lavandula angustifolia',
+'Lavanda',
+'Aromática'
+);
+
+
+
+SELECT *
+FROM usuario;
+
+
+
+SELECT *
+FROM plantas;
+
+
+
+SELECT
+
+u.nome,
+pl.nomePlanta,
+pl.apelidoPlanta,
+pl.tipo,
+pl.saude
+
+FROM usuario u
+
+JOIN plantas pl
+ON u.id = pl.usuario_id;
+
+
+
+SELECT
+
+p.id,
+u.nome,
+p.descricao,
+p.dataPost
+
+FROM posts p
+
+JOIN usuario u
+ON u.id = p.usuario_id;
+
+
+
+SELECT
+
+p.id,
+p.descricao,
+COUNT(c.id) AS curtidas
+
+FROM posts p
+
+LEFT JOIN curtidas c
+ON p.id = c.post_id
+
+GROUP BY p.id;
+
+
+
+SELECT
+
+c.texto,
+u.nome
+
+FROM comentarios c
+
+JOIN usuario u
+ON u.id = c.usuario_id;
+
+
+SELECT
+
+pl.nomePlanta,
+ev.tipoEvento,
+ev.dataEvento
+
+FROM eventosPlanta ev
+
+JOIN plantas pl
+ON pl.id = ev.planta_id;
+
+
+
+SELECT *
+FROM plantas
+WHERE nomePlanta LIKE '%Jiboia%';
+
+
+
+SELECT *
+FROM plantas
+WHERE apelidoPlanta LIKE '%Verdinha%';
+
+
+
+SELECT *
+FROM plantas
+WHERE tipo LIKE '%Suculenta%';
+
+
+
+SELECT *
+FROM explorar
+WHERE explorePlanta LIKE '%Babosa%';
+
+
+
+SELECT *
+FROM explorar
+WHERE exploreTipo LIKE '%Medicinal%';
+
+
+SELECT COUNT(*) AS totalUsuarios
+FROM usuario;
+
+SELECT COUNT(*) AS totalPlantas
+FROM plantas;
+
+SELECT COUNT(*) AS totalPosts
+FROM posts;
+
+SELECT COUNT(*) AS totalComentarios
+FROM comentarios;
+
+SELECT COUNT(*) AS totalCurtidas
+FROM curtidas;
+
+
+SELECT COUNT(*) AS totalPlantas
+FROM plantas
+WHERE usuario_id = 2;
+
+SELECT COUNT(*) AS totalPosts
+FROM posts
+WHERE usuario_id = 2;
+
+SELECT COUNT(*) AS totalCurtidasRecebidas
+
+FROM curtidas c
+
+JOIN posts p
+ON p.id = c.post_id
+
+WHERE p.usuario_id = 2;
