@@ -1,0 +1,113 @@
+body{
+  font-family: "Braah One", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.section-register{
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: row;
+}
+
+.img-register{
+    width: 60%;
+    height: 945px;
+    object-fit: cover;
+}
+
+.h2-frase{
+    color: #042a12;
+    margin-top: 80px;
+}
+
+.div-info-register{
+    width: 40%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 100px;
+    box-sizing: border-box;
+}
+
+.div-input-register{
+    width: 380px;
+    height: 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    margin-top: 50px;
+    box-sizing: border-box;
+}
+
+.div-senha-register{
+    width: 380px;
+    height: 50px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+.div-conf-senha-register{
+    width: 380px;
+    height: 50px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+    border: 1px solid black;
+}
+
+.class-input{
+    width: 380px;
+    height: 50px;
+    border: 1px solid black;
+    box-sizing: border-box;
+    padding-left: 12px;
+    font-size: 20px;
+}
+
+.class-input-senha{
+    width: 330px;
+    height: 50px;
+    padding-left: 12px;
+    box-sizing: border-box;
+    font-size: 20px;
+}
+
+.class-input-conf-senha{
+    width: 330px;
+    height: 50px;
+    box-sizing: border-box;
+    padding-left: 12px;
+    font-size: 20px;
+}
+
+.btn-view-senha{
+    width: 50px;
+    height: 50px;
+    background-image: url("../assets/icons/Vector.png");
+    background-position: center;
+    background-repeat: no-repeat;
+    box-sizing: border-box;
+}
+
+.a-btn-criar{
+    width: 380px;
+    height: 50px;
+    background-color: #042a12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    text-decoration: none;
+    margin-top: 50px !important;
+}
+
+.a-btn-criar > p{
+    color: white;
+    font-size: 20px;
+}
