@@ -1,0 +1,260 @@
+body{
+  font-family: "Braah One", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  background-color: #042a12;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+
+.section-landing-top{
+    width: 100%;
+    height: 858px;
+    background-image: url("../assets/images/image\ 38.svg");
+    background-repeat: no-repeat;
+    background-size: cover;
+    display: flex;
+    justify-content: center;
+    padding-top: 50px;
+}
+
+.div-navbar{
+    width: 1300px;
+    height: 70px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(255, 242, 209, 0.2);
+    padding: 8px 25px;
+    border-radius: 16px;
+    box-shadow: 4px 4px 4px;
+    box-sizing: border-box;
+}
+
+.div-btn-hamburguer{
+    width: 33%;
+}
+
+.btn-hamburguer{
+    width: 40px;
+    height: 30px;
+    background-image: url("../assets/icons/menu-hamburguer.svg");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-color: transparent;
+}
+
+.div-a-navbar{
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: 10px;
+    width: 33%;
+    background-color: transparent;
+}
+
+.a-btn-entre-navbar{
+    color: white;
+    font-size: 20px;
+    text-decoration: none;
+}
+
+.a-btn-entre-navbar:hover{
+    color: #042a12;
+    font-size: 20px;
+    text-decoration: none;
+}
+
+.a-btn-cadastrar-navbar{
+    width: 160px;
+    height: 40px;
+    font-size: 20px;
+    color: #042a12;
+    background-color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 30px;
+    text-decoration: none;
+}
+
+.a-btn-cadastrar-navbar:hover{
+    width: 160px;
+    height: 40px;
+    font-size: 20px;
+    color: white;
+    background-color: #042a12;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 30px;
+    text-decoration: none;
+}
+
+.div-logo-navbar{
+    width: 33%;
+    height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: transparent;
+}
+
+.a-logo-navbar{
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: transparent;
+}
+
+.logo-navbar{
+    width: 192px;
+    height: 50px;
+}
+
+.div-frase1-landing{
+    width: 100%;
+    height: 548px;
+    display: flex;
+    align-items: center;
+    padding-left: 115px;
+}
+
+.div-frase{
+    width: 70%;
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    color: white;
+}
+
+.div-img-planta1{
+    width: 30%;
+    height: 500px;
+    display: flex;
+    align-items: center;
+    justify-content: end;
+}
+
+.fonte-destacada{
+    color: #1fa716;
+}
+
+.carrossel-plantas{
+    max-width: 100%;
+    height: 800px;
+    display: flex;
+    flex-direction: row;
+    gap: 60px;
+    box-sizing: border-box;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory; 
+}
+
+.class-card{
+    width: 818px;
+    height: 605px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    box-sizing: border-box;
+}
+
+.img-card-plantas{
+    width: 818px;
+    height: 522px;
+}
+
+.p-card-plantas{
+    color: white;
+    font-size: 50px;
+}
+
+.section-conhecer-plantas{
+    width: 100%;
+    height: 1087px;
+    display: flex;
+}
+
+.div-img-planta2{
+    width: 30%;
+    height: 100%;
+}
+
+.div-info-conhecer-plantas{
+    width: 54%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: 200px 100px 200px 0px;
+    color: white;
+    text-align: end;
+}
+
+.div-btn-conhecer-plantas{
+    width: 100%;
+    height: 100px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: end;
+    margin-top: 70px;
+}
+
+.div-btn-conhecer{
+    width: 464px;
+    height: 100px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-conhecer{
+    width: 450px;
+    height: 80px;
+    background-color: #1fa716;
+    border-radius: 50px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 34px;
+    text-decoration: none;
+    color: #042a12;
+}
+
+.btn-jardim{
+    width: 250px;
+    height: 80px;
+    background-color: white;
+    border-radius: 50px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 34px;
+    text-decoration: none;
+    color: #042a12;
+}
+
+.img-btn-conhecer{
+    width: 34px;
+    height: 34px;
+}
+
+.p-frase1{
+    font-size: 32px;
+    text-decoration: underline;
+    margin-top: 50px;
+}
+
+.p-frase2{
+    font-size: 26px;
+    margin-top: 50px;
+}

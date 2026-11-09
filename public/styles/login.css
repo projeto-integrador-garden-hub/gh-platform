@@ -1,0 +1,119 @@
+body{
+  font-family: "Braah One", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.section-login{
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: row;
+}
+
+.img-login{
+    width: 60%;
+    height: 945px;
+    object-fit: cover;
+}
+
+.h2-frase{
+    color: #042a12;
+    margin-top: 80px;
+}
+
+.div-info-login{
+    width: 40%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 100px;
+    box-sizing: border-box;
+}
+
+.div-input-login{
+    width: 380px;
+    height: 150px;
+    display: flex;
+    flex-direction: column;
+    gap: 25px;
+    margin-top: 50px;
+}
+
+.class-input{
+    width: 380px;
+    height: 50px;
+    border: 1px solid black;
+    padding-left: 12px;
+    box-sizing: border-box;
+    font-size: 20px;
+}
+
+.class-input-senha{
+    height: 48px;
+    width: 330px;
+    padding-left: 12px;
+    box-sizing: border-box;
+    font-size: 20px;
+}
+
+.button-view-senha-login{
+    width: 50px;
+    height: 50px;
+    background-image: url("../assets/icons/Vector.png");
+    background-repeat: no-repeat;
+    background-position: center;
+    box-sizing: border-box;
+    background-color: transparent;
+}
+
+.div-input-senha-login{
+    width: 380px;
+    height: 50px;
+    border: 1px solid black;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    box-sizing: border-box;
+}
+
+.a-btn-entrar-login{
+    width: 380px;
+    height: 50px;
+    background-color: #042a12;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    margin-top: 50px;
+}
+
+.a-btn-entrar-login > p{
+    color: white;
+}
+
+.div-criar-conta{
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    margin-top: 140px;
+}
+
+.div-criar-conta > a{
+    color: #1fa716;
+    text-decoration: none;
+    font-size: 20px;
+}
+
+.div-criar-conta > p{
+    color: #042a12;
+    text-decoration: none;
+    font-size: 20px;
+}
+
+.btn-esqueci-senha{
+    color: #042a12;
+    margin-top: 20px;
+    font-size: 16px;
+}
