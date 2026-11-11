@@ -1,471 +1,621 @@
-import {pool} from "../database/db.js"
+import { pool } from "../database/db.js"
+import * as view from "../views/views.js"
+import bcrypt from "bcrypt"
+//perguntar por lucas =  comando try e catch
 
-export async function routes(requisicao, resposta){
-    if (requisicao.url === '/'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Página inicial</h1>
-        <nav>
-            <a href="/login"><button>Login</button></a>
-            <a href="/cadastro"><button>Cadastre-se</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if (requisicao.url === '/login'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>login</h1>
-        <input type="text" placeholder="Nome/Email">
-        <input type="text" placeholder="Senha">
-        <nav>
-            <a href="/esqueciminhasenha">Esqueceu sua senha</a>
-        </nav>
-        <nav>
-            <a href="/home"><button>Entrar</button></a>
-        </nav>
-        <nav>
-            <a href="/cadastro">Não tem conta? Crie aqui</a>
-        </nav>
-        <nav>
-            <a href="/admin"><button>Admin (Tô testando)</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if (requisicao.url === '/cadastro'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Cadastre-se</h1>
-        <input type="text" placeholder="Nome">
-        <input type="text" placeholder="Email">
-        <input type="text" placeholder="Senha">
-        <input type="text" placeholder="Confirmar senha">
-        <a href="/home"><button>Entrar</button></a>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if (requisicao.url === '/esqueciminhasenha'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Esqueceu sua senha</h1>
-        <h2>Informe sue email cadastrado</h2>
-        <input type="text" placeholder="Email">
+async function lerFormulario(req) {
+    let corpo = "";
 
-        <nav>
-            <a href="/novasenha"><button>Continuar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if (requisicao.url === '/novasenha'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Nova senha</h1>
-        <h2>Crie uma nova senha (não vai esquecer hein)</h2>
-        <input type="text" placeholder="Nova senha">
-        <input type="text" placeholder="Confirme a senha">
-
-        <nav>
-            <a href="/senhacriada"><button>Continuar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if (requisicao.url === '/senhacriada'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Nice guys!</h1>
-        <h2>Sua nova senha foi criada</h2>
-
-        <nav>
-            <a href="/login"><button>Continuar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if (requisicao.url === '/home'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Homepage</h1>
-        <nav>
-            <a href="/meujardim"><button>Seu jardim</button></a>
-            <a href="/meujardim/explore"><button>Explore</button></a>
-            <a href="/feed"><button>Feed/Comunidade</button></a>
-            <a href="/perfil"><button>Perfil</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if (requisicao.url === '/meujardim'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Meu jardim</h1>
-        <nav>
-            <a href="/meujardim/suasplantas"><button>Suas Plantas</button></a>
-            <a href="/meujardim/explore"><button>Explore</button></a>
-            <a href="/home"><button>Voltar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
+    for await (const parte of req) {
+        corpo += parte.toString();
     }
 
-//Análisar o que complementar (marco | chave e valor)
+    return new URLSearchParams(corpo);
+}
+export async function routes(req, res) {
 
-    if(requisicao.url === '/meujardim/explore'){
-            const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Consulte as plantas mais famosas</h1>
-        <input type="text" placeholder="Pesquisar">
-        <button>Pesquisar</button>
-        <nav>
-            <a href="/home"><button>Voltar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-        //Parametros para procuar plantas por = nome; tipo; 
+
+
+
+    const url = new URL(
+        req.url,
+        `http://${req.headers.host}`
+    )
+
+    const chave = url.searchParams.get("chave")
+    const valor = url.searchParams.get("valor")
+
+    if (url.pathname === "/") {
+            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
+            return view.home(res)
     }
-    if (requisicao.url === '/meujardim/suasplantas'){
-        const [rows] = await pool.query(' SELECT * FROM plantas')
+
+    if (url.pathname === "/login") {
+
+    try {
+        const dados = await lerFormulario(req);
+
+        const email = dados.get("email");
+        const senha = dados.get("senha");
+
+        if (!email || !senha) {
+            res.writeHead(400);
+            return res.end("Preencha todos os campos.");
+        }
+
+        const [usuarios] = await pool.query(
+            `
+            SELECT *
+            FROM usuario
+            WHERE email = ?
+            `,
+            [email]
+        );
+
+        if (usuarios.length === 0) {
+            res.writeHead(401);
+            return res.end("E-mail ou senha incorretos.");
+        }
+
+        const usuario = usuarios[0];
+
+        // Compara a senha digitada com o hash do banco
+        const senhaCorreta = await bcrypt.compare(
+            senha,
+            usuario.senha
+        );
+
+        if (!senhaCorreta) {
+            res.writeHead(401);
+            return res.end("E-mail ou senha incorretos.");
+        }
+
+        res.writeHead(302, {
+            Location: "/home"
+        });
+
+        return res.end();
+
+    } catch (erro) {
+        console.error("Erro no login:", erro);
+
+        res.writeHead(500);
+        return res.end("Não foi possível realizar o login.");
+    }
+    }
+
+    if (url.pathname === "/cadastro") {
+
+    try {
+        const dados = await lerFormulario(req);
+
+        const nome = dados.get("nome");
+        const email = dados.get("email");
+        const senha = dados.get("senha");
+
+        if (!nome || !email || !senha) {
+            res.writeHead(400);
+            return res.end("Preencha todos os campos.");
+        }
+
+        // Criptografa a senha antes de salvar
+        const senhaHash = await bcrypt.hash(senha, 10);
+
+        await pool.query(
+            `
+            INSERT INTO usuario
+            (nome, email, senha)
+            VALUES (?, ?, ?)
+            `,
+            [nome, email, senhaHash]
+        );
+
+        res.writeHead(302, {
+            Location: "/login"
+        });
+
+        return res.end();
+
+    } catch (erro) {
+        console.error("Erro no cadastro:", erro);
+
+        res.writeHead(500);
+        return res.end("Não foi possível realizar o cadastro.");
+    }
+    }
+
+    if (url.pathname === "/esqueceu-senha") {
+            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
+            return view.esqueceuSenha(res)
+    }
+
     
-    
-        const lines = rows.map((pl) => /*html*/ `
+if (url.pathname === "/nova-senha") {
+
+    try {
+        const dados = await lerFormulario(req);
+
+        const novaSenha = dados.get("novaSenha");
+        const confirmarSenha = dados.get("confirmarSenha");
+
+        if (!novaSenha || !confirmarSenha) {
+            res.writeHead(400);
+            return res.end("Preencha todos os campos.");
+        }
+
+        if (novaSenha !== confirmarSenha) {
+            res.writeHead(400);
+            return res.end("As senhas não coincidem.");
+        }
+
+        // Verifica se existe um usuário autenticado
+        const usuarioId = req.session.usuarioId;
+
+        if (!usuarioId) {
+            res.writeHead(401);
+            return res.end("Você precisa estar logado.");
+        }
+
+        // Criptografa a nova senha
+        const novaSenhaHash = await bcrypt.hash(
+            novaSenha,
+            10
+        );
+
+        // Atualiza somente a senha do usuário autenticado
+        await pool.query(
+            `
+            UPDATE usuario
+            SET senha = ?
+            WHERE id = ?
+            `,
+            [novaSenhaHash, usuarioId]
+        );
+
+        res.writeHead(302, {
+            Location: "/login"
+        });
+
+        return res.end();
+
+    } catch (erro) {
+        console.error("Erro ao alterar senha:", erro);
+
+        res.writeHead(500);
+        return res.end("Não foi possível alterar a senha.");
+    }
+}
+  
+
+    if (url.pathname === "/senha-alterada") {
+            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
+            return view.senhaAlterada(res)
+    }
+
+    if (url.pathname === "/home") {
+
+    const [[usuario]] =
+        await pool.query(
+            `
+            SELECT *
+            FROM usuario
+            WHERE id = 1
+            `
+        )
+
+    res.writeHead(200, {
+        "content-type":
+        "text/html; charset=UTF-8"
+    })
+
+    return view.homePage(
+        res,
+        usuario
+    )
+    }
+
+    if (url.pathname === "/meujardim") {
+            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
+            return view.meuJardim(res)
+    }
+
+    if(req.method === "POST" && url.pathname=== '/meujardim/explorar'){
+            let sql = 'SELECT * FROM explorar'
+            let params = []
+
+            const filtrosPermitidos = [
+                'explorePlantaReal',
+                'explorePlanta',
+                'exploreTipo'
+        ]
+
+            if (
+                chave &&
+                valor &&
+                valor.trim() !== '' &&
+                filtrosPermitidos.includes(chave)
+            ) {
+                sql += ` WHERE ${chave} LIKE ?`;
+                params.push(`%${valor.trim()}%`);
+            }
+
+            const [rows] = await pool.query(sql, params)
+
+            const lines = rows.map((ex) => `
+                <tr>
+                    <td>${ex.explorePlanta}</td>
+                    <td>${ex.explorePlantaReal}</td>
+                    <td>${ex.exploreTipo}</td>
+                </tr>
+            `).join("")
+
+        const html = /*html*/ `
+        <!DOCTYPE html>
+        <html lang="pt-br">
+        <head>
+            <meta charset="UTF-8">
+            <title>Explore</title>
+        </head>
+        <body>
+
+            <h1>Procure sua próxima planta</h1>
+
+            <form method="GET" action="/meujardim/explorar">
+
+                <label>Pesquisar por:</label>
+
+                <select name="chave">
+                    <option value="explorePlanta">Nome popular</option>
+                    <option value="explorePlantaReal">Nome fictício</option>
+                    <option value="exploreTipo">Tipo</option>
+                </select>
+
+                <input
+                    type="text"
+                    name="valor"
+                    placeholder="Digite a pesquisa"
+                >
+
+                <button type="submit">
+                    Pesquisar
+                </button>
+
+            </form>
+
+            <br>
+
+            <table border="1">
+
+                <tr>
+                    <th>Nome popular</th>
+                    <th>Nome fictício</th>
+                    <th>Tipo</th>
+                </tr>
+
+                ${lines}
+
+            </table>
+
+            <br>
+
+            <nav>
+                <a href="/home">
+                    <button>Voltar</button>
+                </a>
+            </nav>
+            <nav>
+                <a href="/meujardim/explore">
+                    <button>Limpar filtro</button>
+                </a>
+            </nav>
+
+        </body>
+        </html>
+        `
+
+        res.writeHead(200, {
+            "content-type": "text/html"
+        })
+
+        res.end(html)
+        return 
+    }
+
+    if (req.method === "POST" && url.pathname === '/meujardim/suasplantas'){
+        let sql = 'SELECT * FROM plantas'
+    let params = []
+
+    const filtrosPermitidos = [
+        'nomePlanta',
+        'apelidoPlanta',
+        'tipo',
+        'saude'
+    ]
+
+    if (
+        chave &&
+        valor &&
+        filtrosPermitidos.includes(chave)
+    ) {
+        sql += ` WHERE ${chave} LIKE ?`
+        params.push(`%${valor}%`)
+    }
+
+    const [rows] = await pool.query(sql, params)
+
+    const lines = rows.map((pl) => `
         <tr>
-            <td>${pl.id}</td>
             <td>${pl.nomePlanta}</td>
             <td>${pl.apelidoPlanta}</td>
             <td>${pl.tipo}</td>
-        </tr>`).join("")
+            <td>${pl.saude}</td>
+        </tr>
+    `).join("")
 
     const html = /*html*/ `
     <!DOCTYPE html>
     <html lang="pt-br">
     <head>
         <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
+        <title>Suas Plantas</title>
     </head>
     <body>
-        <h1>Suas plantas</h1>
-        <table>
+
+        <h1>Suas Plantas</h1>
+
+        <form method="GET" action="/meujardim/suasplantas">
+
+            <label>Pesquisar por:</label>
+
+            <select name="chave">
+                <option value="nomePlanta">Nome</option>
+                <option value="apelidoPlanta">Apelido</option>
+                <option value="tipo">Tipo</option>
+                <option value="saude">Saúde</option>
+            </select>
+
+            <input
+                type="text"
+                name="valor"
+                placeholder="Digite a pesquisa"
+            >
+
+            <button type="submit">
+                Pesquisar
+            </button>
+
+        </form>
+
+        <br>
+
+        <table border="1">
+
             <tr>
-                <th>ID</th>
                 <th>Nome</th>
                 <th>Apelido</th>
                 <th>Tipo</th>
+                <th>Saúde</th>
             </tr>
+
             ${lines}
+
         </table>
-        <nav>
-            <a href="/home"><button>Voltar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-        //Parametros para procuar plantas por = nome; tipo; saúde; apelido. 
-    }
-    if (requisicao.url === '/admin'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Admin - Controle </h1>
-        <nav>
-            <a href="/home"><button>Home</button></a>
-            <a href="/admin/plantas"><button>Plantas</button></a>
-            <a href="/admin/usuarios"><button>Usuarios</button></a>
-            <a href="/admin/dashboard"><button>Dashboard</button></a>
-            <a href="/admin/relatorio"><button>Relatório</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-        // Apenas admin (pessoa com acesso) pode acessar
-        //Rotas para = usuarios (atualizar, deletar, denuncias); feed (apagar por = denuncias (conteudo ofensivo, indesejado, não tem haver com a platafora)); plantas (atualizar, deletar), dashboard (grafico de desempenho)
-    }
-    if (requisicao.url === '/admin/dashboard'){
-        const [rows] = await pool.query(' SELECT * FROM dashboard')
-    
-    
-        const lines = rows.map((ad) => /*html*/ `
-        <tr>
-            <td>${ad.id}</td>
-            <td>${ad.totalUsers}</td>
-            <td>${ad.totalPlants}</td>
-            <td>${ad.totalPosts}</td>
-            <td>${ad.denuncias}</td>
-            <td>${ad.bloqueios}</td>
-            <td>${ad.plantsVivas}</td>
-            <td>${ad.usersNovos}</td>
-            <td>${ad.totalComments}</td>
-            <td>${ad.usersAtivos}</td>
-            <td>${ad.plantsNovas}</td>
-        </tr>`).join("")
 
-    const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Admin - Dashboard</h1>
-        <table>
-            <tr>
-                <th>ID</th>
-                <th>Total de Usuários</th>
-                <th>Total de Plantas</th>
-                <th>Total de Posts</th>
-                <th>Denuncias</th>
-                <th>Bloqueios</th>
-                <th>Plantas vivas</th>
-                <th>Usuários novos</th>
-                <th>Total de comentários</th>
-                <th>Usuários ativos</th>
-                <th>Plantas novas</th>
-            </tr>
-            ${lines}
-        </table>
-        <nav>
-            <a href="/admin"><button>Voltar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-        // Apenas admin (pessoa com acesso) pode acessar
-        //Rotas para = usuarios (atualizar, deletar, denuncias); feed (apagar por = denuncias (conteudo ofensivo, indesejado, não tem haver com a platafora)); plantas (atualizar, deletar), dashboard (grafico de desempenho)
-    }
-    if(requisicao.url === '/admin/plantas'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Admin - Plantas </h1>
-        <nav>
-            <a href="/admin"><button>Voltar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if(requisicao.url === '/admin/usuarios'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Admin - Usuários </h1>
-        <nav>
-            <a href="/admin"><button>Voltar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-    }
-    if (requisicao.url === '/admin/relatorio'){
-        const [rows] = await pool.query(' SELECT * FROM dashboard')
-    
-    
-        const lines = rows.map((r) => /*html*/ `
-        <tr>
-            <td>${r.id}</td>
-            <td>${r.dataRelatorio}</td>
-            <td>${r.ocorrencia}</td>
-        </tr>`).join("")
+        <br>
 
-    const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Admin - relatório</h1>
-        <table>
-            <tr>
-                <th>ID</th>
-                <th>Data do relatório</th>
-                <th>Texto</th>
-            </tr>
-            ${lines}
-        </table>
-        <button>Criar Relatório</button>
         <nav>
-            <a href="/admin"><button>Voltar</button></a>
+            <a href="/home">
+                <button>Voltar</button>
+            </a>
         </nav>
+        <nav>
+            <a href="/meujardim/suasplantas">
+                <button>Limpar filtro</button>
+            </a>
+        </nav>
+
     </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
-        // Apenas admin (pessoa com acesso) pode acessar
-        //Rotas para = usuarios (atualizar, deletar, denuncias); feed (apagar por = denuncias (conteudo ofensivo, indesejado, não tem haver com a platafora)); plantas (atualizar, deletar), dashboard (grafico de desempenho)
+    </html>
+    `
+
+    res.writeHead(200, {
+        "content-type": "text/html"
+    })
+
+    res.end(html)
+    return
     }
 
- //Análisar o que complementar
+    if (url.pathname === "/feed") {
 
-    if (requisicao.url === '/feed'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Feed</h1>
-        <input type="text" placeholder="Procurar post">
-        <button>Criar post</button>
-        <nav>
-            <a href="/perfil"><button>Explore</button></a>
-            <a href="/home"><button>Voltar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
+        const [posts] =
+                await pool.query(
+                    `
+                    SELECT
+                        p.id,
+                        p.descricao,
+                        p.dataPost,
+                        p.reposts,
+                        u.nome
+
+                    FROM posts p
+
+                    JOIN usuario u
+                    ON u.id = p.usuario_id
+
+                    ORDER BY p.dataPost DESC
+                    `
+                )
+
+            return view.feed(
+                res,
+                posts
+            )
+
     }
-    if(requisicao.url === '/perfil'){
-        const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Perfil</h1>
-        <nav>
-            <a href="/meujardim/suasplantas"><button>Suas Plantas</button></a>
-            <a href="/home"><button>Voltar</button></a>
-        </nav>
-    </body>
-    </html>`
-        resposta.writeHead(200, {"content-type": "text/html"})
-        resposta.end(html)
-        return
+
+    if (url.pathname === "/perfil") {
+
+        const usuarioId = 1
+
+        const [[plantas]] =
+            await pool.query(
+            `
+            SELECT COUNT(*) total
+            FROM plantas
+            WHERE usuario_id = ?
+            `,
+            [usuarioId]
+        )
+
+        const [[posts]] =
+            await pool.query(
+            `
+            SELECT COUNT(*) total
+            FROM posts
+            WHERE usuario_id = ?
+            `,
+            [usuarioId]
+        )
+
+        const [[curtidas]] =
+            await pool.query(
+                `
+                SELECT COUNT(*) total
+
+                FROM curtidas c
+
+                JOIN posts p
+                ON p.id = c.post_id
+
+                WHERE p.usuario_id = ?
+                `,
+                [usuarioId]
+            )
+
+        return view.perfil(
+            res,
+            {
+                totalPlantas:
+                    plantas.total,
+
+                totalPosts:
+                    posts.total,
+
+                totalCurtidas:
+                    curtidas.total
+            }
+        )   
+
     }
-    resposta.writeHead(404, {"content-type": "text/html"})
-    resposta.end('<h1>Erro 404 - voltar para o inicio</h1>')
+
+    if (req.method === "POST" && url.pathname === "/perfil/configuracoes") {
+            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
+            return view.configuracoes(res)
+    }
+
+    if (url.pathname === "/admin") {
+            const [[usuario]] =
+                await pool.query(
+                `
+                SELECT *
+                FROM usuario
+                WHERE id = 1
+                `
+        )
+            
+            if (!usuario.admin) {
+                res.writeHead(403)
+                return res.end("Acesso negado")
+            }else{
+                res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
+                return view.admin(res)
+            }
+    }
+
+    if ( url.pathname === "/admin/dashboard") {
+
+            const [[usuarios]] =
+                await pool.query(
+                    `
+                    SELECT COUNT(*) total
+                    FROM usuario
+                    `
+                )
+
+            const [[plantas]] =
+                await pool.query(
+                    `
+                    SELECT COUNT(*) total
+                    FROM plantas
+                    `
+                )
+
+            const [[posts]] =
+                await pool.query(
+                    `
+                    SELECT COUNT(*) total
+                    FROM posts
+                    `
+                )
+
+            const [[comentarios]] =
+                await pool.query(
+                    `
+                    SELECT COUNT(*) total
+                    FROM comentarios
+                    `
+                )
+
+            const [[curtidas]] =
+                await pool.query(
+                    `
+                    SELECT COUNT(*) total
+                    FROM curtidas
+                    `
+                )
+
+            return view.dashboard(
+                res,
+                {
+                    usuarios:
+                        usuarios.total,
+
+                    plantas:
+                        plantas.total,
+
+                    posts:
+                        posts.total,
+
+                    comentarios:
+                        comentarios.total,
+
+                    curtidas:
+                        curtidas.total
+                }
+            )
+
+    }
+
+    if (req.method === "POST" && url.pathname === "/admin/relatorio") {
+
+            
+        const [relatorios] =
+                await pool.query(
+                    `
+                    SELECT *
+                    FROM relatorio
+                    ORDER BY dataRelatorio DESC
+                    `
+                )
+
+            return view.relatorio(
+                res,
+                relatorios
+            )
+            
+
+    }
+    res.writeHead(404, {"content-type": "text/html"})
+    return view.notFound(res)
 }
