@@ -1,5 +1,5 @@
 document.getElementById("card2").scrollIntoView({
-     behavior: "instant",
+    behavior: "instant",
     block: "nearest",
     inline: "center"
 });
