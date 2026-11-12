@@ -17,6 +17,12 @@ export async function routes(req, res) {
 
 
 
+
+
+//perguntar por lucas = bcrypt
+
+export async function routes(req, res) {
+
     const url = new URL(
         req.url,
         `http://${req.headers.host}`
@@ -28,6 +34,7 @@ export async function routes(req, res) {
     if (url.pathname === "/") {
             res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
             return view.home(res)
+
     }
 
     if (url.pathname === "/login") {
@@ -220,6 +227,211 @@ if (url.pathname === "/nova-senha") {
     }
 
     if(req.method === "POST" && url.pathname=== '/meujardim/explorar'){
+
+    }
+
+    if (req.method === "POST" && url.pathname === "/login") {
+
+    let body = ""
+
+    req.on("data", chunk => {
+        body += chunk
+    })
+
+    req.on("end", async () => {
+
+        const dados =
+            new URLSearchParams(body)
+
+        const email =
+            dados.get("email")
+
+        const senha =
+            dados.get("senha")
+
+        const [usuarios] =
+            await pool.query(
+                `
+                SELECT *
+                FROM usuario
+                WHERE email = ?
+                `,
+                [email]
+            )
+
+        if (usuarios.length === 0) {
+
+            res.end(
+                "Usuário não encontrado"
+            )
+
+            return
+        }
+
+        const usuario = usuarios[0]
+
+        if (usuario.senha !== senha) {
+
+            res.end(
+                "Senha incorreta"
+            )
+
+            return
+        }
+
+        res.writeHead(302, {
+            Location: "/home"
+        })
+
+        res.end()
+
+    })
+
+    return
+    } 
+
+    if (req.method === "POST" && url.pathname === "/cadastro") {
+
+    let body = ""
+
+    req.on("data", chunk => {
+        body += chunk
+    })
+
+    req.on("end", async () => {
+
+        const dados =
+            new URLSearchParams(body)
+
+        const nome =
+            dados.get("nome")
+
+        const email =
+            dados.get("email")
+
+        const senha =
+            dados.get("senha")
+
+        await pool.query(
+            `
+            INSERT INTO usuario
+            (
+                nome,
+                email,
+                senha
+            )
+            VALUES (?, ?, ?)
+            `,
+            [
+                nome,
+                email,
+                senha
+            ]
+        )
+
+        res.writeHead(302, {
+            Location: "/login"
+        })
+
+        res.end()
+    })
+
+    return
+    }
+
+    if (url.pathname === "/esqueceu-senha") {
+            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
+            return view.esqueceuSenha(res)
+    }
+
+    if (req.method === "POST" && url.pathname === "/nova-senha") {
+
+    let body = ""
+
+    req.on("data", chunk => {
+        body += chunk
+    })
+
+    req.on("end", async () => {
+
+        const dados =
+            new URLSearchParams(body)
+
+        const novaSenha =
+            dados.get("novaSenha")
+
+        const confirmarSenha =
+            dados.get("confirmarSenha")
+
+        if (
+            novaSenha !== confirmarSenha
+        ) {
+
+            res.end(
+                "As senhas não coincidem"
+            )
+
+            return
+        }
+
+        await pool.query(
+            `
+            UPDATE usuario
+            SET senha = ?
+            WHERE id = ?
+            `,
+            [
+                novaSenha,
+                1
+            ]
+        )
+
+        res.writeHead(302, {
+            Location:
+                "/senha-alterada"
+        })
+
+        res.end()
+
+    })
+
+    return
+    }    
+
+    if (url.pathname === "/senha-alterada") {
+            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
+            return view.senhaAlterada(res)
+    }
+
+    if (url.pathname === "/home") {
+
+    const [[usuario]] =
+        await pool.query(
+            `
+            SELECT *
+            FROM usuario
+            WHERE id = 1
+            `
+        )
+
+    res.writeHead(200, {
+        "content-type":
+        "text/html; charset=UTF-8"
+    })
+
+    return view.homePage(
+        res,
+        usuario
+    )
+    }
+
+    if (url.pathname === "/meujardim") {
+            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
+            return view.meuJardim(res)
+    }
+
+    if(url.pathname=== '/meujardim/explorar'){
+
             let sql = 'SELECT * FROM explorar'
             let params = []
 
@@ -313,6 +525,7 @@ if (url.pathname === "/nova-senha") {
         </html>
         `
 
+
         res.writeHead(200, {
             "content-type": "text/html"
         })
@@ -322,6 +535,17 @@ if (url.pathname === "/nova-senha") {
     }
 
     if (req.method === "POST" && url.pathname === '/meujardim/suasplantas'){
+
+        resposta.writeHead(200, {
+            "content-type": "text/html"
+        })
+
+        resposta.end(html)
+        return 
+    }
+
+    if (url.pathname === '/meujardim/suasplantas'){
+
         let sql = 'SELECT * FROM plantas'
     let params = []
 
@@ -418,11 +642,19 @@ if (url.pathname === "/nova-senha") {
     </html>
     `
 
+
     res.writeHead(200, {
         "content-type": "text/html"
     })
 
     res.end(html)
+
+    resposta.writeHead(200, {
+        "content-type": "text/html"
+    })
+
+    resposta.end(html)
+
     return
     }
 
@@ -509,7 +741,11 @@ if (url.pathname === "/nova-senha") {
 
     }
 
+
     if (req.method === "POST" && url.pathname === "/perfil/configuracoes") {
+
+    if (url.pathname === "/perfil/configuracoes") {
+
             res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
             return view.configuracoes(res)
     }
@@ -597,10 +833,16 @@ if (url.pathname === "/nova-senha") {
 
     }
 
+
     if (req.method === "POST" && url.pathname === "/admin/relatorio") {
 
             
         const [relatorios] =
+
+    if (url.pathname === "/admin/relatorio") {
+
+            const [relatorios] =
+
                 await pool.query(
                     `
                     SELECT *
@@ -613,7 +855,10 @@ if (url.pathname === "/nova-senha") {
                 res,
                 relatorios
             )
+
             
+
+
 
     }
     res.writeHead(404, {"content-type": "text/html"})
