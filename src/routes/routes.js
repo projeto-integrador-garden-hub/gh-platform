@@ -639,39 +639,47 @@ export async function routes(req, res) {
         }
 
         
-        if (url.pathname === "/perfil/configuracoes" && req.method === "POST") {
+       
+if (metodo === "POST" && caminho === "/perfil/configuracoes") {
 
     try {
+        // Verifica se existe um usuário autenticado
+        if (!exigirLogin(res, usuario)) return;
+
         const dados = await lerFormulario(req);
 
-        const nome = dados.get("nome")?.trim();
-        const email = dados.get("email")?.trim();
-        const senha = dados.get("senha");
+        const nome = limparTexto(dados.get("nome"));
+        const email = limparTexto(dados.get("email")).toLowerCase();
+        const senha = dados.get("senha") || "";
 
-        // Identifica o usuário autenticado
-        const usuarioId = req.usuario?.id;
-
-        if (!usuarioId) {
-            res.writeHead(401, { "Content-Type": "text/html; charset=utf-8" });
-            return res.end("Usuário não autenticado.");
-        }
-
+        // Validação do nome
         if (!nome) {
-            res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-            return res.end("O nome é obrigatório.");
+            return enviarTexto(
+                res,
+                "O nome é obrigatório.",
+                400
+            );
         }
 
+        // Validação do e-mail
         if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-            return res.end("Informe um email válido.");
+            return enviarTexto(
+                res,
+                "Informe um e-mail válido.",
+                400
+            );
         }
 
+        // Validação da senha
         if (senha && senha.length < 6) {
-            res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-            return res.end("A senha deve ter pelo menos 6 caracteres.");
+            return enviarTexto(
+                res,
+                "A senha deve ter pelo menos 6 caracteres.",
+                400
+            );
         }
 
-        // Monta a atualização somente com os campos preenchidos
+        // Prepara os campos que serão atualizados
         const campos = ["nome = ?"];
         const valores = [nome];
 
@@ -687,7 +695,8 @@ export async function routes(req, res) {
             valores.push(senhaHash);
         }
 
-        valores.push(usuarioId);
+        // Utiliza o ID do usuário recuperado pela sessão
+        valores.push(usuario.id);
 
         const sql = `
             UPDATE usuario
@@ -697,25 +706,29 @@ export async function routes(req, res) {
 
         await pool.query(sql, valores);
 
-        res.writeHead(303, {
-            Location: "/perfil"
-        });
-
-        return res.end();
+        // Redireciona para o perfil após salvar
+        return redirecionar(res, "/perfil");
 
     } catch (erro) {
 
         console.error("Erro ao atualizar configurações:", erro);
 
         if (erro.code === "ER_DUP_ENTRY") {
-            res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
-            return res.end("Este email já está cadastrado.");
+            return enviarTexto(
+                res,
+                "Este e-mail já está cadastrado.",
+                409
+            );
         }
 
-        res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
-        return res.end("Erro ao salvar as configurações.");
+        return enviarTexto(
+            res,
+            "Erro ao salvar as configurações.",
+            500
+        );
     }
-        }
+}
+
 
 
 

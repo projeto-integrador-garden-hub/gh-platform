@@ -1,10 +1,12 @@
-//Interligação com Banco de dados
-import mysql from "mysql2/promise"
+import mysql from "mysql2/promise";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 export const pool = mysql.createPool({
-    host: "localhost",
-    port: 3306, 
-    user: "root", 
-    password:"P@$$w0rd", 
-    database:"GardenHub"
-})
+    host: process.env.DB_HOST,
+    port: process.env.DB_PORT || 3306,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME
+});

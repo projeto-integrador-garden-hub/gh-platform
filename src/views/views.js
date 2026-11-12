@@ -592,54 +592,32 @@ export function configuracoes(usuario) {
     return render(`
         <h1>Configurações</h1>
 
-        <form method="POST" action="/perfil/configuracoes">
+        <form action="/perfil/configuracoes" method="POST">
 
-            <label>Novo nome</label><br>
+    <input
+        type="text"
+        name="nome"
+        value="${usuario.nome}"
+        required
+    >
 
-            <input
-                type="text"
-                name="nome"
-                value="${escapeHTML(usuario.nome)}"
-                maxlength="100"
-                required
-            >
+    <input
+        type="email"
+        name="email"
+        value="${usuario.email}"
+    >
 
-            <br><br>
+    <input
+        type="password"
+        name="senha"
+        placeholder="Nova senha"
+    >
 
-            <label>
-                Nova senha (deixe em branco para manter a atual)
-            </label><br>
+    <button type="submit">
+        Salvar alterações
+    </button>
 
-            
-            <input
-                type="password"
-                name="senha"
-                minlength="6"
-                autocomplete="new-password"
-            >
-            
-            <br><br>
-
-            <label>
-                Novo email (deixe em branco para manter o atual)
-            </label><br>
-
-            <input
-                type="email"
-                name="email"
-                value="${escapeHTML(usuario.email)}"
-                minlength="6"
-                autocomplete="email"
-            >
-
-
-            <br><br>
-
-            <button type="submit">
-                Salvar alterações
-            </button>
-
-        </form>
+</form>
 
         <p>
             ${link("/perfil", "Voltar ao perfil")}

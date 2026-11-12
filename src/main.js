@@ -1,11 +1,17 @@
 import http from "http";
-import {routes} from "./routes/routes.js"
+import dotenv from "dotenv";
+import { routes } from "./routes/routes.js";
+
+dotenv.config();
+
+const PORT = process.env.PORT || 3000;
 
 const servidor = http.createServer((requisicao, resposta) => {
-    console.log(requisicao.method, requisicao.url); 
-    routes(requisicao, resposta)
+    console.log(requisicao.method, requisicao.url);
+
+    routes(requisicao, resposta);
 });
 
-servidor.listen(3000, () => {
-    console.log("Servidor rodando em http://localhost:3000")
+servidor.listen(PORT, () => {
+    console.log(`Servidor rodando em http://localhost:${PORT}`);
 });
