@@ -18,7 +18,7 @@
                 <img src="../assets/images/logo-branco.svg" alt="">
             </a>
             <nav class="nav-btn-navbar">
-                <a href="" class="btn-navbar-x">Conhecer Plantas</a>
+                <a href="../pages/famous.html" class="btn-navbar-x">Conhecer Plantas</a>
                 <a href="" class="btn-navbar">Meu Jardim</a>
                 <a href="" class="btn-navbar-p">Perfil</a>
             </nav>
@@ -26,10 +26,10 @@
     </section>
 
     <div class="div-menu">
-        <a href="" class="btn-menu">MEU JARDIM</a>
-        <a href="" class="btn-menu">LOJAS PRÓXIMAS DE VOCÊ</a>
-        <a href="" class="btn-menu">COMUNIDADE</a>
-        <a href="" class="btn-menu">DESCUBRA SUA PLANTA</a>
+        <a href="#redirect-meujardim" class="btn-menu">MEU JARDIM</a>
+        <a href="#redirect-lojas-proximas" class="btn-menu" id="redirect-meujardim">LOJAS PRÓXIMAS DE VOCÊ</a>
+        <a href="#redirect-comunidade" class="btn-menu">COMUNIDADE</a>
+        <a href="#redirect-questionario" class="btn-menu">DESCUBRA SUA PLANTA</a>
     </div>
 
     <div class="div-frase1">ADICIONE PLANTAS NO SEU JARDIM PESSOAL</div>
@@ -48,7 +48,7 @@
         </div>
     </div>
 
-    <div class="div-frase2">
+    <div class="div-frase2" id="redirect-lojas-proximas">
         <p class="p-frase2">TEM ALGO FALTANDO PARA SUA PLANTA?</p>
         <p class="p2-frase2">ENCONTRE LOJAS PERTO DE VOCÊ!</p>
     </div>
@@ -59,7 +59,7 @@
             <div class="div-img-cards"></div>
             <div class="div-info-card">
                 <div class="div-infos-top-card">
-                    <h1>Giuliana Flores</h1>
+                    <h1>Flores ale</h1>
                     <p><span id="fonte-destacada">Aberto</span> agora</p>
                 </div>
                 <p class="p-endereco-card">Av. das Nações Unidas, 22540 - Jurubatuba, São Paulo - SP</p>
@@ -107,7 +107,7 @@
             <div class="div-img-cards"></div>
             <div class="div-info-card">
                 <div class="div-infos-top-card">
-                    <h1>Giuliana Flores</h1>
+                    <h1>Art Barro Garden</h1>
                     <p><span id="fonte-destacada">Aberto</span> agora</p>
                 </div>
                 <p class="p-endereco-card">Av. das Nações Unidas, 22540 - Jurubatuba, São Paulo - SP</p>
@@ -129,7 +129,7 @@
         </div>
     </section>
 
-    <div class="div-btn-carrossel">
+    <div class="div-btn-carrossel" id="redirect-comunidade">
             <button class="btn-carrossel" id="btn-carrossel-left" onclick="voltar()"></button>
             <button class="btn-carrossel" id="btn-carrossel-right" onclick="avancar()"></button>
     </div>
@@ -152,7 +152,7 @@
         <div class="div-img-comunidade"></div>
     </section>
 
-    <section class="section-famous-plants">
+    <section class="section-famous-plants" id="redirect-questionario">
         <div class="div-img-famous-plants"></div>
         <div class="div-info-famous-plants">
             <div class="div-p-info-famous-plants">
@@ -179,9 +179,10 @@
         <div class="div-info-footer">
             <div class="div-bloco-footer">
                 <h1>Explore</h1>
-                <a href="" class="a-footer">Meu Jardim</a>
-                <a href="" class="a-footer">Encontre sua planta</a>
-                <a href="" class="a-footer">Conheça as plantas mais famosas</a>
+                <a href="#redirect-meujardim" class="a-footer">Meu Jardim</a>
+                <a href="#redirect-questionario" class="a-footer">Encontre sua planta</a>
+                <a href="#redirect-lojas-proximas" class="a-footer">Lojas próximas</a>
+                <a href="#redirect-comunidade" class="a-footer">Comunidade</a>
                 <a href="" class="a-footer">Ver perfil</a>
             </div>
 

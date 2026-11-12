@@ -1,3 +1,8 @@
+*{
+    box-sizing: border-box;
+    margin: 0px;
+}
+
 body{
   font-family: "Braah One", sans-serif;
   font-weight: 400;
@@ -12,7 +17,7 @@ body{
 .section-landing-top{
     width: 100%;
     height: 858px;
-    background-image: url("../assets/images/image\ 38.svg");
+    background-image: url("../assets/images/bg-header-landing-page.svg");
     background-repeat: no-repeat;
     background-size: cover;
     display: flex;
@@ -27,31 +32,17 @@ body{
     flex-direction: row;
     align-items: center;
     background-color: rgba(255, 242, 209, 0.2);
-    padding: 8px 25px;
+    padding: 0px 110px;
     border-radius: 16px;
     box-shadow: 4px 4px 4px;
+    justify-content: space-between;
     box-sizing: border-box;
-}
-
-.div-btn-hamburguer{
-    width: 33%;
-}
-
-.btn-hamburguer{
-    width: 40px;
-    height: 30px;
-    background-image: url("../assets/icons/menu-hamburguer.svg");
-    background-repeat: no-repeat;
-    background-position: center;
-    background-color: transparent;
 }
 
 .div-a-navbar{
     display: flex;
     align-items: center;
-    justify-content: end;
     gap: 10px;
-    width: 33%;
     background-color: transparent;
 }
 
@@ -93,24 +84,6 @@ body{
     text-decoration: none;
 }
 
-.div-logo-navbar{
-    width: 33%;
-    height: 70px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: transparent;
-}
-
-.a-logo-navbar{
-    width: 100%;
-    height: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: transparent;
-}
-
 .logo-navbar{
     width: 192px;
     height: 50px;
@@ -118,7 +91,7 @@ body{
 
 .div-frase1-landing{
     width: 100%;
-    height: 548px;
+    height: 400px;
     display: flex;
     align-items: center;
     padding-left: 115px;
@@ -147,25 +120,66 @@ body{
 }
 
 .carrossel-plantas{
-    max-width: 100%;
-    height: 800px;
+    width: 100%;
+    height: 700px;
+    overflow: hidden;
+    padding: 0px 80px;
+}
+
+.div-rotacao-cards{
+    width: 100%;
+    height: 700px;
     display: flex;
-    flex-direction: row;
-    gap: 60px;
-    box-sizing: border-box;
+    align-items: center;
+    gap: 80px;
     overflow-x: auto;
-    overflow-y: hidden;
-    scroll-snap-type: x mandatory; 
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 0 calc((100% - 800px) / 2);
+    scroll-padding-inline: calc((100% - 800px) / 2);
 }
 
 .class-card{
-    width: 818px;
-    height: 605px;
+    width: 800px;
+    height: 600px;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 20px;
     box-sizing: border-box;
+    flex-shrink: 0;
+    scroll-snap-align: center;
+}
+
+.div-btn-carrossel{
+    width: 100%;
+    height: 150px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 50px 500px;
+}
+
+.btn-carrossel{
+    width: 50px;
+    height: 50px;
+    border-radius: 100px;
+    background-color: transparent;
+}
+
+#btn-carrossel-left{
+    background-image: url("../assets/icons/icon-btn-left-white.png");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+#btn-carrossel-right{
+    background-image: url("../assets/icons/icon-btn-right-white.png");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
 }
 
 .img-card-plantas{
