@@ -1,5 +1,23 @@
 import { pool } from "../database/db.js"
 import * as view from "../views/views.js"
+import bcrypt from "bcrypt"
+//perguntar por lucas =  comando try e catch
+
+async function lerFormulario(req) {
+    let corpo = "";
+
+    for await (const parte of req) {
+        corpo += parte.toString();
+    }
+
+    return new URLSearchParams(corpo);
+}
+export async function routes(req, res) {
+
+
+
+
+
 
 //perguntar por lucas = bcrypt
 
@@ -16,6 +34,200 @@ export async function routes(req, res) {
     if (url.pathname === "/") {
             res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
             return view.home(res)
+
+    }
+
+    if (url.pathname === "/login") {
+
+    try {
+        const dados = await lerFormulario(req);
+
+        const email = dados.get("email");
+        const senha = dados.get("senha");
+
+        if (!email || !senha) {
+            res.writeHead(400);
+            return res.end("Preencha todos os campos.");
+        }
+
+        const [usuarios] = await pool.query(
+            `
+            SELECT *
+            FROM usuario
+            WHERE email = ?
+            `,
+            [email]
+        );
+
+        if (usuarios.length === 0) {
+            res.writeHead(401);
+            return res.end("E-mail ou senha incorretos.");
+        }
+
+        const usuario = usuarios[0];
+
+        // Compara a senha digitada com o hash do banco
+        const senhaCorreta = await bcrypt.compare(
+            senha,
+            usuario.senha
+        );
+
+        if (!senhaCorreta) {
+            res.writeHead(401);
+            return res.end("E-mail ou senha incorretos.");
+        }
+
+        res.writeHead(302, {
+            Location: "/home"
+        });
+
+        return res.end();
+
+    } catch (erro) {
+        console.error("Erro no login:", erro);
+
+        res.writeHead(500);
+        return res.end("Não foi possível realizar o login.");
+    }
+    }
+
+    if (url.pathname === "/cadastro") {
+
+    try {
+        const dados = await lerFormulario(req);
+
+        const nome = dados.get("nome");
+        const email = dados.get("email");
+        const senha = dados.get("senha");
+
+        if (!nome || !email || !senha) {
+            res.writeHead(400);
+            return res.end("Preencha todos os campos.");
+        }
+
+        // Criptografa a senha antes de salvar
+        const senhaHash = await bcrypt.hash(senha, 10);
+
+        await pool.query(
+            `
+            INSERT INTO usuario
+            (nome, email, senha)
+            VALUES (?, ?, ?)
+            `,
+            [nome, email, senhaHash]
+        );
+
+        res.writeHead(302, {
+            Location: "/login"
+        });
+
+        return res.end();
+
+    } catch (erro) {
+        console.error("Erro no cadastro:", erro);
+
+        res.writeHead(500);
+        return res.end("Não foi possível realizar o cadastro.");
+    }
+    }
+
+    if (url.pathname === "/esqueceu-senha") {
+            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
+            return view.esqueceuSenha(res)
+    }
+
+    
+if (url.pathname === "/nova-senha") {
+
+    try {
+        const dados = await lerFormulario(req);
+
+        const novaSenha = dados.get("novaSenha");
+        const confirmarSenha = dados.get("confirmarSenha");
+
+        if (!novaSenha || !confirmarSenha) {
+            res.writeHead(400);
+            return res.end("Preencha todos os campos.");
+        }
+
+        if (novaSenha !== confirmarSenha) {
+            res.writeHead(400);
+            return res.end("As senhas não coincidem.");
+        }
+
+        // Verifica se existe um usuário autenticado
+        const usuarioId = req.session.usuarioId;
+
+        if (!usuarioId) {
+            res.writeHead(401);
+            return res.end("Você precisa estar logado.");
+        }
+
+        // Criptografa a nova senha
+        const novaSenhaHash = await bcrypt.hash(
+            novaSenha,
+            10
+        );
+
+        // Atualiza somente a senha do usuário autenticado
+        await pool.query(
+            `
+            UPDATE usuario
+            SET senha = ?
+            WHERE id = ?
+            `,
+            [novaSenhaHash, usuarioId]
+        );
+
+        res.writeHead(302, {
+            Location: "/login"
+        });
+
+        return res.end();
+
+    } catch (erro) {
+        console.error("Erro ao alterar senha:", erro);
+
+        res.writeHead(500);
+        return res.end("Não foi possível alterar a senha.");
+    }
+}
+  
+
+    if (url.pathname === "/senha-alterada") {
+            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
+            return view.senhaAlterada(res)
+    }
+
+    if (url.pathname === "/home") {
+
+    const [[usuario]] =
+        await pool.query(
+            `
+            SELECT *
+            FROM usuario
+            WHERE id = 1
+            `
+        )
+
+    res.writeHead(200, {
+        "content-type":
+        "text/html; charset=UTF-8"
+    })
+
+    return view.homePage(
+        res,
+        usuario
+    )
+    }
+
+    if (url.pathname === "/meujardim") {
+            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
+            return view.meuJardim(res)
+    }
+
+    if(req.method === "POST" && url.pathname=== '/meujardim/explorar'){
+
     }
 
     if (req.method === "POST" && url.pathname === "/login") {
@@ -219,6 +431,7 @@ export async function routes(req, res) {
     }
 
     if(url.pathname=== '/meujardim/explorar'){
+
             let sql = 'SELECT * FROM explorar'
             let params = []
 
@@ -312,6 +525,17 @@ export async function routes(req, res) {
         </html>
         `
 
+
+        res.writeHead(200, {
+            "content-type": "text/html"
+        })
+
+        res.end(html)
+        return 
+    }
+
+    if (req.method === "POST" && url.pathname === '/meujardim/suasplantas'){
+
         resposta.writeHead(200, {
             "content-type": "text/html"
         })
@@ -321,6 +545,7 @@ export async function routes(req, res) {
     }
 
     if (url.pathname === '/meujardim/suasplantas'){
+
         let sql = 'SELECT * FROM plantas'
     let params = []
 
@@ -417,11 +642,19 @@ export async function routes(req, res) {
     </html>
     `
 
+
+    res.writeHead(200, {
+        "content-type": "text/html"
+    })
+
+    res.end(html)
+
     resposta.writeHead(200, {
         "content-type": "text/html"
     })
 
     resposta.end(html)
+
     return
     }
 
@@ -508,7 +741,11 @@ export async function routes(req, res) {
 
     }
 
+
+    if (req.method === "POST" && url.pathname === "/perfil/configuracoes") {
+
     if (url.pathname === "/perfil/configuracoes") {
+
             res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
             return view.configuracoes(res)
     }
@@ -596,9 +833,16 @@ export async function routes(req, res) {
 
     }
 
+
+    if (req.method === "POST" && url.pathname === "/admin/relatorio") {
+
+            
+        const [relatorios] =
+
     if (url.pathname === "/admin/relatorio") {
 
             const [relatorios] =
+
                 await pool.query(
                     `
                     SELECT *
@@ -611,6 +855,10 @@ export async function routes(req, res) {
                 res,
                 relatorios
             )
+
+            
+
+
 
     }
     res.writeHead(404, {"content-type": "text/html"})

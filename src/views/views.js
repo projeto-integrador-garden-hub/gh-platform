@@ -1,6 +1,13 @@
+
+//tenho que entender o do porque o html de login, cadastro e nova senha não estão aparecendo, mas o do home sim
+export function home(res) {
+
+    res.write(`
+
 export function home(res) {
 
     render(res, `
+
         <h1>GardenHub</h1>
 
         <a href="/login">
@@ -13,6 +20,61 @@ export function home(res) {
     `)
 
 }
+
+
+
+export function login(res) {
+
+    res.write(`
+        <!DOCTYPE html>
+        <html lang="pt-br">
+        <head>
+            <meta charset="UTF-8">
+            <title>Login</title>
+        </head>
+        <body>
+
+            <h1>Login</h1>
+
+            <form method="POST" action="/login">
+
+                <input
+                    type="email"
+                    name="email"
+                    placeholder="Email"
+                    required
+                >
+
+                <br><br>
+
+                <input
+                    type="password"
+                    name="senha"
+                    placeholder="Senha"
+                    required
+                >
+
+                <br><br>
+
+                <button type="submit">Entrar</button>
+
+            </form>
+
+            <br>
+
+            <a href="/esqueceu-senha">
+                Esqueceu a senha?
+            </a>
+
+            <br>
+
+            <a href="/cadastro">
+                Criar conta
+            </a>
+
+        </body>
+        </html>
+    `);
 
 export function login(res) {
 
@@ -56,9 +118,70 @@ export function login(res) {
         </a>
     `)
 
+
 }
 
 export function cadastro(res) {
+
+
+    res.write(`
+        <!DOCTYPE html>
+        <html lang="pt-br">
+        <head>
+            <meta charset="UTF-8">
+            <title>Cadastro</title>
+        </head>
+        <body>
+
+            <h1>Cadastro</h1>
+
+            <form method="POST" action="/cadastro">
+
+                <input
+                    type="text"
+                    name="nome"
+                    placeholder="Nome"
+                    required
+                >
+
+                <br><br>
+
+                <input
+                    type="email"
+                    name="email"
+                    placeholder="Email"
+                    required
+                >
+
+                <br><br>
+
+                <input
+                    type="password"
+                    name="senha"
+                    placeholder="Senha"
+                    required
+                >
+
+                <br><br>
+
+                <button type="submit">Criar Conta</button>
+
+            </form>
+
+            <br>
+
+            <a href="/login">Já tenho uma conta</a>
+
+        </body>
+        </html>
+    `);
+}
+
+
+
+export function esqueceuSenha(res) {
+    
+    res.write(`
 
     render(res, `
         <h1>Cadastro</h1>
@@ -104,6 +227,7 @@ export function cadastro(res) {
 export function esqueceuSenha(res) {
 
     render(res, `
+
         <h1>Esqueceu a Senha</h1>
 
         <form method="POST" action="/esqueceu-senha">
@@ -130,9 +254,59 @@ export function esqueceuSenha(res) {
 
     `)
 
+    
+
+
+
 }
 
 export function novaSenha(res) {
+
+
+    res.write(`
+        <!DOCTYPE html>
+        <html lang="pt-br">
+        <head>
+            <meta charset="UTF-8">
+            <title>Nova Senha</title>
+        </head>
+        <body>
+
+            <h1>Nova Senha</h1>
+
+            <form method="POST" action="/nova-senha">
+
+                <input
+                    type="password"
+                    name="novaSenha"
+                    placeholder="Nova senha"
+                    required
+                >
+
+                <br><br>
+
+                <input
+                    type="password"
+                    name="confirmarSenha"
+                    placeholder="Confirmar nova senha"
+                    required
+                >
+
+                <br><br>
+
+                <button type="submit">Alterar Senha</button>
+
+            </form>
+
+        </body>
+        </html>
+    `);
+}
+
+
+export function senhaAlterada(res) {
+
+    res.write(`
 
     render(res, `
         <h1>Nova Senha</h1>
@@ -169,6 +343,7 @@ export function novaSenha(res) {
 export function senhaAlterada(res) {
 
     render(res, `
+
         <h1>Senha alterada com sucesso!</h1>
 
         <p>
@@ -187,7 +362,11 @@ export function senhaAlterada(res) {
 
 export function homePage(res, usuario) {
 
+
+    res.write(`
+
     render(res, `
+
         <h1>Homepage</h1>
 
         <a href="/meujardim">
@@ -211,7 +390,11 @@ export function homePage(res, usuario) {
 }
 
 export function meuJardim(res){
+
+    res.write(`
+
     render(res, `
+
             <h1>Meu jardim</h1>
 
         <a href="/meujardim/suasplantas">
@@ -240,7 +423,11 @@ export function feed(res, posts) {
         </tr>
     `).join("")
 
+
+    res.write(`
+
     render(res, `
+
         <h1>Feed</h1>
 
         <table border="1">
@@ -266,7 +453,11 @@ export function feed(res, posts) {
 
 export function perfil(res, dados) {
 
+
+    res.write(`
+
     render(res, `
+
         <h1>Perfil</h1>
 
         <table border="1">
@@ -299,7 +490,11 @@ export function perfil(res, dados) {
 
 export function admin(res) {
 
+
+    res.write(`
+
     render(res, `
+
         <h1>Painel Administrativo</h1>
 
         <a href="/admin/dashboard">
@@ -319,7 +514,11 @@ export function admin(res) {
 
 export function configuracoes(res) {
 
+
+    res.write(`
+
     render(res, `
+
         <h1>Configurações</h1>
 
         <form method="POST" action="/perfil/configuracoes">
@@ -356,7 +555,11 @@ export function configuracoes(res) {
 
 export function dashboard(res, dados) {
 
+
+    res.write(`
+
     render(res, `
+
         <h1>Dashboard</h1>
 
         <form method="POST" action="/admin/dashboard">
@@ -427,7 +630,11 @@ export function relatorio(res, relatorios) {
         </tr>
     `).join("")
 
+
+    res.write(`
+
     render(res, `
+
         <h1>Relatórios</h1>
 
         <table border="1">
