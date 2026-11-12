@@ -527,3 +527,15 @@ JOIN posts p
 ON p.id = c.post_id
 
 WHERE p.usuario_id = 2;
+
+USE GardenHub;
+
+ALTER TABLE usuario
+ADD COLUMN admin BOOLEAN NOT NULL DEFAULT FALSE;
+
+UPDATE usuario
+SET admin = TRUE
+WHERE email = 'admin@gardenhub.com';
+
+SELECT id, nome, email, admin
+FROM usuario;
