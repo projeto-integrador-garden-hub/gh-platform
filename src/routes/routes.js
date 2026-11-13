@@ -3,7 +3,7 @@ import * as view from "../views/views.js";
 import bcrypt from "bcrypt";
 import { randomUUID } from "node:crypto";
 
-
+//O que falta ainda => rota admin(cadastro), explorar
 
 const sessoes = new Map();
 
@@ -93,34 +93,17 @@ async function lerFormulario(req) {
         corpo += parte.toString();
 
         if (corpo.length > 1_000_000) {
-            throw new Error("O formulário ultrapassou o limite permitido.");
+            throw new Error(
+                "O formulário ultrapassou o limite permitido."
+            );
         }
     }
 
     return new URLSearchParams(corpo);
 }
 
-
 function limparTexto(valor) {
     return String(valor ?? "").trim();
-}
-
-function numeroValido(valor) {
-    const numero = Number(valor);
-
-    return Number.isInteger(numero) && numero > 0
-        ? numero
-        : null;
-}
-
-function escaparHTML(valor) {
-    return String(valor ?? "").replace(/[&<>"']/g, caractere => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#39;"
-    })[caractere]);
 }
 
 
@@ -133,7 +116,11 @@ async function obterUsuario(req) {
 
     const [usuarios] = await pool.query(
         `
-        SELECT id, nome, email, admin
+        SELECT
+            id,
+            nome,
+            email,
+            admin
         FROM usuario
         WHERE id = ?
         LIMIT 1
@@ -153,14 +140,12 @@ function exigirLogin(res, usuario) {
     return true;
 }
 
-
-
 function exigirAdmin(res, usuario) {
     if (!exigirLogin(res, usuario)) {
         return false;
     }
 
-    if (!Number(usuario.admin)) {
+    if (Number(usuario.admin) !== 1) {
         enviarHTML(
             res,
             view.errorPage(
@@ -177,7 +162,6 @@ function exigirAdmin(res, usuario) {
 }
 
 
-
 export async function routes(req, res) {
 
     try {
@@ -191,9 +175,11 @@ export async function routes(req, res) {
         const metodo = req.method;
 
 
+
         if (metodo === "GET" && caminho === "/") {
             return enviarHTML(res, view.home());
         }
+
 
 
         if (metodo === "GET" && caminho === "/cadastro") {
@@ -279,7 +265,12 @@ export async function routes(req, res) {
 
             const [usuarios] = await pool.query(
                 `
-                SELECT id, nome, email, senha, admin
+                SELECT
+                    id,
+                    nome,
+                    email,
+                    senha,
+                    admin
                 FROM usuario
                 WHERE email = ?
                 LIMIT 1
@@ -312,8 +303,13 @@ export async function routes(req, res) {
 
             criarSessao(res, usuario.id);
 
+            if (Number(usuario.admin) === 1) {
+                return redirecionar(res, "/admin");
+            }
+
             return redirecionar(res, "/home");
         }
+
 
 
         if (metodo === "POST" && caminho === "/logout") {
@@ -332,7 +328,9 @@ export async function routes(req, res) {
 
             const dados = await lerFormulario(req);
 
-            const email = limparTexto(dados.get("email")).toLowerCase();
+            const email = limparTexto(
+                dados.get("email")
+            ).toLowerCase();
 
             if (!email) {
                 return enviarTexto(
@@ -353,6 +351,7 @@ export async function routes(req, res) {
         }
 
         if (metodo === "GET" && caminho === "/nova-senha") {
+
             return enviarHTML(
                 res,
                 view.messagePage(
@@ -368,8 +367,9 @@ export async function routes(req, res) {
             return enviarHTML(res, view.senhaAlterada());
         }
 
-        const usuario = await obterUsuario(req);
 
+
+        const usuario = await obterUsuario(req);
 
 
         if (metodo === "GET" && caminho === "/home") {
@@ -383,6 +383,7 @@ export async function routes(req, res) {
         }
 
 
+
         if (metodo === "GET" && caminho === "/meujardim") {
 
             if (!exigirLogin(res, usuario)) return;
@@ -394,18 +395,26 @@ export async function routes(req, res) {
         }
 
 
-        if (metodo === "GET" && caminho === "/meujardim/suasplantas") {
+
+        if (
+            metodo === "GET" &&
+            caminho === "/meujardim/suasplantas"
+        ) {
 
             if (!exigirLogin(res, usuario)) return;
 
-            const chave = limparTexto(url.searchParams.get("chave"));
-            const valor = limparTexto(url.searchParams.get("valor"));
+            const chave = limparTexto(
+                url.searchParams.get("chave")
+            );
+
+            const valor = limparTexto(
+                url.searchParams.get("valor")
+            );
 
             const filtrosPermitidos = [
                 "nomePlanta",
                 "apelidoPlanta",
-                "tipo",
-                "saude"
+                "tipo"
             ];
 
             let sql = `
@@ -413,8 +422,7 @@ export async function routes(req, res) {
                     id,
                     nomePlanta,
                     apelidoPlanta,
-                    tipo,
-                    saude
+                    tipo
                 FROM plantas
                 WHERE usuario_id = ?
             `;
@@ -427,160 +435,287 @@ export async function routes(req, res) {
                 filtrosPermitidos.includes(chave)
             ) {
 
-                if (chave === "saude") {
-                    sql += ` AND ${chave} = ?`;
-                    params.push(Number(valor));
-                } else {
-                    sql += ` AND ${chave} LIKE ?`;
-                    params.push(`%${valor}%`);
-                }
-            }
-
-            sql += " ORDER BY id DESC";
-
-            const [plantas] = await pool.query(sql, params);
-
-            return enviarHTML(
-                res,
-                view.suasPlantas(plantas, chave, valor)
-            );
-        }
-
-        if (metodo === "POST" && caminho === "/meujardim/suasplantas") {
-
-            if (!exigirLogin(res, usuario)) return;
-
-            const dados = await lerFormulario(req);
-
-            const nomePlanta = limparTexto(dados.get("nomePlanta"));
-            const apelidoPlanta = limparTexto(dados.get("apelidoPlanta"));
-            const tipo = limparTexto(dados.get("tipo"));
-            const saude = Number(dados.get("saude"));
-
-            if (!nomePlanta || !tipo) {
-                return enviarTexto(
-                    res,
-                    "Informe o nome e o tipo da planta.",
-                    400
-                );
-            }
-
-            if (
-                !Number.isInteger(saude) ||
-                saude < 0 ||
-                saude > 100
-            ) {
-                return enviarTexto(
-                    res,
-                    "A saúde precisa estar entre 0 e 100.",
-                    400
-                );
-            }
-
-            await pool.query(
-                `
-                INSERT INTO plantas
-                (
-                    nomePlanta,
-                    apelidoPlanta,
-                    tipo,
-                    saude,
-                    usuario_id
-                )
-                VALUES (?, ?, ?, ?, ?)
-                `,
-                [
-                    nomePlanta,
-                    apelidoPlanta || null,
-                    tipo,
-                    saude,
-                    usuario.id
-                ]
-            );
-
-            return redirecionar(
-                res,
-                "/meujardim/suasplantas"
-            );
-        }
-
-
-        if (metodo === "GET" && caminho === "/meujardim/explorar") {
-
-            if (!exigirLogin(res, usuario)) return;
-
-            const chave = limparTexto(url.searchParams.get("chave"));
-            const valor = limparTexto(url.searchParams.get("valor"));
-
-            const filtrosPermitidos = [
-                "explorePlantaReal",
-                "explorePlanta",
-                "exploreTipo"
-            ];
-
-            let sql = `
-                SELECT *
-                FROM explorar
-            `;
-
-            const params = [];
-
-            if (
-                chave &&
-                valor &&
-                filtrosPermitidos.includes(chave)
-            ) {
-
-                sql += ` WHERE ${chave} LIKE ?`;
+                sql += ` AND ${chave} LIKE ?`;
 
                 params.push(`%${valor}%`);
             }
 
-            sql += " ORDER BY id";
+            sql += " ORDER BY id DESC";
 
-            const [plantas] = await pool.query(sql, params);
+            const [plantas] = await pool.query(
+    `
+    SELECT
+        id,
+        nomePlanta,
+        apelidoPlanta,
+        tipo,
+        saude
+    FROM plantas
+    WHERE usuario_id = ?
+    `,
+    [usuario.id]
+);
+
+return enviarHTML(
+    res,
+    view.suasPlantas(plantas, chave, valor)
+);
 
             return enviarHTML(
                 res,
-                view.explorar(plantas, chave, valor)
+                view.suasPlantas(
+                    plantas,
+                    chave,
+                    valor
+                )
             );
         }
+
+
+
+        
+if (
+    metodo === "POST" &&
+    caminho === "/meujardim/suasplantas"
+) {
+
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const nomePlanta = limparTexto(
+            dados.get("nomePlanta")
+        );
+
+        const apelidoPlanta = limparTexto(
+            dados.get("apelidoPlanta")
+        );
+
+        const tipo = limparTexto(
+            dados.get("tipo")
+        );
+
+        const iluminacao = Number(dados.get("iluminacao"));
+        const rega = Number(dados.get("rega"));
+        const folhas = Number(dados.get("folhas"));
+        const pragas = Number(dados.get("pragas"));
+        const solo = Number(dados.get("solo"));
+
+        if (!nomePlanta || !tipo) {
+
+            return enviarTexto(
+                res,
+                "Informe o nome e o tipo da planta.",
+                400
+            );
+
+        }
+
+        const respostas = [
+    iluminacao,
+    rega,
+    folhas,
+    pragas,
+    solo
+];
+
+const saude = respostas.reduce(
+    (total, nota) => total + nota,
+    0
+);
+
+        const respostasValidas = respostas.every(
+            nota =>
+                Number.isInteger(nota) &&
+                nota >= 0 &&
+                nota <= 20 &&
+                nota % 5 === 0
+        );
+
+        if (!respostasValidas) {
+
+            return enviarTexto(
+                res,
+                "Responda corretamente todas as perguntas.",
+                400
+            );
+
+        }
+
+
+        const [resultado] = await pool.query(
+    `
+    INSERT INTO plantas
+    (
+        nomePlanta,
+        apelidoPlanta,
+        tipo,
+        saude,
+        usuario_id
+    )
+    VALUES (?, ?, ?, ?, ?)
+    `,
+    [
+        nomePlanta,
+        apelidoPlanta || null,
+        tipo,
+        saude,
+        usuario.id
+    ]
+);
+
+console.log("PLANTA CADASTRADA!");
+console.log("ID:", resultado.insertId);
+console.log("SAÚDE:", saude);
+
+        return redirecionar(
+            res,
+            "/meujardim/suasplantas"
+        );
+
+    } catch (erro) {
+
+    console.error("ERRO COMPLETO AO CADASTRAR PLANTA:");
+    console.error(erro);
+    console.error("Código:", erro.code);
+    console.error("Mensagem:", erro.message);
+    console.error("SQL:", erro.sql);
+
+    return enviarTexto(
+        res,
+        `Erro ao cadastrar planta: ${erro.message}`,
+        500
+    );
+
+}
+}
+
+
+
+
+        if (
+    metodo === "GET" &&
+    caminho === "/meujardim/explorar"
+) {
+
+    try {
+
+
+        if (!exigirLogin(res, usuario)) return;
+
+        const chave = limparTexto(
+            url.searchParams.get("chave")
+        );
+
+        const valor = limparTexto(
+            url.searchParams.get("valor")
+        );
+
+
+        const filtrosPermitidos = [
+            "explorePlantaReal",
+            "explorePlanta",
+            "exploreTipo"
+        ];
+
+        let sql = `
+            SELECT
+                id,
+                explorePlantaReal,
+                explorePlanta,
+                exploreTipo
+            FROM explorar
+        `;
+
+        const params = [];
+
+
+        if (chave && valor) {
+
+            if (!filtrosPermitidos.includes(chave)) {
+                return enviarTexto(
+                    res,
+                    "Campo de pesquisa inválido.",
+                    400
+                );
+            }
+
+            sql += ` WHERE ${chave} LIKE ?`;
+
+            params.push(`%${valor}%`);
+        }
+
+
+        sql += " ORDER BY id ASC";
+
+
+        const [plantas] = await pool.query(
+    `
+    SELECT
+        id,
+        explorePlanta,
+        explorePlantaReal,
+        exploreTipo
+    FROM explorar
+    WHERE usuario_id = ?
+    `,
+    [usuario.id]
+);
+
+return enviarHTML(
+    res,
+    view.suasPlantas(plantas, chave, valor)
+);
+
+    } catch (erro) {
+
+    console.error("ERRO REAL NA ROTA EXPLORAR:");
+    console.error("Código:", erro.code);
+    console.error("Mensagem:", erro.message);
+    console.error("SQL:", erro.sql);
+
+    return enviarHTML(
+        res,
+        view.errorPage(
+            "Erro ao explorar plantas",
+            "Ocorreu um erro ao consultar o banco de dados."
+        ),
+        500
+    );
+}
+}
+
 
 
         if (metodo === "GET" && caminho === "/feed") {
 
-            if (!exigirLogin(res, usuario)) return;
+    if (!exigirLogin(res, usuario)) return;
 
-            const [posts] = await pool.query(
-                `
-                SELECT
-                    p.id,
-                    p.descricao,
-                    p.dataPost,
-                    p.reposts,
-                    u.nome,
-                    (
-                        SELECT COUNT(*)
-                        FROM curtidas c
-                        WHERE c.post_id = p.id
-                    ) AS curtidas,
-                    (
-                        SELECT COUNT(*)
-                        FROM comentarios co
-                        WHERE co.post_id = p.id
-                    ) AS comentarios
-                FROM posts p
-                INNER JOIN usuario u
-                    ON u.id = p.usuario_id
-                ORDER BY p.dataPost DESC, p.id DESC
-                `
-            );
+    const [posts] = await pool.query(
+        `
+        SELECT
+            p.id,
+            p.dataPost,
+            p.reposts,
+            p.curtidas,
+            p.comentarios,
+            u.nome
+        FROM posts p
+        INNER JOIN usuario u
+            ON u.id = p.usuario_id
+        ORDER BY
+            p.dataPost DESC,
+            p.id DESC
+        `
+    );
 
-            return enviarHTML(
-                res,
-                view.feed(posts)
-            );
-        }
+    return enviarHTML(
+        res,
+        view.feed(posts)
+    );
+}
 
 
         if (metodo === "GET" && caminho === "/perfil") {
@@ -598,20 +733,11 @@ export async function routes(req, res) {
 
             const [[posts]] = await pool.query(
                 `
-                SELECT COUNT(*) AS total
+                SELECT
+                    COUNT(*) AS total,
+                    COALESCE(SUM(curtidas), 0) AS totalCurtidas
                 FROM posts
                 WHERE usuario_id = ?
-                `,
-                [usuario.id]
-            );
-
-            const [[curtidas]] = await pool.query(
-                `
-                SELECT COUNT(*) AS total
-                FROM curtidas c
-                INNER JOIN posts p
-                    ON p.id = c.post_id
-                WHERE p.usuario_id = ?
                 `,
                 [usuario.id]
             );
@@ -622,13 +748,16 @@ export async function routes(req, res) {
                     nome: usuario.nome,
                     totalPlantas: plantas.total,
                     totalPosts: posts.total,
-                    totalCurtidas: curtidas.total
+                    totalCurtidas: posts.totalCurtidas
                 })
             );
         }
 
 
-        if (metodo === "GET" && caminho === "/perfil/configuracoes") {
+        if (
+            metodo === "GET" &&
+            caminho === "/perfil/configuracoes"
+        ) {
 
             if (!exigirLogin(res, usuario)) return;
 
@@ -638,98 +767,113 @@ export async function routes(req, res) {
             );
         }
 
-        
-       
-if (metodo === "POST" && caminho === "/perfil/configuracoes") {
 
-    try {
-        // Verifica se existe um usuário autenticado
-        if (!exigirLogin(res, usuario)) return;
 
-        const dados = await lerFormulario(req);
+        if (
+            metodo === "POST" &&
+            caminho === "/perfil/configuracoes"
+        ) {
 
-        const nome = limparTexto(dados.get("nome"));
-        const email = limparTexto(dados.get("email")).toLowerCase();
-        const senha = dados.get("senha") || "";
+            if (!exigirLogin(res, usuario)) return;
 
-        // Validação do nome
-        if (!nome) {
-            return enviarTexto(
-                res,
-                "O nome é obrigatório.",
-                400
-            );
+            try {
+
+                const dados = await lerFormulario(req);
+
+                const nome = limparTexto(
+                    dados.get("nome")
+                );
+
+                const email = limparTexto(
+                    dados.get("email")
+                ).toLowerCase();
+
+                const senha = dados.get("senha") || "";
+
+                if (!nome) {
+                    return enviarTexto(
+                        res,
+                        "O nome é obrigatório.",
+                        400
+                    );
+                }
+
+                if (
+                    email &&
+                    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+                ) {
+                    return enviarTexto(
+                        res,
+                        "Informe um e-mail válido.",
+                        400
+                    );
+                }
+
+                if (senha && senha.length < 6) {
+                    return enviarTexto(
+                        res,
+                        "A senha deve ter pelo menos 6 caracteres.",
+                        400
+                    );
+                }
+
+                const campos = ["nome = ?"];
+                const valores = [nome];
+
+                if (email) {
+                    campos.push("email = ?");
+                    valores.push(email);
+                }
+
+                if (senha) {
+
+                    const senhaHash = await bcrypt.hash(
+                        senha,
+                        10
+                    );
+
+                    campos.push("senha = ?");
+                    valores.push(senhaHash);
+                }
+
+                valores.push(usuario.id);
+
+                await pool.query(
+                    `
+                    UPDATE usuario
+                    SET ${campos.join(", ")}
+                    WHERE id = ?
+                    `,
+                    valores
+                );
+
+                return redirecionar(
+                    res,
+                    "/perfil"
+                );
+
+            } catch (erro) {
+
+                console.error(
+                    "Erro ao atualizar configurações:",
+                    erro
+                );
+
+                if (erro.code === "ER_DUP_ENTRY") {
+                    return enviarTexto(
+                        res,
+                        "Este e-mail já está cadastrado.",
+                        409
+                    );
+                }
+
+                return enviarTexto(
+                    res,
+                    "Erro ao salvar as configurações.",
+                    500
+                );
+            }
         }
-
-        // Validação do e-mail
-        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-            return enviarTexto(
-                res,
-                "Informe um e-mail válido.",
-                400
-            );
-        }
-
-        // Validação da senha
-        if (senha && senha.length < 6) {
-            return enviarTexto(
-                res,
-                "A senha deve ter pelo menos 6 caracteres.",
-                400
-            );
-        }
-
-        // Prepara os campos que serão atualizados
-        const campos = ["nome = ?"];
-        const valores = [nome];
-
-        if (email) {
-            campos.push("email = ?");
-            valores.push(email);
-        }
-
-        if (senha) {
-            const senhaHash = await bcrypt.hash(senha, 10);
-
-            campos.push("senha = ?");
-            valores.push(senhaHash);
-        }
-
-        // Utiliza o ID do usuário recuperado pela sessão
-        valores.push(usuario.id);
-
-        const sql = `
-            UPDATE usuario
-            SET ${campos.join(", ")}
-            WHERE id = ?
-        `;
-
-        await pool.query(sql, valores);
-
-        // Redireciona para o perfil após salvar
-        return redirecionar(res, "/perfil");
-
-    } catch (erro) {
-
-        console.error("Erro ao atualizar configurações:", erro);
-
-        if (erro.code === "ER_DUP_ENTRY") {
-            return enviarTexto(
-                res,
-                "Este e-mail já está cadastrado.",
-                409
-            );
-        }
-
-        return enviarTexto(
-            res,
-            "Erro ao salvar as configurações.",
-            500
-        );
-    }
-}
-
-
 
 
 
@@ -744,9 +888,14 @@ if (metodo === "POST" && caminho === "/perfil/configuracoes") {
         }
 
 
-        if (metodo === "GET" && caminho === "/admin/dashboard") {
+
+        if (
+            metodo === "GET" &&
+            caminho === "/admin/dashboard"
+        ) {
 
             if (!exigirAdmin(res, usuario)) return;
+
 
             const [[usuarios]] = await pool.query(
                 `
@@ -755,6 +904,7 @@ if (metodo === "POST" && caminho === "/perfil/configuracoes") {
                 `
             );
 
+
             const [[plantas]] = await pool.query(
                 `
                 SELECT COUNT(*) AS total
@@ -762,24 +912,13 @@ if (metodo === "POST" && caminho === "/perfil/configuracoes") {
                 `
             );
 
-            const [[posts]] = await pool.query(
+            const [[estatisticasPosts]] = await pool.query(
                 `
-                SELECT COUNT(*) AS total
+                SELECT
+                    COUNT(*) AS totalPosts,
+                    COALESCE(SUM(curtidas), 0) AS totalCurtidas,
+                    COALESCE(SUM(comentarios), 0) AS totalComentarios
                 FROM posts
-                `
-            );
-
-            const [[comentarios]] = await pool.query(
-                `
-                SELECT COUNT(*) AS total
-                FROM comentarios
-                `
-            );
-
-            const [[curtidas]] = await pool.query(
-                `
-                SELECT COUNT(*) AS total
-                FROM curtidas
                 `
             );
 
@@ -814,9 +953,9 @@ if (metodo === "POST" && caminho === "/perfil/configuracoes") {
                     {
                         usuarios: usuarios.total,
                         plantas: plantas.total,
-                        posts: posts.total,
-                        comentarios: comentarios.total,
-                        curtidas: curtidas.total
+                        posts: estatisticasPosts.totalPosts,
+                        comentarios: estatisticasPosts.totalComentarios,
+                        curtidas: estatisticasPosts.totalCurtidas
                     },
                     usuariosEncontrados,
                     termo
@@ -825,7 +964,11 @@ if (metodo === "POST" && caminho === "/perfil/configuracoes") {
         }
 
 
-        if (metodo === "GET" && caminho === "/admin/relatorio") {
+
+        if (
+            metodo === "GET" &&
+            caminho === "/admin/relatorio"
+        ) {
 
             if (!exigirAdmin(res, usuario)) return;
 
@@ -844,6 +987,7 @@ if (metodo === "POST" && caminho === "/perfil/configuracoes") {
         }
 
 
+
         return enviarHTML(
             res,
             view.notFound(),
@@ -858,6 +1002,7 @@ if (metodo === "POST" && caminho === "/perfil/configuracoes") {
         );
 
         if (!res.headersSent) {
+
             return enviarHTML(
                 res,
                 view.errorPage(

@@ -110,13 +110,11 @@ CREATE TABLE relatorio(
     ocorrencia VARCHAR(255)
 );
 
-
-
-CREATE TABLE explorar(
+CREATE TABLE  explorar (
     id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     explorePlantaReal VARCHAR(100) NOT NULL,
-    explorePlanta VARCHAR(100) NOT NULL,
-    exploreTipo VARCHAR(100) NOT NULL
+    explorePlanta VARCHAR(100),
+    exploreTipo VARCHAR(100)
 );
 
 
@@ -185,10 +183,11 @@ VALUES
 INSERT INTO explorar
 (explorePlantaReal, explorePlanta, exploreTipo)
 VALUES
-('Monstera deliciosa', 'Costela-de-Adão', 'Tropical'),
-('Echeveria elegans', 'Rosa-de-pedra', 'Suculenta'),
-('Aloe vera', 'Babosa', 'Medicinal'),
-('Lavandula angustifolia', 'Lavanda', 'Aromática');
+('Rosa', 'Rosa vermelha', 'Ornamental'),
+('Lavanda', 'Lavanda francesa', 'Medicinal'),
+('Dente-de-leão', 'Dente-de-leão comum', 'Medicinal'),
+('Girassol', 'Girassol gigante', 'Ornamental'),
+('Hortelã', 'Hortelã-verde', 'Aromática');
 
 
 
@@ -302,6 +301,17 @@ ON p.id = c.post_id
 WHERE p.usuario_id = 2;
 
 
+USE GardenHub;
 
+UPDATE usuario
+SET admin = 1
+WHERE email = 'admin@gardenhub.com';
 SELECT id, nome, email, senha, admin
 FROM usuario;
+
+SHOW COLUMNS FROM plantas;
+
+ALTER TABLE GardenHub.plantas
+ADD COLUMN saude INT NOT NULL DEFAULT 100;
+
+SHOW COLUMNS FROM GardenHub.plantas;

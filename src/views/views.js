@@ -251,20 +251,46 @@ export function meuJardim() {
 }
 
 
+
+
 export function suasPlantas(
     plantas,
     chave = "",
     valor = ""
 ) {
 
-    const linhas = plantas.map(planta => `
-        <tr>
-            <td>${escapeHTML(planta.nomePlanta)}</td>
-            <td>${escapeHTML(planta.apelidoPlanta)}</td>
-            <td>${escapeHTML(planta.tipo)}</td>
-            <td>${escapeHTML(planta.saude)}%</td>
-        </tr>
-    `).join("");
+    // Percorre todas as plantas e monta a tabela
+    const linhas = plantas.map(planta => {
+
+        const saude = Number(planta.saude);
+
+console.log("DADOS DA PLANTA:", planta);
+console.log("VALOR DA SAÚDE:", planta.saude);
+console.log("VALOR CONVERTIDO:", saude);
+
+let classificacao = "Crítica";
+
+if (saude >= 80) {
+    classificacao = "Excelente";
+} else if (saude >= 60) {
+    classificacao = "Boa";
+} else if (saude >= 40) {
+    classificacao = "Regular";
+}
+
+console.log("CLASSIFICAÇÃO FINAL:", classificacao);
+
+        return `
+            <tr>
+                <td>${escapeHTML(planta.nomePlanta)}</td>
+                <td>${escapeHTML(planta.apelidoPlanta)}</td>
+                <td>${escapeHTML(planta.tipo)}</td>
+                <td>${saude}%</td>
+                <td>${classificacao}</td>
+            </tr>
+        `;
+
+    }).join("");
 
     return render(`
         <h1>Suas Plantas</h1>
@@ -273,42 +299,103 @@ export function suasPlantas(
 
         <form method="POST" action="/meujardim/suasplantas">
 
-            <input
-                name="nomePlanta"
+            <h3>Informações da planta</h3>
+
+            <input name="nomePlanta"
                 placeholder="Nome da planta"
                 maxlength="100"
-                required
-            >
+                required>
 
-            <input
-                name="apelidoPlanta"
+            <input name="apelidoPlanta"
                 placeholder="Apelido (opcional)"
-                maxlength="100"
-            >
+                maxlength="100">
 
-            <input
-                name="tipo"
+            <input name="tipo"
                 placeholder="Tipo: ornamental, medicinal..."
                 maxlength="50"
-                required
-            >
+                required>
 
-            <label>Saúde</label>
+            <hr>
 
-            <input
-                type="number"
-                name="saude"
-                min="0"
-                max="100"
-                value="100"
-                required
-            >
+            <h2>Questionário de saúde da planta</h2>
+
+            <p>
+                Responda às perguntas para calcular
+                automaticamente a saúde da sua planta.
+            </p>
+
+            <label>1. Como está a iluminação da planta?</label>
+            <p>Iluminação: Cada planta tem seu gosto para iluminação, <br> mas boa parte prefere iluminação indireta forte (perto da janela),<br> sol forte e direto queima as plantas e na sombra total deixa ela sem crescer. <br> Exceção: Cactos, Suculenta e Majericão gostam de sol da manhã.</p>
+            <select name="iluminacao" required>
+                <option value="">Selecione uma opção</option>
+                <option value="20">Recebe iluminação adequada</option>
+                <option value="15">Recebe boa iluminação, mas poderia melhorar</option>
+                <option value="10">Recebe pouca iluminação</option>
+                <option value="5">Quase não recebe iluminação</option>
+                <option value="0">Não recebe iluminação adequada</option>
+            </select>
+
+            <br><br>
+
+            <label>2. Como está a frequência de rega?</label>
+            <p>Rega: Cada planta tem seu tempo de rega específico, <br>Regra de ouro é: coloque o dedo na terra, se estiver seco 2 cm para baixo, depois você rega. <br> Planta afogada apodrece a raiz, lanta com sede fica murcha e com folha seca na ponta.</p>
+            <select name="rega" required>
+                <option value="">Selecione uma opção</option>
+                <option value="20">Recebe água na quantidade adequada</option>
+                <option value="15">Às vezes recebe água em excesso ou em falta</option>
+                <option value="10">A rega é irregular</option>
+                <option value="5">Frequentemente recebe água em excesso ou em falta</option>
+                <option value="0">Está muito seca ou encharcada</option>
+            </select>
+
+            <br><br>
+
+            <label>3. Como estão as folhas da planta?</label>
+            <p>Estado das folhas: A folha é como se fosse o termômetro da planta, <br> onde, se a folha estiver verde, firme e brilhante indica que a mplanta está em perfeito estado,<br> Folha amarelada indica que ela está precisando de aguá ou tem um excesso de água<br> Marrom seca na ponta indica que a planta falta urgente de água ou sol forte, <br> Manchada indica presença de fungo ou queimadura</p>
+            <select name="folhas" required>
+                <option value="">Selecione uma opção</option>
+                <option value="20">Verdes e saudáveis</option>
+                <option value="15">Apresentam pequenas alterações</option>
+                <option value="10">Algumas folhas estão amareladas</option>
+                <option value="5">Muitas folhas estão secas ou amareladas</option>
+                <option value="0">A maioria das folhas está deteriorada</option>
+            </select>
+
+            <br><br>
+
+            <label>4. A planta apresenta sinais de pragas?</label>
+            <p>Sinal de praga: São pequenos insetos e pragas que se alimentam das folhas das plantas Os mais comuns = <br> Pulgão (bicho verde); Cocholinha (pontinho branco que parece algodão); Ácaro (teia fina).</p>
+            <select name="pragas" required>
+                <option value="">Selecione uma opção</option>
+                <option value="20">Não apresenta sinais de pragas</option>
+                <option value="15">Apresenta pequenos sinais suspeitos</option>
+                <option value="10">Existem alguns insetos ou manchas suspeitas</option>
+                <option value="5">Apresenta infestação visível</option>
+                <option value="0">Está bastante afetada por pragas</option>
+            </select>
+
+            <br><br>
+
+            <label>5. Como está a condição do solo?</label>
+            <p>Condição do solo: O solo para estar bom, tem que estar fofo, úmido na medida e bem drenado. <br>Recomendação: compre vaso com furo embaixo, pois, sem os furos, a aágua fica parada e apodrece tudo. <br>Terra muito compacta sufoca a raiz e terra muito seca não deixa a planta se hidratar.</p>
+            <select name="solo" required>
+                <option value="">Selecione uma opção</option>
+                <option value="20">Solo saudável e bem drenado</option>
+                <option value="15">Solo em boas condições, com pequenas alterações</option>
+                <option value="10">Solo compactado ou com drenagem irregular</option>
+                <option value="5">Solo muito seco ou encharcado</option>
+                <option value="0">Solo em péssimas condições</option>
+            </select>
+
+            <br><br>
 
             <button type="submit">
-                Adicionar planta
+                Cadastrar e calcular saúde
             </button>
 
         </form>
+
+        <hr>
 
         <h2>Pesquisar plantas</h2>
 
@@ -318,31 +405,23 @@ export function suasPlantas(
 
             <select name="chave">
 
-                <option
-                    value="nomePlanta"
-                    ${chave === "nomePlanta" ? "selected" : ""}
-                >
+                <option value="nomePlanta"
+                    ${chave === "nomePlanta" ? "selected" : ""}>
                     Nome
                 </option>
 
-                <option
-                    value="apelidoPlanta"
-                    ${chave === "apelidoPlanta" ? "selected" : ""}
-                >
+                <option value="apelidoPlanta"
+                    ${chave === "apelidoPlanta" ? "selected" : ""}>
                     Apelido
                 </option>
 
-                <option
-                    value="tipo"
-                    ${chave === "tipo" ? "selected" : ""}
-                >
+                <option value="tipo"
+                    ${chave === "tipo" ? "selected" : ""}>
                     Tipo
                 </option>
 
-                <option
-                    value="saude"
-                    ${chave === "saude" ? "selected" : ""}
-                >
+                <option value="saude"
+                    ${chave === "saude" ? "selected" : ""}>
                     Saúde exata
                 </option>
 
@@ -352,18 +431,14 @@ export function suasPlantas(
                 type="text"
                 name="valor"
                 value="${escapeHTML(valor)}"
-                placeholder="Ex.: ornamental"
+                placeholder="Digite sua pesquisa"
                 required
             >
 
-            <button type="submit">
-                Pesquisar
-            </button>
+            <button type="submit">Pesquisar</button>
 
             <a href="/meujardim/suasplantas">
-                <button type="button">
-                    Limpar filtro
-                </button>
+                <button type="button">Limpar filtro</button>
             </a>
 
         </form>
@@ -378,6 +453,7 @@ export function suasPlantas(
                     <th>Apelido</th>
                     <th>Tipo</th>
                     <th>Saúde</th>
+                    <th>Classificação</th>
                 </tr>
             </thead>
 
@@ -385,7 +461,7 @@ export function suasPlantas(
                 ${
                     linhas ||
                     `<tr>
-                        <td colspan="4">
+                        <td colspan="5">
                             Nenhuma planta encontrada.
                         </td>
                     </tr>`
@@ -407,6 +483,8 @@ export function suasPlantas(
 
 
 
+
+
 export function explorar(
     plantas,
     chave = "",
@@ -424,53 +502,33 @@ export function explorar(
     return render(`
         <h1>Explore plantas</h1>
 
-        <form method="GET" action="/meujardim/explorar">
+        <form action="/meujardim/explorar" method="POST">
 
-            <label>Pesquisar por:</label>
+    <select name="chave">
+        <option value="explorePlantaReal">
+            Nome real
+        </option>
 
-            <select name="chave">
+        <option value="explorePlanta">
+            Nome popular
+        </option>
 
-                <option
-                    value="explorePlanta"
-                    ${chave === "explorePlanta" ? "selected" : ""}
-                >
-                    Nome popular
-                </option>
+        <option value="exploreTipo">
+            Tipo
+        </option>
+    </select>
 
-                <option
-                    value="explorePlantaReal"
-                    ${chave === "explorePlantaReal" ? "selected" : ""}
-                >
-                    Nome científico
-                </option>
+    <input
+        type="text"
+        name="valor"
+        placeholder="Pesquisar planta..."
+    >
 
-                <option
-                    value="exploreTipo"
-                    ${chave === "exploreTipo" ? "selected" : ""}
-                >
-                    Tipo
-                </option>
+    <button type="submit">
+        Pesquisar
+    </button>
 
-            </select>
-
-            <input
-                name="valor"
-                value="${escapeHTML(valor)}"
-                placeholder="Ex.: medicinal"
-                required
-            >
-
-            <button type="submit">
-                Pesquisar
-            </button>
-
-            <a href="/meujardim/explorar">
-                <button type="button">
-                    Limpar filtro
-                </button>
-            </a>
-
-        </form>
+</form>
 
         <table border="1" cellpadding="6">
 
