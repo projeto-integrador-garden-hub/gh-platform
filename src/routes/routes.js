@@ -3,11 +3,87 @@ import * as view from "../views/views.js";
 import bcrypt from "bcrypt";
 import { randomUUID } from "node:crypto";
 
-//O que falta ainda => rota admin(cadastro), explorar
+//O que falta ainda => rota admin(cadastro), explorar, como eu faço para funcionar os botões de regar e cortar, como eu faço para funcionar o feed, como eu faço para funcionar o perfil, como eu faço para funcionar as configurações do perfil, como eu faço para funcionar a dashboard do admin, como eu faço para funcionar o relatorio do admin
 
 const sessoes = new Map();
 
 const COOKIE_NAME = "gardenhub_session";
+function gerarCuidadosPlanta(nomePlanta) {
+
+    const nome = nomePlanta
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+
+    const catalogo = {
+
+        "costela de adao": `
+Iluminação: prefere luz indireta abundante.
+Rega: regue quando os primeiros centímetros do solo estiverem secos.
+Solo: utilize substrato rico em matéria orgânica e bem drenado.
+Temperatura: prefere ambientes quentes e úmidos.
+`,
+
+        "jiboia": `
+Iluminação: adapta-se à meia-sombra e à luz indireta.
+Rega: regue quando a superfície do solo começar a secar.
+Solo: utilize substrato leve e bem drenado.
+Temperatura: prefere ambientes amenos e quentes.
+`,
+
+        "cacto": `
+Iluminação: geralmente precisa de bastante luz solar.
+Rega: regue somente quando o substrato estiver completamente seco.
+Solo: utilize substrato arenoso e com excelente drenagem.
+Temperatura: geralmente prefere ambientes quentes.
+`,
+
+        "suculenta": `
+Iluminação: necessita de bastante luminosidade.
+Rega: regue quando o substrato estiver completamente seco.
+Solo: utilize substrato próprio para suculentas.
+Temperatura: prefere ambientes bem iluminados e ventilados.
+`,
+
+        "espada de sao jorge": `
+Iluminação: adapta-se à luz indireta e também a ambientes com meia-sombra.
+Rega: regue quando o solo estiver seco.
+Solo: utilize substrato bem drenado.
+Temperatura: adapta-se a diferentes temperaturas, evitando frio intenso.
+`,
+
+        "samambaia": `
+Iluminação: prefere luz indireta e ambientes sombreados.
+Rega: mantenha o solo levemente úmido, sem encharcar.
+Solo: utilize substrato rico em matéria orgânica.
+Temperatura: prefere ambientes úmidos e ventilados.
+`,
+
+        "manjericao": `
+Iluminação: precisa de bastante luz solar, preferencialmente algumas horas de sol direto.
+Rega: mantenha o solo levemente úmido.
+Solo: utilize substrato fértil e bem drenado.
+Temperatura: prefere ambientes quentes.
+`,
+
+        "rosa": `
+Iluminação: necessita de boa luminosidade e várias horas de sol.
+Rega: mantenha o solo úmido, sem encharcar.
+Solo: utilize solo fértil e bem drenado.
+Temperatura: desenvolve-se melhor em ambientes com boa ventilação.
+`
+
+    };
+
+    return catalogo[nome] || `
+Iluminação: verifique a necessidade de luz específica dessa espécie.
+Rega: observe a umidade do solo antes de regar.
+Solo: utilize substrato adequado à espécie e com boa drenagem.
+Temperatura: consulte as condições ideais para essa planta.
+`;
+}
+
 
 function lerCookie(req, nome) {
     const cookies = req.headers.cookie || "";
@@ -394,87 +470,9 @@ export async function routes(req, res) {
             );
         }
 
-
+        
 
         if (
-            metodo === "GET" &&
-            caminho === "/meujardim/suasplantas"
-        ) {
-
-            if (!exigirLogin(res, usuario)) return;
-
-            const chave = limparTexto(
-                url.searchParams.get("chave")
-            );
-
-            const valor = limparTexto(
-                url.searchParams.get("valor")
-            );
-
-            const filtrosPermitidos = [
-                "nomePlanta",
-                "apelidoPlanta",
-                "tipo"
-            ];
-
-            let sql = `
-                SELECT
-                    id,
-                    nomePlanta,
-                    apelidoPlanta,
-                    tipo
-                FROM plantas
-                WHERE usuario_id = ?
-            `;
-
-            const params = [usuario.id];
-
-            if (
-                chave &&
-                valor &&
-                filtrosPermitidos.includes(chave)
-            ) {
-
-                sql += ` AND ${chave} LIKE ?`;
-
-                params.push(`%${valor}%`);
-            }
-
-            sql += " ORDER BY id DESC";
-
-            const [plantas] = await pool.query(
-    `
-    SELECT
-        id,
-        nomePlanta,
-        apelidoPlanta,
-        tipo,
-        saude
-    FROM plantas
-    WHERE usuario_id = ?
-    `,
-    [usuario.id]
-);
-
-return enviarHTML(
-    res,
-    view.suasPlantas(plantas, chave, valor)
-);
-
-            return enviarHTML(
-                res,
-                view.suasPlantas(
-                    plantas,
-                    chave,
-                    valor
-                )
-            );
-        }
-
-
-
-        
-if (
     metodo === "POST" &&
     caminho === "/meujardim/suasplantas"
 ) {
@@ -484,6 +482,96 @@ if (
     try {
 
         const dados = await lerFormulario(req);
+
+        const acao = dados.get("acao");
+
+        /*
+        ======================================
+        REGISTRAR CUIDADO DA PLANTA
+        ======================================
+        */
+
+        if (acao === "cuidar") {
+
+            const plantaId = Number(
+                dados.get("planta_id")
+            );
+
+            const tipoEvento = limparTexto(
+                dados.get("tipoEvento")
+            );
+
+            if (
+                !Number.isInteger(plantaId) ||
+                plantaId <= 0
+            ) {
+                return enviarTexto(
+                    res,
+                    "Planta inválida.",
+                    400
+                );
+            }
+
+            if (
+                tipoEvento !== "Regar" &&
+                tipoEvento !== "Cortar"
+            ) {
+                return enviarTexto(
+                    res,
+                    "Evento inválido.",
+                    400
+                );
+            }
+
+            // Confere se a planta pertence ao usuário logado
+            const [plantas] = await pool.query(
+                `
+                SELECT id
+                FROM plantas
+                WHERE id = ?
+                AND usuario_id = ?
+                `,
+                [
+                    plantaId,
+                    usuario.id
+                ]
+            );
+
+            if (plantas.length === 0) {
+                return enviarTexto(
+                    res,
+                    "Planta não encontrada.",
+                    404
+                );
+            }
+
+            await pool.query(
+                `
+                INSERT INTO eventosPlanta
+                (
+                    tipoEvento,
+                    dataEvento,
+                    planta_id
+                )
+                VALUES (?, CURDATE(), ?)
+                `,
+                [
+                    tipoEvento,
+                    plantaId
+                ]
+            );
+
+            return redirecionar(
+                res,
+                "/meujardim/suasplantas"
+            );
+        }
+
+        /*
+        ======================================
+        CADASTRAR NOVA PLANTA
+        ======================================
+        */
 
         const nomePlanta = limparTexto(
             dados.get("nomePlanta")
@@ -497,11 +585,37 @@ if (
             dados.get("tipo")
         );
 
-        const iluminacao = Number(dados.get("iluminacao"));
-        const rega = Number(dados.get("rega"));
-        const folhas = Number(dados.get("folhas"));
-        const pragas = Number(dados.get("pragas"));
-        const solo = Number(dados.get("solo"));
+        // Recupera as respostas originais
+        const campos = [
+            "iluminacao",
+            "rega",
+            "folhas",
+            "pragas",
+            "solo"
+        ];
+
+        const valores = campos.map(
+            campo => dados.get(campo)
+        );
+
+        // Verifica se todas as perguntas foram respondidas
+        if (
+            valores.some(
+                valor =>
+                    valor === null ||
+                    String(valor).trim() === ""
+            )
+        ) {
+            return enviarTexto(
+                res,
+                "Responda todas as perguntas sobre a saúde da planta.",
+                400
+            );
+        }
+
+        const respostas = valores.map(
+            valor => Number(valor)
+        );
 
         if (!nomePlanta || !tipo) {
 
@@ -510,21 +624,19 @@ if (
                 "Informe o nome e o tipo da planta.",
                 400
             );
-
         }
 
-        const respostas = [
-    iluminacao,
-    rega,
-    folhas,
-    pragas,
-    solo
-];
-
-const saude = respostas.reduce(
-    (total, nota) => total + nota,
-    0
-);
+        if (
+            nomePlanta.length > 100 ||
+            apelidoPlanta.length > 100 ||
+            tipo.length > 50
+        ) {
+            return enviarTexto(
+                res,
+                "Um dos campos ultrapassou o limite de caracteres.",
+                400
+            );
+        }
 
         const respostasValidas = respostas.every(
             nota =>
@@ -541,34 +653,57 @@ const saude = respostas.reduce(
                 "Responda corretamente todas as perguntas.",
                 400
             );
-
         }
 
+        // Calcula a saúde da planta
+        const saude = respostas.reduce(
+            (total, nota) => total + nota,
+            0
+        );
+
+        /*
+        ======================================
+        GERAR DESCRIÇÃO DOS CUIDADOS
+        ======================================
+        */
+
+        const descricaoCuidados =
+            gerarCuidadosPlanta(nomePlanta);
+
+        /*
+        ======================================
+        SALVAR NO BANCO DE DADOS
+        ======================================
+        */
 
         const [resultado] = await pool.query(
-    `
-    INSERT INTO plantas
-    (
-        nomePlanta,
-        apelidoPlanta,
-        tipo,
-        saude,
-        usuario_id
-    )
-    VALUES (?, ?, ?, ?, ?)
-    `,
-    [
-        nomePlanta,
-        apelidoPlanta || null,
-        tipo,
-        saude,
-        usuario.id
-    ]
-);
+            `
+            INSERT INTO plantas
+            (
+                nomePlanta,
+                apelidoPlanta,
+                tipo,
+                saude,
+                descricaoCuidados,
+                usuario_id
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+            `,
+            [
+                nomePlanta,
+                apelidoPlanta || null,
+                tipo,
+                saude,
+                descricaoCuidados,
+                usuario.id
+            ]
+        );
 
-console.log("PLANTA CADASTRADA!");
-console.log("ID:", resultado.insertId);
-console.log("SAÚDE:", saude);
+        console.log("PLANTA CADASTRADA!");
+        console.log("ID:", resultado.insertId);
+        console.log("NOME:", nomePlanta);
+        console.log("SAÚDE:", saude);
+        console.log("CUIDADOS:", descricaoCuidados);
 
         return redirecionar(
             res,
@@ -577,19 +712,18 @@ console.log("SAÚDE:", saude);
 
     } catch (erro) {
 
-    console.error("ERRO COMPLETO AO CADASTRAR PLANTA:");
-    console.error(erro);
-    console.error("Código:", erro.code);
-    console.error("Mensagem:", erro.message);
-    console.error("SQL:", erro.sql);
+        console.error(
+            "ERRO AO PROCESSAR PLANTA:"
+        );
 
-    return enviarTexto(
-        res,
-        `Erro ao cadastrar planta: ${erro.message}`,
-        500
-    );
+        console.error(erro);
 
-}
+        return enviarTexto(
+            res,
+            "Não foi possível cadastrar ou registrar o cuidado da planta.",
+            500
+        );
+    }
 }
 
 

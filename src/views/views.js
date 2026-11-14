@@ -262,6 +262,10 @@ export function suasPlantas(
     // Percorre todas as plantas e monta a tabela
     const linhas = plantas.map(planta => {
 
+        const descricaoCuidados =
+    planta.descricaoCuidados ||
+    "Nenhuma orientação disponível.";
+
         const saude = Number(planta.saude);
 
 console.log("DADOS DA PLANTA:", planta);
@@ -287,6 +291,70 @@ console.log("CLASSIFICAÇÃO FINAL:", classificacao);
                 <td>${escapeHTML(planta.tipo)}</td>
                 <td>${saude}%</td>
                 <td>${classificacao}</td>
+                <td>
+        <details>
+        <summary>Ver cuidados 🌱</summary>
+
+        <p>
+            ${escapeHTML(descricaoCuidados).replace(/\n/g, "<br>")}
+            </p>
+            </details>
+        </td>
+                <td>
+
+    <form method="POST" action="/meujardim/suasplantas">
+
+        <input
+            type="hidden"
+            name="acao"
+            value="cuidar"
+        >
+
+        <input
+            type="hidden"
+            name="planta_id"
+            value="${Number(planta.id)}"
+        >
+
+        <input
+            type="hidden"
+            name="tipoEvento"
+            value="Regar"
+        >
+
+        <button type="submit">
+            🌱 Regar
+        </button>
+
+    </form>
+
+    <form method="POST" action="/meujardim/suasplantas">
+
+        <input
+            type="hidden"
+            name="acao"
+            value="cuidar"
+        >
+
+        <input
+            type="hidden"
+            name="planta_id"
+            value="${Number(planta.id)}"
+        >
+
+        <input
+            type="hidden"
+            name="tipoEvento"
+            value="Cortar"
+        >
+
+        <button type="submit">
+            ✂️ Cortar
+        </button>
+
+    </form>
+
+</td>
             </tr>
         `;
 
@@ -447,21 +515,23 @@ console.log("CLASSIFICAÇÃO FINAL:", classificacao);
 
         <table border="1" cellpadding="6">
 
-            <thead>
-                <tr>
-                    <th>Nome</th>
-                    <th>Apelido</th>
-                    <th>Tipo</th>
-                    <th>Saúde</th>
-                    <th>Classificação</th>
-                </tr>
-            </thead>
+        <thead>
+            <tr>
+                <th>Nome</th>
+                <th>Apelido</th>
+                <th>Tipo</th>
+                <th>Saúde</th>
+                <th>Classificação</th>
+                <th>Ações</th>
+                <th>Cuidados da planta</th>
+            </tr>
+        </thead>
 
             <tbody>
                 ${
                     linhas ||
                     `<tr>
-                        <td colspan="5">
+                        <td colspan="6">
                             Nenhuma planta encontrada.
                         </td>
                     </tr>`
@@ -561,54 +631,264 @@ export function explorar(
 }
 
 
-export function feed(posts) {
 
-    const linhas = posts.map(post => `
-        <tr>
-            <td>${escapeHTML(post.nome)}</td>
-            <td>${escapeHTML(post.descricao)}</td>
-            <td>${escapeHTML(post.dataPost)}</td>
-            <td>${escapeHTML(post.reposts)}</td>
-            <td>${escapeHTML(post.curtidas)}</td>
-            <td>${escapeHTML(post.comentarios)}</td>
-        </tr>
+export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
+
+    // Opções de plantas para associar à publicação.
+    const opcoesPlantas = minhasPlantas.map(planta => `
+        <option value="${escaparHTML(planta.id)}">
+            ${escaparHTML(planta.nomePlanta)}
+        </option>
     `).join("");
 
-    return render(`
-        <h1>Feed</h1>
+    // Montagem das publicações.
+    const publicacoes = posts.map(post => {
 
-        <table border="1" cellpadding="6">
+        const comentarios = (post.comentariosLista || []).map(comentario => `
+            <li>
+                <strong>${escaparHTML(comentario.nome)}:</strong>
 
-            <thead>
-                <tr>
-                    <th>Usuário</th>
-                    <th>Descrição</th>
-                    <th>Data</th>
-                    <th>Reposts</th>
-                    <th>Curtidas</th>
-                    <th>Comentários</th>
-                </tr>
-            </thead>
+                <p>${escaparHTML(comentario.texto)}</p>
 
-            <tbody>
-                ${
-                    linhas ||
-                    `<tr>
-                        <td colspan="6">
-                            Ainda não existem publicações.
-                        </td>
-                    </tr>`
-                }
-            </tbody>
+                <small>
+                    ${escaparHTML(comentario.dataComentario)}
+                </small>
 
-        </table>
+                ${Number(comentario.usuario_id) === Number(usuarioId) ? `
+                    <form action="/feed/comentarios/excluir" method="POST">
+                        <input
+                            type="hidden"
+                            name="comentario_id"
+                            value="${escaparHTML(comentario.id)}"
+                        >
 
-        <p>
-            ${link("/home", "Voltar")}
-        </p>
+                        <button type="submit">
+                            Excluir comentário
+                        </button>
+                    </form>
+                ` : ""}
+            </li>
+        `).join("");
 
-    `);
+        return `
+            <article class="publicacao">
+
+                <header>
+                    <h2>${escaparHTML(post.nome)}</h2>
+                </header>
+
+                <div class="conteudo-publicacao">
+                    <p>${escaparHTML(post.descricao)}</p>
+
+                    ${post.nomePlanta ? `
+                        <p>
+                            <strong>Planta:</strong>
+                            ${escaparHTML(post.nomePlanta)}
+                        </p>
+                    ` : ""}
+                </div>
+
+                <small>
+                    Publicado em ${escaparHTML(post.dataPost)}
+                </small>
+
+                <div class="estatisticas">
+                    <span>
+                        ❤️ ${escaparHTML(post.totalCurtidas ?? 0)} curtidas
+                    </span>
+
+                    <span>
+                        💬 ${escaparHTML(post.totalComentarios ?? 0)} comentários
+                    </span>
+
+                    <span>
+                        🔁 ${escaparHTML(post.totalReposts ?? 0)} repostagens
+                    </span>
+                </div>
+
+                <hr>
+
+                <!-- BOTÃO CURTIR -->
+                <form action="/feed/curtir" method="POST">
+                    <input
+                        type="hidden"
+                        name="post_id"
+                        value="${escaparHTML(post.id)}"
+                    >
+
+                    <button type="submit">
+                        ${Number(post.usuarioCurtiu) === 1
+                            ? "❤️ Descurtir"
+                            : "🤍 Curtir"}
+                    </button>
+                </form>
+
+                <!-- ÁREA DE COMENTÁRIOS -->
+                <section class="area-comentarios">
+
+                    <h3>Comentar publicação</h3>
+
+                    <form action="/feed/comentar" method="POST">
+
+                        <input
+                            type="hidden"
+                            name="post_id"
+                            value="${escaparHTML(post.id)}"
+                        >
+
+                        <textarea
+                            name="texto"
+                            maxlength="255"
+                            placeholder="Escreva um comentário..."
+                            required
+                        ></textarea>
+
+                        <button type="submit">
+                            💬 Comentar
+                        </button>
+
+                    </form>
+
+                </section>
+
+                <!-- LISTA DE COMENTÁRIOS -->
+                <section>
+
+                    <h3>Comentários</h3>
+
+                    <ul>
+                        ${comentarios || `
+                            <li>Nenhum comentário ainda.</li>
+                        `}
+                    </ul>
+
+                </section>
+
+                <!-- BOTÃO REPOSTAR -->
+                <form action="/feed/repostar" method="POST">
+
+                    <input
+                        type="hidden"
+                        name="post_id"
+                        value="${escaparHTML(post.id)}"
+                    >
+
+                    <button type="submit">
+                        🔁 Repostar
+                    </button>
+
+                </form>
+
+                <!-- EXCLUIR PUBLICAÇÃO -->
+                ${Number(post.usuario_id) === Number(usuarioId) ? `
+
+                    <form
+                        action="/feed/excluir"
+                        method="POST"
+                        onsubmit="return confirm('Deseja excluir esta publicação?')"
+                    >
+
+                        <input
+                            type="hidden"
+                            name="post_id"
+                            value="${escaparHTML(post.id)}"
+                        >
+
+                        <button type="submit">
+                            🗑️ Excluir publicação
+                        </button>
+
+                    </form>
+
+                ` : ""}
+
+            </article>
+
+            <hr>
+
+        `;
+
+    }).join("");
+
+    // Estrutura completa do Feed.
+    return documento(`
+
+        <main class="feed">
+
+            <h1>Feed do GardenHub</h1>
+
+            <!-- CRIAR PUBLICAÇÃO -->
+            <section class="criar-publicacao">
+
+                <h2>Compartilhe com a comunidade</h2>
+
+                <form
+                    action="/feed/publicar"
+                    method="POST"
+                    class="form-publicacao"
+                >
+
+                    <label for="descricao">
+                        O que está acontecendo com suas plantas?
+                    </label>
+
+                    <textarea
+                        id="descricao"
+                        name="descricao"
+                        maxlength="255"
+                        rows="4"
+                        placeholder="Compartilhe suas experiências, dicas ou novidades..."
+                        required
+                    ></textarea>
+
+                    <label for="planta_id">
+                        Associar a uma planta (opcional)
+                    </label>
+
+                    <select id="planta_id" name="planta_id">
+
+                        <option value="">
+                            Nenhuma planta
+                        </option>
+
+                        ${opcoesPlantas}
+
+                    </select>
+
+                    <button type="submit" class="btn-criar-post">
+                        + Criar post
+                    </button>
+
+                </form>
+
+            </section>
+
+            <hr>
+
+            <!-- PUBLICAÇÕES -->
+            <section class="lista-publicacoes">
+
+                <h2>Publicações recentes</h2>
+
+                ${publicacoes || `
+                    <p>
+                        Ainda não existem publicações.
+                        Seja o primeiro a compartilhar!
+                    </p>
+                `}
+
+            </section>
+
+            <a href="/home">
+                Voltar ao início
+            </a>
+
+        </main>
+
+    `, "Feed - GardenHub");
+
 }
+
 
 export function perfil(dados) {
 

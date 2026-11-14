@@ -28,7 +28,8 @@ CREATE TABLE plantas(
     CHECK(saude BETWEEN 0 AND 100)
 );
 
-
+ALTER TABLE plantas
+ADD COLUMN descricaoCuidados TEXT;
 
 CREATE TABLE eventosPlanta(
     id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
