@@ -1,5 +1,5 @@
-function escapeHTML(value) {
-    return String(value ?? "")
+function escapeHTML(valor) {
+    return String(valor ?? "")
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
         .replaceAll(">", "&gt;")
@@ -293,7 +293,7 @@ console.log("CLASSIFICAÇÃO FINAL:", classificacao);
                 <td>${classificacao}</td>
                 <td>
         <details>
-        <summary>Ver cuidados 🌱</summary>
+        <summary>Ver cuidados </summary>
 
         <p>
             ${escapeHTML(descricaoCuidados).replace(/\n/g, "<br>")}
@@ -302,57 +302,62 @@ console.log("CLASSIFICAÇÃO FINAL:", classificacao);
         </td>
                 <td>
 
-    <form method="POST" action="/meujardim/suasplantas">
+    
+<!-- BOTÃO REGAR -->
+<form action="/meujardim/suasplantas" method="POST">
 
-        <input
-            type="hidden"
-            name="acao"
-            value="cuidar"
-        >
+    <input
+        type="hidden"
+        name="acao"
+        value="cuidar"
+    >
 
-        <input
-            type="hidden"
-            name="planta_id"
-            value="${Number(planta.id)}"
-        >
+    <input
+        type="hidden"
+        name="planta_id"
+        value="${planta.id}"
+    >
 
-        <input
-            type="hidden"
-            name="tipoEvento"
-            value="Regar"
-        >
+    <input
+        type="hidden"
+        name="tipoEvento"
+        value="Regar"
+    >
 
-        <button type="submit">
-            🌱 Regar
-        </button>
+    <button type="submit">
+         Regar
+    </button>
 
-    </form>
+</form>
 
-    <form method="POST" action="/meujardim/suasplantas">
 
-        <input
-            type="hidden"
-            name="acao"
-            value="cuidar"
-        >
+<!-- BOTÃO PODAR -->
+<form action="/meujardim/suasplantas" method="POST">
 
-        <input
-            type="hidden"
-            name="planta_id"
-            value="${Number(planta.id)}"
-        >
+    <input
+        type="hidden"
+        name="acao"
+        value="cuidar"
+    >
 
-        <input
-            type="hidden"
-            name="tipoEvento"
-            value="Cortar"
-        >
+    <input
+        type="hidden"
+        name="planta_id"
+        value="${planta.id}"
+    >
 
-        <button type="submit">
-            ✂️ Cortar
-        </button>
+    <input
+        type="hidden"
+        name="tipoEvento"
+        value="Cortar"
+    >
 
-    </form>
+    <button type="submit">
+         Podar
+    </button>
+
+</form>
+
 
 </td>
             </tr>
@@ -445,7 +450,7 @@ console.log("CLASSIFICAÇÃO FINAL:", classificacao);
             <br><br>
 
             <label>5. Como está a condição do solo?</label>
-            <p>Condição do solo: O solo para estar bom, tem que estar fofo, úmido na medida e bem drenado. <br>Recomendação: compre vaso com furo embaixo, pois, sem os furos, a aágua fica parada e apodrece tudo. <br>Terra muito compacta sufoca a raiz e terra muito seca não deixa a planta se hidratar.</p>
+            <p>Condição do solo: O solo para estar bom, tem que estar fofo, úmido na medida e bem drenado. <br>Recomendação: compre vaso com furo embaixo, pois, sem os furos, a água fica parada e apodrece tudo. <br>Terra muito compacta sufoca a raiz e terra muito seca não deixa a planta se hidratar.</p>
             <select name="solo" required>
                 <option value="">Selecione uma opção</option>
                 <option value="20">Solo saudável e bem drenado</option>
@@ -522,8 +527,8 @@ console.log("CLASSIFICAÇÃO FINAL:", classificacao);
                 <th>Tipo</th>
                 <th>Saúde</th>
                 <th>Classificação</th>
+                <th>Cuidados com a planta</th>
                 <th>Ações</th>
-                <th>Cuidados da planta</th>
             </tr>
         </thead>
 
@@ -636,8 +641,8 @@ export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
 
     // Opções de plantas para associar à publicação.
     const opcoesPlantas = minhasPlantas.map(planta => `
-        <option value="${escaparHTML(planta.id)}">
-            ${escaparHTML(planta.nomePlanta)}
+        <option value="${escapeHTML(planta.id)}">
+            ${escapeHTML(planta.nomePlanta)}
         </option>
     `).join("");
 
@@ -646,12 +651,12 @@ export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
 
         const comentarios = (post.comentariosLista || []).map(comentario => `
             <li>
-                <strong>${escaparHTML(comentario.nome)}:</strong>
+                <strong>${escapeHTML(comentario.nome)}:</strong>
 
-                <p>${escaparHTML(comentario.texto)}</p>
+                <p>${escapeHTML(comentario.texto)}</p>
 
                 <small>
-                    ${escaparHTML(comentario.dataComentario)}
+                    ${escapeHTML(comentario.dataComentario)}
                 </small>
 
                 ${Number(comentario.usuario_id) === Number(usuarioId) ? `
@@ -659,7 +664,7 @@ export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
                         <input
                             type="hidden"
                             name="comentario_id"
-                            value="${escaparHTML(comentario.id)}"
+                            value="${escapeHTML(comentario.id)}"
                         >
 
                         <button type="submit">
@@ -674,35 +679,35 @@ export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
             <article class="publicacao">
 
                 <header>
-                    <h2>${escaparHTML(post.nome)}</h2>
+                    <h2>${escapeHTML(post.nome)}</h2>
                 </header>
 
                 <div class="conteudo-publicacao">
-                    <p>${escaparHTML(post.descricao)}</p>
+                    <p>${escapeHTML(post.descricao)}</p>
 
                     ${post.nomePlanta ? `
                         <p>
                             <strong>Planta:</strong>
-                            ${escaparHTML(post.nomePlanta)}
+                            ${escapeHTML(post.nomePlanta)}
                         </p>
                     ` : ""}
                 </div>
 
                 <small>
-                    Publicado em ${escaparHTML(post.dataPost)}
+                    Publicado em ${escapeHTML(post.dataPost)}
                 </small>
 
                 <div class="estatisticas">
                     <span>
-                        ❤️ ${escaparHTML(post.totalCurtidas ?? 0)} curtidas
+                        ❤️ ${escapeHTML(post.totalCurtidas ?? 0)} curtidas
                     </span>
 
                     <span>
-                        💬 ${escaparHTML(post.totalComentarios ?? 0)} comentários
+                        💬 ${escapeHTML(post.totalComentarios ?? 0)} comentários
                     </span>
 
                     <span>
-                        🔁 ${escaparHTML(post.totalReposts ?? 0)} repostagens
+                        🔁 ${escapeHTML(post.totalReposts ?? 0)} repostagens
                     </span>
                 </div>
 
@@ -713,7 +718,7 @@ export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
                     <input
                         type="hidden"
                         name="post_id"
-                        value="${escaparHTML(post.id)}"
+                        value="${escapeHTML(post.id)}"
                     >
 
                     <button type="submit">
@@ -733,7 +738,7 @@ export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
                         <input
                             type="hidden"
                             name="post_id"
-                            value="${escaparHTML(post.id)}"
+                            value="${escapeHTML(post.id)}"
                         >
 
                         <textarea
@@ -770,7 +775,7 @@ export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
                     <input
                         type="hidden"
                         name="post_id"
-                        value="${escaparHTML(post.id)}"
+                        value="${escapeHTML(post.id)}"
                     >
 
                     <button type="submit">
@@ -791,7 +796,7 @@ export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
                         <input
                             type="hidden"
                             name="post_id"
-                            value="${escaparHTML(post.id)}"
+                            value="${escapeHTML(post.id)}"
                         >
 
                         <button type="submit">
@@ -811,7 +816,7 @@ export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
     }).join("");
 
     // Estrutura completa do Feed.
-    return documento(`
+    return render(`
 
         <main class="feed">
 
