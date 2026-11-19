@@ -1810,22 +1810,438 @@ if (
 
 
         if (
-            metodo === "GET" &&
-            caminho === "/admin/configuracoes"
-        ) {
-            if (!exigirAdmin(res, usuario)) return;
+    metodo === "GET" &&
+    caminho === "/admin/configuracoes"
+) {
 
-            const [relatorios] = await pool.query(
-                `SELECT id, dataRelatorio, ocorrencia
-                 FROM relatorio
-                 ORDER BY dataRelatorio DESC, id DESC`
-            );
+    if (!exigirAdmin(res, usuario)) return;
 
-            return enviarHTML(
+    try {
+
+
+        const [usuarios] = await pool.query(
+            `SELECT id, nome, email, admin
+             FROM usuario
+             ORDER BY id DESC`
+        );
+
+
+        const [posts] = await pool.query(
+            `SELECT
+                p.id,
+                p.descricao,
+                p.dataPost,
+                u.nome AS autor
+             FROM posts p
+             INNER JOIN usuario u
+                ON u.id = p.usuario_id
+             ORDER BY p.id DESC`
+        );
+
+
+        const [comentarios] = await pool.query(
+            `SELECT
+                c.id,
+                c.texto,
+                c.dataComentario,
+                u.nome AS autor
+             FROM comentarios c
+             INNER JOIN usuario u
+                ON u.id = c.usuario_id
+             ORDER BY c.id DESC`
+        );
+
+
+        const [plantas] = await pool.query(
+            `SELECT
+                id,
+                nomePlanta,
+                apelidoPlanta,
+                tipo,
+                saude,
+                usuario_id
+             FROM plantas
+             ORDER BY id DESC`
+        );
+
+
+        return enviarHTML(
+            res,
+            view.adminConfiguracoes({
+                usuarios,
+                posts,
+                comentarios,
+                plantas
+            })
+        );
+
+    } catch (erro) {
+
+        console.error(
+            "Erro ao carregar configurações administrativas:",
+            erro
+        );
+
+        return enviarTexto(
+            res,
+            "Não foi possível carregar o painel de controle.",
+            500
+        );
+    }
+}
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/admin/usuarios/excluir"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const id = numeroValido(dados.get("id"));
+
+        if (!id) {
+            return enviarTexto(res, "Usuário inválido.", 400);
+        }
+
+
+        if (Number(id) === Number(usuario.id)) {
+            return enviarTexto(
                 res,
-                view.adminConfiguracoes()
+                "Você não pode excluir sua própria conta.",
+                403
             );
         }
+
+        const [resultado] = await pool.query(
+            `DELETE FROM usuario WHERE id = ?`,
+            [id]
+        );
+
+        if (resultado.affectedRows === 0) {
+            return enviarTexto(
+                res,
+                "Usuário não encontrado.",
+                404
+            );
+        }
+
+        return redirecionar(res, "/admin/configuracoes");
+
+    } catch (erro) {
+
+        console.error("Erro ao excluir usuário:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível excluir o usuário. Verifique os registros relacionados.",
+            500
+        );
+    }
+}
+
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/admin/posts/excluir"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const id = numeroValido(dados.get("id"));
+
+        if (!id) {
+            return enviarTexto(res, "Publicação inválida.", 400);
+        }
+
+        const [resultado] = await pool.query(
+            `DELETE FROM posts WHERE id = ?`,
+            [id]
+        );
+
+        if (resultado.affectedRows === 0) {
+            return enviarTexto(
+                res,
+                "Publicação não encontrada.",
+                404
+            );
+        }
+
+        return redirecionar(res, "/admin/configuracoes");
+
+    } catch (erro) {
+
+        console.error("Erro ao excluir publicação:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível excluir a publicação. Verifique os comentários, curtidas e reposts relacionados.",
+            500
+        );
+    }
+}
+
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/admin/comentarios/excluir"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const id = numeroValido(dados.get("id"));
+
+        if (!id) {
+            return enviarTexto(res, "Comentário inválido.", 400);
+        }
+
+        const [resultado] = await pool.query(
+            `DELETE FROM comentarios WHERE id = ?`,
+            [id]
+        );
+
+        if (resultado.affectedRows === 0) {
+            return enviarTexto(
+                res,
+                "Comentário não encontrado.",
+                404
+            );
+        }
+
+        return redirecionar(res, "/admin/configuracoes");
+
+    } catch (erro) {
+
+        console.error("Erro ao excluir comentário:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível excluir o comentário.",
+            500
+        );
+    }
+}
+
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/admin/plantas/excluir"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const id = numeroValido(dados.get("id"));
+
+        if (!id) {
+            return enviarTexto(res, "Planta inválida.", 400);
+        }
+
+        const [resultado] = await pool.query(
+            `DELETE FROM plantas WHERE id = ?`,
+            [id]
+        );
+
+        if (resultado.affectedRows === 0) {
+            return enviarTexto(
+                res,
+                "Planta não encontrada.",
+                404
+            );
+        }
+
+        return redirecionar(res, "/admin/configuracoes");
+
+    } catch (erro) {
+
+        console.error("Erro ao excluir planta:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível excluir a planta. Verifique os registros relacionados.",
+            500
+        );
+    }
+}
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/admin/usuarios/editar"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const id = numeroValido(dados.get("id"));
+        const nome = dados.get("nome")?.trim();
+        const email = dados.get("email")?.trim();
+
+        if (!id || !nome || !email) {
+            return enviarTexto(res, "Preencha os dados corretamente.", 400);
+        }
+
+        await pool.query(
+            `UPDATE usuario
+             SET nome = ?, email = ?
+             WHERE id = ?`,
+            [nome, email, id]
+        );
+
+        return redirecionar(res, "/admin/configuracoes");
+
+    } catch (erro) {
+
+        console.error("Erro ao editar usuário:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível atualizar o usuário. Verifique se o e-mail já está cadastrado.",
+            500
+        );
+    }
+}
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/admin/posts/editar"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const id = numeroValido(dados.get("id"));
+        const descricao = dados.get("descricao")?.trim();
+
+        if (!id || !descricao) {
+            return enviarTexto(res, "Dados da publicação inválidos.", 400);
+        }
+
+        await pool.query(
+            `UPDATE posts
+             SET descricao = ?
+             WHERE id = ?`,
+            [descricao, id]
+        );
+
+        return redirecionar(res, "/admin/configuracoes");
+
+    } catch (erro) {
+
+        console.error("Erro ao editar publicação:", erro);
+
+        return enviarTexto(res, "Não foi possível editar a publicação.", 500);
+    }
+}
+
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/admin/comentarios/editar"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const id = numeroValido(dados.get("id"));
+        const texto = dados.get("texto")?.trim();
+
+        if (!id || !texto) {
+            return enviarTexto(res, "Dados do comentário inválidos.", 400);
+        }
+
+        await pool.query(
+            `UPDATE comentarios
+             SET texto = ?
+             WHERE id = ?`,
+            [texto, id]
+        );
+
+        return redirecionar(res, "/admin/configuracoes");
+
+    } catch (erro) {
+
+        console.error("Erro ao editar comentário:", erro);
+
+        return enviarTexto(res, "Não foi possível editar o comentário.", 500);
+    }
+}
+
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/admin/plantas/editar"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const id = numeroValido(dados.get("id"));
+        const nomePlanta = dados.get("nomePlanta")?.trim();
+        const apelidoPlanta = dados.get("apelidoPlanta")?.trim() || null;
+        const tipo = dados.get("tipo")?.trim();
+
+        if (!id || !nomePlanta || !tipo) {
+            return enviarTexto(res, "Dados da planta inválidos.", 400);
+        }
+
+        await pool.query(
+            `UPDATE plantas
+             SET nomePlanta = ?,
+                 apelidoPlanta = ?,
+                 tipo = ?
+             WHERE id = ?`,
+            [nomePlanta, apelidoPlanta, tipo, id]
+        );
+
+        return redirecionar(res, "/admin/configuracoes");
+
+    } catch (erro) {
+
+        console.error("Erro ao editar planta:", erro);
+
+        return enviarTexto(res, "Não foi possível editar a planta.", 500);
+    }
+}
 
 
 

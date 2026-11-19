@@ -1077,14 +1077,409 @@ export function dashboard(
 }
 
 
-export function adminConfiguracoes() {
-    return render(`
-        <p>
-            ${link("/admin", "Voltar")}
-        </p>
 
-    `);
+export function adminConfiguracoes({
+    usuarios = [],
+    posts = [],
+    comentarios = [],
+    plantas = []
+} = {}) {
+
+    return render(`
+
+        <main class="admin-configuracoes">
+
+            <header class="admin-header">
+
+            
+            <h1>Painel de Controle</h1>
+            
+            <h3>
+            Gerencie usuários, publicações, comentários
+            e plantas do GardenHub.
+            </h3>
+            
+            </header>
+            
+            
+
+            
+            <section class="admin-secao">
+            
+            <h2>👥 Gerenciar Usuários</h2>
+            
+            <table>
+            
+            <thead>
+            <tr>
+            <th>ID</th>
+            <th>Nome</th>
+            <th>E-mail</th>
+            <th>Ações</th>
+            </tr>
+            </thead>
+            
+            <tbody>
+            
+            ${usuarios.length > 0
+                            ? usuarios.map(usuario => `
+                                
+                                <tr>
+                                
+                                <td>
+                                ${escapeHTML(usuario.id)}
+                                </td>
+                                
+                                <td>
+                                ${escapeHTML(usuario.nome)}
+                                </td>
+                                
+                                <td>
+                                ${escapeHTML(usuario.email)}
+                                    </td>
+                                    
+                                    <td>
+                                    
+                                    <!-- EDITAR USUÁRIO -->
+                                    <form action="/admin/usuarios/editar"
+                                    method="GET">
+                                    
+                                    <input
+                                    type="hidden"
+                                    name="id"
+                                    value="${escapeHTML(usuario.id)}"
+                                    >
+                                    
+                                    <button type="submit">
+                                    ✏️ Editar
+                                    </button>
+                                    
+                                    </form>
+                                    
+                                    <!-- EXCLUIR USUÁRIO -->
+                                    <form action="/admin/usuarios/excluir"
+                                    method="POST"
+                                    onsubmit="return confirm('Deseja excluir este usuário?')">
+                                    
+                                    <input
+                                    type="hidden"
+                                    name="id"
+                                    value="${escapeHTML(usuario.id)}"
+                                    >
+                                    
+                                    <button type="submit">
+                                    🗑️ Excluir
+                                    </button>
+                                    
+                                    </form>
+                                    
+                                    </td>
+                                    
+                                    </tr>
+                                    
+                                    `).join("")
+                            : `
+                            <tr>
+                            <td colspan="4">
+                            Nenhum usuário encontrado.
+                            </td>
+                            </tr>
+                            `
+                        }
+                        
+                        </tbody>
+                        
+                        </table>
+                        
+                        </section>
+                        
+                        
+
+                        
+                        <section class="admin-secao">
+                        
+                        <h2>📝 Gerenciar Publicações</h2>
+                        
+                        <table>
+                        
+                        <thead>
+                        <tr>
+                        <th>ID</th>
+                        <th>Autor</th>
+                        <th>Publicação</th>
+                        <th>Ações</th>
+                        </tr>
+                        </thead>
+                        
+                        <tbody>
+                        
+                        ${posts.length > 0
+                            ? posts.map(post => `
+                                
+                                <tr>
+                                
+                                <td>
+                                ${escapeHTML(post.id)}
+                                </td>
+                                
+                                <td>
+                                ${escapeHTML(post.autor ?? "Usuário")}
+                                </td>
+                                
+                                <td>
+                                ${escapeHTML(post.conteudo ?? post.texto ?? "")}
+                                </td>
+                                
+                                    <td>
+                                    
+                                        <!-- EDITAR PUBLICAÇÃO -->
+                                        <form action="/admin/posts/editar"
+                                        method="GET">
+                                        
+                                            <input
+                                            type="hidden"
+                                            name="id"
+                                            value="${escapeHTML(post.id)}"
+                                            >
+
+                                            <button type="submit">
+                                            ✏️ Editar
+                                            </button>
+                                            
+                                            </form>
+                                            
+                                            <!-- EXCLUIR PUBLICAÇÃO -->
+                                            <form action="/admin/posts/excluir"
+                                            method="POST"
+                                            onsubmit="return confirm('Deseja excluir esta publicação?')">
+                                            
+                                            <input
+                                            type="hidden"
+                                            name="id"
+                                            value="${escapeHTML(post.id)}"
+                                            >
+                                            
+                                            <button type="submit">
+                                                🗑️ Excluir
+                                                </button>
+                                                
+                                                </form>
+                                                
+                                                </td>
+                                                
+                                                </tr>
+                                                
+                                                `).join("")
+                            : `
+                            <tr>
+                            <td colspan="4">
+                            Nenhuma publicação encontrada.
+                            </td>
+                            </tr>
+                            `
+                        }
+                        
+                        </tbody>
+                        
+                        </table>
+                        
+                        </section>
+                        
+                        
+
+                        
+                        <section class="admin-secao">
+                        
+                        <h2>💬 Gerenciar Comentários</h2>
+                        
+                        <table>
+                        
+                        <thead>
+                        <tr>
+                        <th>ID</th>
+                        <th>Usuário</th>
+                        <th>Comentário</th>
+                        <th>Ações</th>
+                        </tr>
+                        </thead>
+                        
+                        <tbody>
+                        
+                        ${comentarios.length > 0
+                            ? comentarios.map(comentario => `
+                                
+                                <tr>
+                                
+                                <td>
+                                ${escapeHTML(comentario.id)}
+                                </td>
+                                
+                                <td>
+                                ${escapeHTML(comentario.autor ?? comentario.nome ?? "Usuário")}
+                                </td>
+                                
+                                <td>
+                                ${escapeHTML(comentario.texto ?? comentario.conteudo ?? "")}
+                                </td>
+                                
+                                <td>
+                                
+                                <!-- EDITAR COMENTÁRIO -->
+                                <form action="/admin/comentarios/editar"
+                                method="GET">
+                                
+                                <input
+                                type="hidden"
+                                name="id"
+                                                value="${escapeHTML(comentario.id)}"
+                                                >
+                                                
+                                                <button type="submit">
+                                                ✏️ Editar
+                                                </button>
+                                                
+                                                </form>
+                                                
+                                        <!-- EXCLUIR COMENTÁRIO -->
+                                        <form action="/admin/comentarios/excluir"
+                                              method="POST"
+                                              onsubmit="return confirm('Deseja excluir este comentário?')">
+                                              
+                                              <input
+                                              type="hidden"
+                                              name="id"
+                                              value="${escapeHTML(comentario.id)}"
+                                              >
+                                              
+                                              <button type="submit">
+                                              🗑️ Excluir
+                                              </button>
+                                              
+                                              </form>
+                                              
+                                              </td>
+                                              
+                                              </tr>
+                                              
+                                              `).join("")
+                            : `
+                            <tr>
+                            <td colspan="4">
+                            Nenhum comentário encontrado.
+                            </td>
+                            </tr>
+                            `
+                        }
+                        
+                        </tbody>
+                        
+                        </table>
+                        
+                        </section>
+                        
+                        
+                        <section class="admin-secao">
+                        
+                        <h2>🌱 Gerenciar Plantas</h2>
+                        
+                        <table>
+                        
+                        <thead>
+                        <tr>
+                        <th>ID</th>
+                        <th>Nome</th>
+                            <th>Apelido</th>
+                            <th>Tipo</th>
+                            <th>Ações</th>
+                            </tr>
+                            </thead>
+                            
+                            <tbody>
+                            
+                            ${plantas.length > 0
+                            ? plantas.map(planta => `
+                                
+                                <tr>
+                                
+                                <td>
+                                ${escapeHTML(planta.id)}
+                                </td>
+                                
+                                <td>
+                                ${escapeHTML(planta.nomePlanta)}
+                                </td>
+                                
+                                <td>
+                                ${escapeHTML(planta.apelidoPlanta ?? "-")}
+                                </td>
+                                
+                                <td>
+                                ${escapeHTML(planta.tipo)}
+                                </td>
+                                
+                                <td>
+                                
+                                <form action="/admin/plantas/editar"
+                                              method="GET">
+                                              
+                                              <input
+                                              type="hidden"
+                                              name="id"
+                                              value="${escapeHTML(planta.id)}"
+                                              >
+                                              
+                                              <button type="submit">
+                                              ✏️ Editar
+                                              </button>
+
+                                              </form>
+                                              
+                                              <!-- EXCLUIR PLANTA -->
+                                        <form action="/admin/plantas/excluir"
+                                        method="POST"
+                                              onsubmit="return confirm('Deseja excluir esta planta?')">
+                                              
+                                              <input
+                                              type="hidden"
+                                              name="id"
+                                              value="${escapeHTML(planta.id)}"
+                                              >
+                                              
+                                              <button type="submit">
+                                              🗑️ Excluir
+                                              </button>
+                                              
+                                              </form>
+                                              
+                                              </td>
+                                              
+                                              </tr>
+                                              
+                                              `).join("")
+                            : `
+                            <tr>
+                            <td colspan="5">
+                            Nenhuma planta encontrada.
+                            </td>
+                            </tr>
+                            `
+                        }
+                        
+                        </tbody>
+                        
+                        </table>
+                        
+                        </section>
+                        
+                        
+                        </main>
+                        <nav>
+                            <a href="/admin">Voltar para página principal</a>
+                        </nav>
+                        
+                        `);
 }
+
 
 
 

@@ -112,12 +112,6 @@ CREATE TABLE pesquisa(
 
 
 
-CREATE TABLE relatorio(
-    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-    dataRelatorio DATE NOT NULL,
-    ocorrencia VARCHAR(255)
-);
-
 CREATE TABLE  explorar (
     id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     explorePlantaReal VARCHAR(100) NOT NULL,
@@ -181,11 +175,7 @@ VALUES
 
 
 
-INSERT INTO relatorio
-(dataRelatorio, ocorrencia)
-VALUES
-('2026-11-01', 'Novo usuário cadastrado'),
-('2026-11-02', 'Publicação denunciada');
+
 
 
 INSERT INTO explorar
