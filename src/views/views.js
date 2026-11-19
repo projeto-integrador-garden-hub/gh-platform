@@ -705,10 +705,6 @@ export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
                     <span>
                         💬 ${escapeHTML(post.totalComentarios ?? 0)} comentários
                     </span>
-
-                    <span>
-                        🔁 ${escapeHTML(post.totalReposts ?? 0)} repostagens
-                    </span>
                 </div>
 
                 <hr>
@@ -769,20 +765,6 @@ export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
 
                 </section>
 
-                <!-- BOTÃO REPOSTAR -->
-                <form action="/feed/repostar" method="POST">
-
-                    <input
-                        type="hidden"
-                        name="post_id"
-                        value="${escapeHTML(post.id)}"
-                    >
-
-                    <button type="submit">
-                        🔁 Repostar
-                    </button>
-
-                </form>
 
                 <!-- EXCLUIR PUBLICAÇÃO -->
                 ${Number(post.usuario_id) === Number(usuarioId) ? `
@@ -980,7 +962,7 @@ export function admin() {
         </p>
 
         <p>
-            ${link("/admin/relatorio", "Relatórios")}
+            ${link("/admin/configuracoes", "Configurações")}
         </p>
 
         <p>
@@ -1095,40 +1077,8 @@ export function dashboard(
 }
 
 
-export function relatorio(relatorios) {
-
-    const linhas = relatorios.map(relatorio => `
-        <tr>
-            <td>${escapeHTML(relatorio.dataRelatorio)}</td>
-            <td>${escapeHTML(relatorio.ocorrencia)}</td>
-        </tr>
-    `).join("");
-
+export function adminConfiguracoes() {
     return render(`
-        <h1>Relatórios</h1>
-
-        <table border="1" cellpadding="6">
-
-            <thead>
-                <tr>
-                    <th>Data</th>
-                    <th>Ocorrência</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                ${
-                    linhas ||
-                    `<tr>
-                        <td colspan="2">
-                            Nenhum relatório encontrado.
-                        </td>
-                    </tr>`
-                }
-            </tbody>
-
-        </table>
-
         <p>
             ${link("/admin", "Voltar")}
         </p>

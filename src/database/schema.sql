@@ -1,7 +1,6 @@
-CREATE DATABASE  DB_NAME;
+CREATE DATABASE  GardenHub;
 
-USE DB_NAME;
-
+USE GardenHub;
 
 
 CREATE TABLE usuario(
@@ -47,7 +46,6 @@ CREATE TABLE posts(
     id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     dataPost DATE NOT NULL,
     descricao VARCHAR(255),
-    reposts INT DEFAULT 0,
     usuario_id INT NOT NULL,
     planta_id INT NULL,
 
@@ -57,7 +55,6 @@ CREATE TABLE posts(
     FOREIGN KEY(planta_id)
     REFERENCES plantas(id)
 );
-
 
 
 CREATE TABLE comentarios(
@@ -89,7 +86,17 @@ CREATE TABLE curtidas(
     UNIQUE(usuario_id, post_id)
 );
 
+CREATE TABLE reposts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT NOT NULL,
+    post_id INT NOT NULL,
+    dataRepost DATETIME DEFAULT CURRENT_TIMESTAMP,
 
+    FOREIGN KEY (usuario_id) REFERENCES usuario(id),
+    FOREIGN KEY (post_id) REFERENCES posts(id),
+
+    UNIQUE (usuario_id, post_id)
+);
 
 CREATE TABLE pesquisa(
     id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -147,11 +154,11 @@ VALUES
 
 
 INSERT INTO posts
-(dataPost, descricao, reposts, usuario_id, planta_id)
+(dataPost, descricao, usuario_id, planta_id)
 VALUES
-('2026-11-01', 'Minha planta cresceu bastante!', 1, 2, 1),
-('2026-11-02', 'Primeira flor da temporada.', 0, 2, 2),
-('2026-11-03', 'Como cuidar de cactos.', 2, 3, 3);
+('2026-11-01', 'Minha planta cresceu bastante!', 2, 1),
+('2026-11-02', 'Primeira flor da temporada.', 2, 2),
+('2026-11-03', 'Como cuidar de cactos.', 3, 3);
 
 
 
@@ -320,3 +327,6 @@ SHOW COLUMNS FROM GardenHub.plantas;
 ALTER TABLE plantas
 ADD COLUMN ultimaAtualizacao DATETIME
 DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE comentarios
+MODIFY dataComentario DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP;

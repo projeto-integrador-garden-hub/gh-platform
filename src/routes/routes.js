@@ -23,7 +23,7 @@ export async function diminuirSaude(plantaId) {
         const agora = new Date();
         const ultimaAtualizacao = new Date(planta.ultimaAtualizacao);
 
-        const intervalo = 24 * 60 * 60 * 1000;
+        const intervalo = 60 * 60 * 1000;
 
         const periodos = Math.floor(
             (agora - ultimaAtualizacao) / intervalo
@@ -103,6 +103,95 @@ export async function podarPlanta(plantaId) {
     }
 }
 
+export async function toggleCurtidas(usuario, postId) {
+
+    const conexao = await pool.getConnection();
+
+    try {
+
+        await conexao.beginTransaction();
+
+        // Verificar se o post existe
+        const [posts] = await conexao.query(
+            `SELECT id
+             FROM posts
+             WHERE id = ?
+             FOR UPDATE`,
+            [postId]
+        );
+
+        if (posts.length === 0) {
+            await conexao.rollback();
+
+            return {
+                sucesso: false,
+                mensagem: "Publicação não encontrada."
+            };
+        }
+
+        // Verificar se já existe curtida
+        const [curtida] = await conexao.query(
+            `SELECT id
+             FROM curtidas
+             WHERE usuario_id = ?
+             AND post_id = ?`,
+            [usuario.id, postId]
+        );
+
+        let curtiu;
+
+        if (curtida.length > 0) {
+
+            // Remover curtida
+            await conexao.query(
+                `DELETE FROM curtidas
+                 WHERE usuario_id = ?
+                 AND post_id = ?`,
+                [usuario.id, postId]
+            );
+
+            curtiu = false;
+
+        } else {
+
+            // Adicionar curtida
+            await conexao.query(
+                `INSERT INTO curtidas
+                 (usuario_id, post_id)
+                 VALUES (?, ?)`,
+                [usuario.id, postId]
+            );
+
+            curtiu = true;
+        }
+
+        // Consultar quantidade atualizada
+        const [resultado] = await conexao.query(
+            `SELECT COUNT(*) AS total
+             FROM curtidas
+             WHERE post_id = ?`,
+            [postId]
+        );
+
+        await conexao.commit();
+
+        return {
+            sucesso: true,
+            curtiu,
+            totalCurtidas: resultado[0].total
+        };
+
+    } catch (erro) {
+
+        await conexao.rollback();
+        throw erro;
+
+    } finally {
+
+        conexao.release();
+
+    }
+}
 
 const sessoes = new Map();
 
@@ -994,387 +1083,511 @@ if (
 
 
 
-        if (
-            metodo === "GET" &&
-            caminho === "/feed"
-        ) {
-            if (!exigirLogin(res, usuario)) return;
-        
-            try {
-        
-                // Buscar publicações
-                const [posts] = await pool.query(
-                    `SELECT * FROM posts ORDER BY id DESC`
-                );
-        
-                // Buscar plantas do usuário
-                const [minhasPlantas] = await pool.query(
-                    `SELECT id, nomePlanta
-                     FROM plantas
-                     WHERE usuario_id = ?`,
-                    [usuario.id]
-                );
-        
-                return enviarHTML(
-                    res,
-                    view.feed(posts, minhasPlantas, usuario.id)
-                );
-        
-            } catch (erro) {
-        
-                console.error("Erro ao carregar feed:", erro);
-        
-                return enviarTexto(
-                    res,
-                    "Não foi possível carregar o Feed.",
-                    500
-                );
-            }
+       // ==========================================
+// FEED - CARREGAR PUBLICAÇÕES
+// ==========================================
+
+if (
+    metodo === "GET" &&
+    caminho === "/feed"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        const [posts] = await pool.query(
+    `SELECT
+        p.*,
+        u.nome AS autor,
+        'publicacao' AS tipo,
+        p.dataPost AS dataExibicao,
+
+        (
+            SELECT COUNT(*)
+            FROM curtidas c
+            WHERE c.post_id = p.id
+        ) AS totalCurtidas
+
+    FROM posts p
+
+    INNER JOIN usuario u
+        ON u.id = p.usuario_id
+
+    WHERE p.usuario_id = ?
+
+    UNION ALL
+
+    SELECT
+        p.*,
+        u.nome AS autor,
+        'repost' AS tipo,
+        r.dataRepost AS dataExibicao,
+
+        (
+            SELECT COUNT(*)
+            FROM curtidas c
+            WHERE c.post_id = p.id
+        ) AS totalCurtidas
+
+    FROM reposts r
+
+    INNER JOIN posts p
+        ON p.id = r.post_id
+
+    INNER JOIN usuario u
+        ON u.id = p.usuario_id
+
+    WHERE r.usuario_id = ?
+
+    ORDER BY dataExibicao DESC`,
+    [usuario.id, usuario.id]
+);
+
+        // Buscar plantas do usuário
+        const [minhasPlantas] = await pool.query(
+            `SELECT id, nomePlanta
+             FROM plantas
+             WHERE usuario_id = ?`,
+            [usuario.id]
+        );
+
+        // Buscar comentários das publicações
+        const [comentarios] = await pool.query(
+            `SELECT
+                c.id,
+                c.texto,
+                c.dataComentario,
+                c.usuario_id,
+                c.post_id,
+                u.nome
+
+            FROM comentarios c
+
+            INNER JOIN usuario u
+                ON u.id = c.usuario_id
+
+            ORDER BY c.id ASC`
+        );
+
+        // Associar comentários a cada publicação
+        for (const post of posts) {
+
+            post.comentariosLista = comentarios.filter(
+                comentario =>
+                    Number(comentario.post_id) === Number(post.id)
+            );
+
         }
 
+        return enviarHTML(
+            res,
+            view.feed(posts, minhasPlantas, usuario.id)
+        );
 
-        if (
-            metodo === "POST" &&
-            caminho === "/feed/publicar"
-        ) {
-            if (!exigirLogin(res, usuario)) return;
+    } catch (erro) {
 
-            const dados = await lerFormulario(req);
+        console.error("Erro ao carregar feed:", erro);
 
-            const descricao = limparTexto(
-                dados.get("descricao")
+        return enviarTexto(
+            res,
+            "Não foi possível carregar o Feed.",
+            500
+        );
+    }
+}
+
+
+// ==========================================
+// FEED - PUBLICAR
+// ==========================================
+
+if (
+    metodo === "POST" &&
+    caminho === "/feed/publicar"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const descricao = limparTexto(
+            dados.get("descricao")
+        );
+
+        const plantaInformada = limparTexto(
+            dados.get("planta_id")
+        );
+
+        const plantaId = plantaInformada
+            ? numeroValido(plantaInformada)
+            : null;
+
+        if (!descricao) {
+            return enviarTexto(
+                res,
+                "Escreva algo antes de publicar.",
+                400
             );
-
-            const plantaInformada = limparTexto(
-                dados.get("planta_id")
-            );
-
-            const plantaId = plantaInformada
-                ? numeroValido(plantaInformada)
-                : null;
-
-            if (!descricao) {
-                return enviarTexto(
-                    res,
-                    "Escreva algo antes de publicar.",
-                    400
-                );
-            }
-
-            if (descricao.length > 255) {
-                return enviarTexto(
-                    res,
-                    "A publicação deve ter no máximo 255 caracteres.",
-                    400
-                );
-            }
-
-            if (plantaInformada && !plantaId) {
-                return enviarTexto(
-                    res,
-                    "Planta inválida.",
-                    400
-                );
-            }
-
-            if (plantaId) {
-                const [plantas] = await pool.query(
-                    `SELECT id
-                     FROM plantas
-                     WHERE id = ?
-                     AND usuario_id = ?
-                     LIMIT 1`,
-                    [plantaId, usuario.id]
-                );
-
-                if (plantas.length === 0) {
-                    return enviarTexto(
-                        res,
-                        "Você só pode associar uma planta sua à publicação.",
-                        403
-                    );
-                }
-            }
-
-            await pool.query(
-                `INSERT INTO posts
-                 (dataPost, descricao, reposts, usuario_id, planta_id)
-                 VALUES (CURDATE(), ?, 0, ?, ?)`,
-                [
-                    descricao,
-                    usuario.id,
-                    plantaId
-                ]
-            );
-
-            return redirecionar(res, "/feed");
         }
 
-
-
-        if (
-            metodo === "POST" &&
-            caminho === "/feed/curtir"
-        ) {
-            if (!exigirLogin(res, usuario)) return;
-
-            const dados = await lerFormulario(req);
-
-            const postId = numeroValido(
-                dados.get("post_id")
+        if (descricao.length > 255) {
+            return enviarTexto(
+                res,
+                "A publicação deve ter no máximo 255 caracteres.",
+                400
             );
+        }
 
-            if (!postId) {
-                return enviarTexto(
-                    res,
-                    "Publicação inválida.",
-                    400
-                );
-            }
-
-            const [posts] = await pool.query(
-                "SELECT id FROM posts WHERE id = ? LIMIT 1",
-                [postId]
+        if (plantaInformada && !plantaId) {
+            return enviarTexto(
+                res,
+                "Planta inválida.",
+                400
             );
+        }
 
-            if (posts.length === 0) {
-                return enviarTexto(
-                    res,
-                    "Publicação não encontrada.",
-                    404
-                );
-            }
+        // Verificar se a planta pertence ao usuário
+        if (plantaId) {
 
-            const [curtidas] = await pool.query(
+            const [plantas] = await pool.query(
                 `SELECT id
-                 FROM curtidas
-                 WHERE usuario_id = ?
-                 AND post_id = ?
-                 LIMIT 1`,
-                [usuario.id, postId]
-            );
-
-            if (curtidas.length > 0) {
-                await pool.query(
-                    `DELETE FROM curtidas
-                     WHERE usuario_id = ?
-                     AND post_id = ?`,
-                    [usuario.id, postId]
-                );
-            } else {
-                await pool.query(
-                    `INSERT INTO curtidas
-                     (usuario_id, post_id)
-                     VALUES (?, ?)`,
-                    [usuario.id, postId]
-                );
-            }
-
-            return redirecionar(res, "/feed");
-        }
-
-
-        if (
-            metodo === "POST" &&
-            caminho === "/feed/comentar"
-        ) {
-            if (!exigirLogin(res, usuario)) return;
-
-            const dados = await lerFormulario(req);
-
-            const postId = numeroValido(
-                dados.get("post_id")
-            );
-
-            const texto = limparTexto(
-                dados.get("texto")
-            );
-
-            if (!postId || !texto) {
-                return enviarTexto(
-                    res,
-                    "Informe a publicação e o comentário.",
-                    400
-                );
-            }
-
-            if (texto.length > 255) {
-                return enviarTexto(
-                    res,
-                    "O comentário deve ter no máximo 255 caracteres.",
-                    400
-                );
-            }
-
-            const [posts] = await pool.query(
-                "SELECT id FROM posts WHERE id = ? LIMIT 1",
-                [postId]
-            );
-
-            if (posts.length === 0) {
-                return enviarTexto(
-                    res,
-                    "Publicação não encontrada.",
-                    404
-                );
-            }
-
-            await pool.query(
-                `INSERT INTO comentarios
-                 (texto, dataComentario, usuario_id, post_id)
-                 VALUES (?, CURDATE(), ?, ?)`,
-                [
-                    texto,
-                    usuario.id,
-                    postId
-                ]
-            );
-
-            return redirecionar(res, "/feed");
-        }
-
-
-
-        if (
-            metodo === "POST" &&
-            caminho === "/feed/comentarios/excluir"
-        ) {
-            if (!exigirLogin(res, usuario)) return;
-
-            const dados = await lerFormulario(req);
-
-            const comentarioId = numeroValido(
-                dados.get("comentario_id")
-            );
-
-            if (!comentarioId) {
-                return enviarTexto(
-                    res,
-                    "Comentário inválido.",
-                    400
-                );
-            }
-
-            const [resultado] = await pool.query(
-                `DELETE FROM comentarios
-                 WHERE id = ?
-                 AND usuario_id = ?`,
-                [
-                    comentarioId,
-                    usuario.id
-                ]
-            );
-
-            if (resultado.affectedRows === 0) {
-                return enviarTexto(
-                    res,
-                    "Comentário não encontrado ou sem permissão.",
-                    404
-                );
-            }
-
-            return redirecionar(res, "/feed");
-        }
-
-
-        if (
-            metodo === "POST" &&
-            caminho === "/feed/excluir"
-        ) {
-            if (!exigirLogin(res, usuario)) return;
-
-            const dados = await lerFormulario(req);
-
-            const postId = numeroValido(
-                dados.get("post_id")
-            );
-
-            if (!postId) {
-                return enviarTexto(
-                    res,
-                    "Publicação inválida.",
-                    400
-                );
-            }
-
-            const [posts] = await pool.query(
-                `SELECT id
-                 FROM posts
+                 FROM plantas
                  WHERE id = ?
                  AND usuario_id = ?
                  LIMIT 1`,
-                [postId, usuario.id]
+                [plantaId, usuario.id]
             );
 
-            if (posts.length === 0) {
+            if (plantas.length === 0) {
                 return enviarTexto(
                     res,
-                    "Publicação não encontrada ou sem permissão.",
-                    404
+                    "Você só pode associar uma planta sua à publicação.",
+                    403
                 );
             }
-
-            await pool.query(
-                "DELETE FROM curtidas WHERE post_id = ?",
-                [postId]
-            );
-
-            await pool.query(
-                "DELETE FROM comentarios WHERE post_id = ?",
-                [postId]
-            );
-
-            await pool.query(
-                `DELETE FROM posts
-                 WHERE id = ?
-                 AND usuario_id = ?`,
-                [postId, usuario.id]
-            );
-
-            return redirecionar(res, "/feed");
         }
 
+        // Salvar publicação no banco de dados
+        await pool.query(
+            `INSERT INTO posts
+            (dataPost, descricao, usuario_id, planta_id)
+            VALUES (CURDATE(), ?, ?, ?)`,
+            [
+                descricao,
+                usuario.id,
+                plantaId
+            ]
+        );
 
-        if (
-            metodo === "POST" &&
-            caminho === "/feed/repostar"
-        ) {
-            if (!exigirLogin(res, usuario)) return;
+        return redirecionar(res, "/feed");
 
-            const dados = await lerFormulario(req);
+    } catch (erro) {
 
-            const postId = numeroValido(
-                dados.get("post_id")
+        console.error("Erro ao publicar:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível publicar.",
+            500
+        );
+    }
+}
+
+
+// ==========================================
+// FEED - CURTIR E DESCURTIR
+// ==========================================
+
+if (
+    metodo === "POST" &&
+    caminho === "/feed/curtir"
+) {
+
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const postId = numeroValido(
+            dados.get("post_id")
+        );
+
+        if (!postId) {
+            return enviarTexto(
+                res,
+                "Publicação inválida.",
+                400
             );
-
-            if (!postId) {
-                return enviarTexto(
-                    res,
-                    "Publicação inválida.",
-                    400
-                );
-            }
-
-            const [posts] = await pool.query(
-                "SELECT id FROM posts WHERE id = ? LIMIT 1",
-                [postId]
-            );
-
-            if (posts.length === 0) {
-                return enviarTexto(
-                    res,
-                    "Publicação não encontrada.",
-                    404
-                );
-            }
-
-            await pool.query(
-                "UPDATE posts SET reposts = reposts + 1 WHERE id = ?",
-                [postId]
-            );
-
-            return redirecionar(res, "/feed");
         }
+
+        const resultado = await toggleCurtidas(
+            usuario,
+            postId
+        );
+
+        if (!resultado.sucesso) {
+            return enviarTexto(
+                res,
+                resultado.mensagem,
+                404
+            );
+        }
+
+        return redirecionar(res, "/feed");
+
+    } catch (erro) {
+
+        console.error("Erro ao curtir:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível processar a curtida.",
+            500
+        );
+    }
+}
+
+
+// ==========================================
+// FEED - COMENTAR
+// ==========================================
+
+if (
+    metodo === "POST" &&
+    caminho === "/feed/comentar"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const postId = numeroValido(
+            dados.get("post_id")
+        );
+
+        const texto = limparTexto(
+            dados.get("texto")
+        );
+
+        if (!postId || !texto) {
+            return enviarTexto(
+                res,
+                "Informe a publicação e o comentário.",
+                400
+            );
+        }
+
+        if (texto.length > 255) {
+            return enviarTexto(
+                res,
+                "O comentário deve ter no máximo 255 caracteres.",
+                400
+            );
+        }
+
+        const [posts] = await pool.query(
+            "SELECT id FROM posts WHERE id = ? LIMIT 1",
+            [postId]
+        );
+
+        if (posts.length === 0) {
+            return enviarTexto(
+                res,
+                "Publicação não encontrada.",
+                404
+            );
+        }
+
+        await pool.query(
+    `INSERT INTO comentarios
+    (texto, usuario_id, post_id, dataComentario)
+    VALUES (?, ?, ?, NOW())`,
+    [texto, usuario.id, postId]
+);
+
+        return redirecionar(res, "/feed");
+
+    } catch (erro) {
+
+        console.error("Erro ao comentar:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível publicar o comentário.",
+            500
+        );
+    }
+}
+
+
+// ==========================================
+// FEED - EXCLUIR COMENTÁRIO
+// ==========================================
+
+if (
+    metodo === "POST" &&
+    caminho === "/feed/comentarios/excluir"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const comentarioId = numeroValido(
+            dados.get("comentario_id")
+        );
+
+        if (!comentarioId) {
+            return enviarTexto(
+                res,
+                "Comentário inválido.",
+                400
+            );
+        }
+
+        const [resultado] = await pool.query(
+            `DELETE FROM comentarios
+             WHERE id = ?
+             AND usuario_id = ?`,
+            [
+                comentarioId,
+                usuario.id
+            ]
+        );
+
+        if (resultado.affectedRows === 0) {
+            return enviarTexto(
+                res,
+                "Comentário não encontrado ou sem permissão.",
+                404
+            );
+        }
+
+        return redirecionar(res, "/feed");
+
+    } catch (erro) {
+
+        console.error("Erro ao excluir comentário:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível excluir o comentário.",
+            500
+        );
+    }
+}
+
+
+// ==========================================
+// FEED - EXCLUIR PUBLICAÇÃO
+// ==========================================
+
+if (
+    metodo === "POST" &&
+    caminho === "/feed/excluir"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    let conexao;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const postId = numeroValido(
+            dados.get("post_id")
+        );
+
+        if (!postId) {
+            return enviarTexto(
+                res,
+                "Publicação inválida.",
+                400
+            );
+        }
+
+        conexao = await pool.getConnection();
+
+        await conexao.beginTransaction();
+
+        const [posts] = await conexao.query(
+            `SELECT id
+             FROM posts
+             WHERE id = ?
+             AND usuario_id = ?
+             FOR UPDATE`,
+            [postId, usuario.id]
+        );
+
+        if (posts.length === 0) {
+
+            await conexao.rollback();
+
+            return enviarTexto(
+                res,
+                "Publicação não encontrada ou sem permissão.",
+                404
+            );
+        }
+
+        // Excluir curtidas
+        await conexao.query(
+            "DELETE FROM curtidas WHERE post_id = ?",
+            [postId]
+        );
+
+        // Excluir comentários
+        await conexao.query(
+            "DELETE FROM comentarios WHERE post_id = ?",
+            [postId]
+        );
+
+        // Excluir repostagens da publicação
+        await conexao.query(
+            "DELETE FROM reposts WHERE post_id = ?",
+            [postId]
+        );
+
+        // Excluir publicação
+        await conexao.query(
+            `DELETE FROM posts
+             WHERE id = ?
+             AND usuario_id = ?`,
+            [postId, usuario.id]
+        );
+
+        await conexao.commit();
+
+        return redirecionar(res, "/feed");
+
+    } catch (erro) {
+
+        if (conexao) {
+            await conexao.rollback();
+        }
+
+        console.error("Erro ao excluir publicação:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível excluir a publicação.",
+            500
+        );
+
+    } finally {
+
+        if (conexao) {
+            conexao.release();
+        }
+    }
+}
+
+
+
 
 
 
@@ -1598,7 +1811,7 @@ if (
 
         if (
             metodo === "GET" &&
-            caminho === "/admin/relatorio"
+            caminho === "/admin/configuracoes"
         ) {
             if (!exigirAdmin(res, usuario)) return;
 
@@ -1610,7 +1823,7 @@ if (
 
             return enviarHTML(
                 res,
-                view.relatorio(relatorios)
+                view.adminConfiguracoes()
             );
         }
 
