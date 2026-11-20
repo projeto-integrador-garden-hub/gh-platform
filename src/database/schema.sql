@@ -309,8 +309,7 @@ FROM usuario;
 
 SHOW COLUMNS FROM plantas;
 
-ALTER TABLE GardenHub.plantas
-ADD COLUMN saude INT NOT NULL DEFAULT 100;
+
 
 SHOW COLUMNS FROM GardenHub.plantas;
 

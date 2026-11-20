@@ -1748,65 +1748,91 @@ if (
 
 
 
-        if (
-            metodo === "GET" &&
-            caminho === "/admin/dashboard"
-        ) {
-            if (!exigirAdmin(res, usuario)) return;
+       if (
+    metodo === "GET" &&
+    caminho === "/admin/dashboard"
+) {
 
-            const [[usuarios]] = await pool.query(
-                "SELECT COUNT(*) AS total FROM usuario"
+    if (!exigirAdmin(res, usuario)) return;
+
+    try {
+
+        // Buscar total de usuários
+        const [[usuarios]] = await pool.query(
+            `SELECT COUNT(*) AS total FROM usuario`
+        );
+
+        // Buscar total de plantas
+        const [[plantas]] = await pool.query(
+            `SELECT COUNT(*) AS total FROM plantas`
+        );
+
+        // Buscar total de publicações
+        const [[posts]] = await pool.query(
+            `SELECT COUNT(*) AS total FROM posts`
+        );
+
+        // Buscar total de comentários
+        const [[comentarios]] = await pool.query(
+            `SELECT COUNT(*) AS total FROM comentarios`
+        );
+
+        // Buscar total de curtidas
+        const [[curtidas]] = await pool.query(
+            `SELECT COUNT(*) AS total FROM curtidas`
+        );
+
+        // Capturar termo de pesquisa
+        const termo = limparTexto(
+            url.searchParams.get("nome")
+        );
+
+        let usuariosEncontrados = [];
+
+        // Pesquisar usuários pelo nome
+        if (termo) {
+
+            const [resultado] = await pool.query(
+                `SELECT id, nome, email, admin
+                 FROM usuario
+                 WHERE nome LIKE ?
+                 ORDER BY nome ASC`,
+                [`%${termo}%`]
             );
 
-            const [[plantas]] = await pool.query(
-                "SELECT COUNT(*) AS total FROM plantas"
-            );
-
-            const [[posts]] = await pool.query(
-                "SELECT COUNT(*) AS total FROM posts"
-            );
-
-            const [[comentarios]] = await pool.query(
-                "SELECT COUNT(*) AS total FROM comentarios"
-            );
-
-            const [[curtidas]] = await pool.query(
-                "SELECT COUNT(*) AS total FROM curtidas"
-            );
-
-            const termo = limparTexto(
-                url.searchParams.get("nome")
-            );
-
-            let usuariosEncontrados = [];
-
-            if (termo) {
-                const [resultado] = await pool.query(
-                    `SELECT id, nome, email, admin
-                     FROM usuario
-                     WHERE nome LIKE ?
-                     ORDER BY nome ASC`,
-                    [`%${termo}%`]
-                );
-
-                usuariosEncontrados = resultado;
-            }
-
-            return enviarHTML(
-                res,
-                view.dashboard(
-                    {
-                        usuarios: usuarios.total,
-                        plantas: plantas.total,
-                        posts: posts.total,
-                        comentarios: comentarios.total,
-                        curtidas: curtidas.total
-                    },
-                    usuariosEncontrados,
-                    termo
-                )
-            );
+            usuariosEncontrados = resultado;
         }
+
+        // Enviar dados para o dashboard
+        return enviarHTML(
+            res,
+            view.dashboard(
+                {
+                    usuarios: usuarios.total,
+                    plantas: plantas.total,
+                    posts: posts.total,
+                    comentarios: comentarios.total,
+                    curtidas: curtidas.total
+                },
+                usuariosEncontrados,
+                termo
+            )
+        );
+
+    } catch (erro) {
+
+        console.error(
+            "Erro ao carregar dashboard:",
+            erro
+        );
+
+        return enviarTexto(
+            res,
+            "Não foi possível carregar o dashboard.",
+            500
+        );
+    }
+}
 
 
         if (
@@ -1891,58 +1917,6 @@ if (
 }
 
 
-if (
-    metodo === "POST" &&
-    caminho === "/admin/usuarios/excluir"
-) {
-
-    if (!exigirAdmin(res, usuario)) return;
-
-    try {
-
-        const dados = await lerFormulario(req);
-
-        const id = numeroValido(dados.get("id"));
-
-        if (!id) {
-            return enviarTexto(res, "Usuário inválido.", 400);
-        }
-
-
-        if (Number(id) === Number(usuario.id)) {
-            return enviarTexto(
-                res,
-                "Você não pode excluir sua própria conta.",
-                403
-            );
-        }
-
-        const [resultado] = await pool.query(
-            `DELETE FROM usuario WHERE id = ?`,
-            [id]
-        );
-
-        if (resultado.affectedRows === 0) {
-            return enviarTexto(
-                res,
-                "Usuário não encontrado.",
-                404
-            );
-        }
-
-        return redirecionar(res, "/admin/configuracoes");
-
-    } catch (erro) {
-
-        console.error("Erro ao excluir usuário:", erro);
-
-        return enviarTexto(
-            res,
-            "Não foi possível excluir o usuário. Verifique os registros relacionados.",
-            500
-        );
-    }
-}
 
 
 
@@ -1954,22 +1928,38 @@ if (
 
     if (!exigirAdmin(res, usuario)) return;
 
+    let conexao;
+    let transacaoIniciada = false;
+
     try {
 
         const dados = await lerFormulario(req);
-
         const id = numeroValido(dados.get("id"));
 
         if (!id) {
-            return enviarTexto(res, "Publicação inválida.", 400);
+            return enviarTexto(
+                res,
+                "Publicação inválida.",
+                400
+            );
         }
 
-        const [resultado] = await pool.query(
-            `DELETE FROM posts WHERE id = ?`,
+        conexao = await pool.getConnection();
+
+        await conexao.beginTransaction();
+        transacaoIniciada = true;
+
+        // Verificar se a publicação existe
+        const [posts] = await conexao.query(
+            `SELECT id FROM posts WHERE id = ?`,
             [id]
         );
 
-        if (resultado.affectedRows === 0) {
+        if (posts.length === 0) {
+
+            await conexao.rollback();
+            transacaoIniciada = false;
+
             return enviarTexto(
                 res,
                 "Publicação não encontrada.",
@@ -1977,17 +1967,65 @@ if (
             );
         }
 
-        return redirecionar(res, "/admin/configuracoes");
+        // Excluir comentários
+        await conexao.query(
+            `DELETE FROM comentarios
+             WHERE post_id = ?`,
+            [id]
+        );
+
+        // Excluir curtidas
+        await conexao.query(
+            `DELETE FROM curtidas
+             WHERE post_id = ?`,
+            [id]
+        );
+
+        // Excluir reposts
+        await conexao.query(
+            `DELETE FROM reposts
+             WHERE post_id = ?`,
+            [id]
+        );
+
+        // Excluir publicação
+        await conexao.query(
+            `DELETE FROM posts
+             WHERE id = ?`,
+            [id]
+        );
+
+        await conexao.commit();
+        transacaoIniciada = false;
+
+        return redirecionar(
+            res,
+            "/admin/configuracoes"
+        );
 
     } catch (erro) {
 
-        console.error("Erro ao excluir publicação:", erro);
+        if (conexao && transacaoIniciada) {
+            await conexao.rollback();
+        }
+
+        console.error(
+            "Erro ao excluir publicação:",
+            erro
+        );
 
         return enviarTexto(
             res,
-            "Não foi possível excluir a publicação. Verifique os comentários, curtidas e reposts relacionados.",
+            "Não foi possível excluir a publicação.",
             500
         );
+
+    } finally {
+
+        if (conexao) {
+            conexao.release();
+        }
+
     }
 }
 
@@ -2048,22 +2086,38 @@ if (
 
     if (!exigirAdmin(res, usuario)) return;
 
+    let conexao;
+    let transacaoIniciada = false;
+
     try {
 
         const dados = await lerFormulario(req);
-
         const id = numeroValido(dados.get("id"));
 
         if (!id) {
-            return enviarTexto(res, "Planta inválida.", 400);
+            return enviarTexto(
+                res,
+                "Planta inválida.",
+                400
+            );
         }
 
-        const [resultado] = await pool.query(
-            `DELETE FROM plantas WHERE id = ?`,
+        conexao = await pool.getConnection();
+
+        await conexao.beginTransaction();
+        transacaoIniciada = true;
+
+        // Verificar se a planta existe
+        const [plantas] = await conexao.query(
+            `SELECT id FROM plantas WHERE id = ?`,
             [id]
         );
 
-        if (resultado.affectedRows === 0) {
+        if (plantas.length === 0) {
+
+            await conexao.rollback();
+            transacaoIniciada = false;
+
             return enviarTexto(
                 res,
                 "Planta não encontrada.",
@@ -2071,58 +2125,298 @@ if (
             );
         }
 
-        return redirecionar(res, "/admin/configuracoes");
+        // 1. Excluir comentários dos posts da planta
+        await conexao.query(
+            `DELETE FROM comentarios
+             WHERE post_id IN (
+                 SELECT id FROM posts
+                 WHERE planta_id = ?
+             )`,
+            [id]
+        );
+
+        // 2. Excluir curtidas dos posts da planta
+        await conexao.query(
+            `DELETE FROM curtidas
+             WHERE post_id IN (
+                 SELECT id FROM posts
+                 WHERE planta_id = ?
+             )`,
+            [id]
+        );
+
+        // 3. Excluir reposts dos posts da planta
+        await conexao.query(
+            `DELETE FROM reposts
+             WHERE post_id IN (
+                 SELECT id FROM posts
+                 WHERE planta_id = ?
+             )`,
+            [id]
+        );
+
+        // 4. Excluir posts associados à planta
+        await conexao.query(
+            `DELETE FROM posts
+             WHERE planta_id = ?`,
+            [id]
+        );
+
+        // 5. Excluir eventos da planta
+        await conexao.query(
+            `DELETE FROM eventosPlanta
+             WHERE planta_id = ?`,
+            [id]
+        );
+
+        // 6. Excluir planta
+        await conexao.query(
+            `DELETE FROM plantas
+             WHERE id = ?`,
+            [id]
+        );
+
+        await conexao.commit();
+        transacaoIniciada = false;
+
+        return redirecionar(
+            res,
+            "/admin/configuracoes"
+        );
 
     } catch (erro) {
 
-        console.error("Erro ao excluir planta:", erro);
+        if (conexao && transacaoIniciada) {
+            await conexao.rollback();
+        }
+
+        console.error(
+            "Erro ao excluir planta:",
+            erro
+        );
 
         return enviarTexto(
             res,
-            "Não foi possível excluir a planta. Verifique os registros relacionados.",
+            "Não foi possível excluir a planta.",
             500
         );
+
+    } finally {
+
+        if (conexao) {
+            conexao.release();
+        }
+
     }
 }
 
 
 if (
     metodo === "POST" &&
-    caminho === "/admin/usuarios/editar"
+    caminho === "/admin/usuarios/excluir"
 ) {
 
     if (!exigirAdmin(res, usuario)) return;
 
+    let conexao;
+    let transacaoIniciada = false;
+
     try {
 
         const dados = await lerFormulario(req);
-
         const id = numeroValido(dados.get("id"));
-        const nome = dados.get("nome")?.trim();
-        const email = dados.get("email")?.trim();
 
-        if (!id || !nome || !email) {
-            return enviarTexto(res, "Preencha os dados corretamente.", 400);
+        if (!id) {
+            return enviarTexto(res, "Usuário inválido.", 400);
         }
 
-        await pool.query(
-            `UPDATE usuario
-             SET nome = ?, email = ?
-             WHERE id = ?`,
-            [nome, email, id]
+        // Impedir a exclusão da própria conta
+        if (Number(id) === Number(usuario.id)) {
+            return enviarTexto(
+                res,
+                "Você não pode excluir sua própria conta.",
+                403
+            );
+        }
+
+        conexao = await pool.getConnection();
+
+        await conexao.beginTransaction();
+        transacaoIniciada = true;
+
+        // Verificar se o usuário existe
+        const [usuarios] = await conexao.query(
+            `SELECT id FROM usuario WHERE id = ?`,
+            [id]
         );
 
-        return redirecionar(res, "/admin/configuracoes");
+        if (usuarios.length === 0) {
+
+            await conexao.rollback();
+            transacaoIniciada = false;
+
+            return enviarTexto(
+                res,
+                "Usuário não encontrado.",
+                404
+            );
+        }
+
+        // 1. Excluir comentários feitos pelo usuário
+        // e comentários dos posts que serão excluídos
+        await conexao.query(
+            `DELETE FROM comentarios
+             WHERE usuario_id = ?
+             OR post_id IN (
+                 SELECT id FROM posts
+                 WHERE usuario_id = ?
+                 OR planta_id IN (
+                     SELECT id FROM plantas
+                     WHERE usuario_id = ?
+                 )
+             )`,
+            [id, id, id]
+        );
+
+        // 2. Excluir curtidas feitas pelo usuário
+        // e curtidas dos posts que serão excluídos
+        await conexao.query(
+            `DELETE FROM curtidas
+             WHERE usuario_id = ?
+             OR post_id IN (
+                 SELECT id FROM posts
+                 WHERE usuario_id = ?
+                 OR planta_id IN (
+                     SELECT id FROM plantas
+                     WHERE usuario_id = ?
+                 )
+             )`,
+            [id, id, id]
+        );
+
+        // 3. Excluir reposts feitos pelo usuário
+        // e reposts dos posts que serão excluídos
+        await conexao.query(
+            `DELETE FROM reposts
+             WHERE usuario_id = ?
+             OR post_id IN (
+                 SELECT id FROM posts
+                 WHERE usuario_id = ?
+                 OR planta_id IN (
+                     SELECT id FROM plantas
+                     WHERE usuario_id = ?
+                 )
+             )`,
+            [id, id, id]
+        );
+
+        // 4. Excluir posts do usuário
+        // e posts associados às plantas dele
+        await conexao.query(
+            `DELETE FROM posts
+             WHERE usuario_id = ?
+             OR planta_id IN (
+                 SELECT id FROM plantas
+                 WHERE usuario_id = ?
+             )`,
+            [id, id]
+        );
+
+        // 5. Excluir eventos das plantas do usuário
+        await conexao.query(
+            `DELETE FROM eventosPlanta
+             WHERE planta_id IN (
+                 SELECT id FROM plantas
+                 WHERE usuario_id = ?
+             )`,
+            [id]
+        );
+
+        // 6. Excluir pesquisas do usuário
+        await conexao.query(
+            `DELETE FROM pesquisa
+             WHERE usuario_id = ?`,
+            [id]
+        );
+
+        // 7. Excluir plantas do usuário
+        await conexao.query(
+            `DELETE FROM plantas
+             WHERE usuario_id = ?`,
+            [id]
+        );
+
+        // 8. Garantir que não existam curtidas do usuário
+await conexao.query(
+    `DELETE FROM curtidas
+     WHERE usuario_id = ?`,
+    [id]
+);
+
+// Conferir se ainda existem curtidas
+const [curtidasRestantes] = await conexao.query(
+    `SELECT COUNT(*) AS total
+     FROM curtidas
+     WHERE usuario_id = ?`,
+    [id]
+);
+
+console.log(
+    "ID DO USUÁRIO:", id
+);
+
+console.log(
+    "CURTIDAS RESTANTES:",
+    curtidasRestantes[0].total
+);
+
+// Impedir exclusão caso ainda existam curtidas
+if (Number(curtidasRestantes[0].total) > 0) {
+
+    throw new Error(
+        "Ainda existem curtidas vinculadas ao usuário."
+    );
+
+}
+
+// Finalmente excluir o usuário
+await conexao.query(
+    `DELETE FROM usuario
+     WHERE id = ?`,
+    [id]
+);
+
+        await conexao.commit();
+        transacaoIniciada = false;
+
+        return redirecionar(
+            res,
+            "/admin/configuracoes"
+        );
 
     } catch (erro) {
 
-        console.error("Erro ao editar usuário:", erro);
+        if (conexao && transacaoIniciada) {
+            await conexao.rollback();
+        }
+
+        console.error(
+            "Erro ao excluir usuário:",
+            erro
+        );
 
         return enviarTexto(
             res,
-            "Não foi possível atualizar o usuário. Verifique se o e-mail já está cadastrado.",
+            "Não foi possível excluir o usuário. Verifique o terminal para identificar o erro.",
             500
         );
+
+    } finally {
+
+        if (conexao) {
+            conexao.release();
+        }
+
     }
 }
 

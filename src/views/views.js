@@ -966,11 +966,12 @@ export function admin() {
         </p>
 
         <p>
-            ${link("/home", "Voltar")}
+            ${link("/login", "Sair da conta")}
         </p>
 
     `, "Administração - GardenHub");
 }
+
 
 export function dashboard(
     dados,
@@ -978,103 +979,547 @@ export function dashboard(
     termo = ""
 ) {
 
+    // Indicadores do sistema
+    const indicadores = [
+        {
+            nome: "Usuários",
+            valor: Number(dados.usuarios) || 0,
+            icone: "👥",
+            classe: "usuarios"
+        },
+        {
+            nome: "Plantas",
+            valor: Number(dados.plantas) || 0,
+            icone: "🌱",
+            classe: "plantas"
+        },
+        {
+            nome: "Publicações",
+            valor: Number(dados.posts) || 0,
+            icone: "📝",
+            classe: "posts"
+        },
+        {
+            nome: "Comentários",
+            valor: Number(dados.comentarios) || 0,
+            icone: "💬",
+            classe: "comentarios"
+        },
+        {
+            nome: "Curtidas",
+            valor: Number(dados.curtidas) || 0,
+            icone: "❤️",
+            classe: "curtidas"
+        }
+    ];
+
+    // Maior valor para calcular as barras
+    const maiorValor = Math.max(
+        ...indicadores.map(item => item.valor),
+        1
+    );
+
+    // Criar cards
+    const cards = indicadores.map(item => `
+        <article class="dashboard-card ${item.classe}">
+
+            <div class="card-topo">
+                <span>${item.nome}</span>
+                <span class="card-icone">${item.icone}</span>
+            </div>
+
+            <strong>
+                ${item.valor.toLocaleString("pt-BR")}
+            </strong>
+
+            <small>Total cadastrado</small>
+
+        </article>
+    `).join("");
+
+    // Criar gráfico de indicadores
+    const grafico = indicadores.map(item => {
+
+        const porcentagem =
+            (item.valor / maiorValor) * 100;
+
+        return `
+            <div class="grafico-item">
+
+                <div class="grafico-info">
+                    <span>${item.icone} ${item.nome}</span>
+
+                    <strong>
+                        ${item.valor.toLocaleString("pt-BR")}
+                    </strong>
+                </div>
+
+                <div class="grafico-fundo">
+
+                    <div
+                        class="grafico-barra ${item.classe}"
+                        style="width: ${porcentagem}%"
+                    ></div>
+
+                </div>
+
+            </div>
+        `;
+
+    }).join("");
+
+    // Criar tabela de usuários encontrados
     const linhas = usuariosEncontrados.map(usuario => `
         <tr>
+
             <td>${escapeHTML(usuario.id)}</td>
+
             <td>${escapeHTML(usuario.nome)}</td>
+
             <td>${escapeHTML(usuario.email)}</td>
-            <td>${Number(usuario.admin) === 1 ? "Sim" : "Não"}</td>
+
+            <td>
+                ${
+                    Number(usuario.admin) === 1
+                        ? '<span class="admin-sim">Administrador</span>'
+                        : '<span class="admin-nao">Usuário</span>'
+                }
+            </td>
+
         </tr>
     `).join("");
 
     return render(`
-        <h1>Dashboard</h1>
 
-        <table border="1" cellpadding="6">
+        <main class="dashboard-container">
 
-            <thead>
-                <tr>
-                    <th>Usuários</th>
-                    <th>Plantas</th>
-                    <th>Posts</th>
-                    <th>Comentários</th>
-                    <th>Curtidas</th>
-                </tr>
-            </thead>
+            <header class="dashboard-header">
 
-            <tbody>
-                <tr>
-                    <td>${escapeHTML(dados.usuarios)}</td>
-                    <td>${escapeHTML(dados.plantas)}</td>
-                    <td>${escapeHTML(dados.posts)}</td>
-                    <td>${escapeHTML(dados.comentarios)}</td>
-                    <td>${escapeHTML(dados.curtidas)}</td>
-                </tr>
-            </tbody>
+                <div>
+                    <span class="dashboard-subtitulo">
+                        GARDENHUB / ADMINISTRAÇÃO
+                    </span>
 
-        </table>
+                    <h1>Dashboard</h1>
 
-        <h2>Pesquisar usuário pelo nome</h2>
+                    <p>
+                        Acompanhe os dados e a atividade
+                        da plataforma.
+                    </p>
+                </div>
 
-        <form method="GET" action="/admin/dashboard">
+                <a href="/admin" class="botao-voltar">
+                    ← Voltar ao painel
+                </a>
 
-            <input
-                type="text"
-                name="nome"
-                value="${escapeHTML(termo)}"
-                placeholder="Digite o nome do usuário"
-            >
+            </header>
 
-            <button type="submit">
-                Pesquisar
-            </button>
 
-            <a href="/admin/dashboard">
-                <button type="button">
-                    Limpar
-                </button>
-            </a>
+            <!-- INDICADORES -->
 
-        </form>
+            <section class="dashboard-secao">
 
-        ${
-            termo
-                ? `
-                    <h3>Resultado da pesquisa</h3>
+                <div class="secao-titulo">
 
-                    <table border="1" cellpadding="6">
+                    <h2>Visão geral</h2>
 
-                        <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th>Nome</th>
-                                <th>E-mail</th>
-                                <th>Administrador</th>
-                            </tr>
-                        </thead>
+                    <p>
+                        Resumo dos dados cadastrados no GardenHub.
+                    </p>
 
-                        <tbody>
-                            ${
-                                linhas ||
-                                `<tr>
-                                    <td colspan="4">
-                                        Nenhum usuário encontrado.
-                                    </td>
-                                </tr>`
-                            }
-                        </tbody>
+                </div>
 
-                    </table>
-                `
-                : ""
-        }
+                <div class="dashboard-cards">
 
-        <p>
-            ${link("/admin", "Voltar ao painel")}
-        </p>
+                    ${cards}
+
+                </div>
+
+            </section>
+
+
+            <!-- GRÁFICO -->
+
+            <section class="dashboard-secao">
+
+                <div class="secao-titulo">
+
+                    <h2>Estatísticas da plataforma</h2>
+
+                    <p>
+                        Comparação entre os indicadores do sistema.
+                    </p>
+
+                </div>
+
+                <div class="dashboard-grafico">
+
+                    ${grafico}
+
+                </div>
+
+            </section>
+
+
+            <!-- PESQUISA DE USUÁRIOS -->
+
+            <section class="dashboard-secao">
+
+                <div class="secao-titulo">
+
+                    <h2>Pesquisar usuários</h2>
+
+                    <p>
+                        Encontre usuários cadastrados pelo nome.
+                    </p>
+
+                </div>
+
+                <form
+                    method="GET"
+                    action="/admin/dashboard"
+                    class="dashboard-pesquisa"
+                >
+
+                    <input
+                        type="text"
+                        name="nome"
+                        value="${escapeHTML(termo)}"
+                        placeholder="Digite o nome do usuário..."
+                    >
+
+                    <button type="submit">
+                        🔍 Pesquisar
+                    </button>
+
+                    <a href="/admin/dashboard">
+                        Limpar
+                    </a>
+
+                </form>
+
+
+                ${
+                    termo
+                        ? `
+
+                            <div class="resultado-pesquisa">
+
+                                <h3>
+                                    Resultados da pesquisa
+                                </h3>
+
+                                <p>
+                                    Pesquisa por:
+                                    <strong>
+                                        ${escapeHTML(termo)}
+                                    </strong>
+                                </p>
+
+                                <div class="tabela-container">
+
+                                    <table class="dashboard-tabela">
+
+                                        <thead>
+                                            <tr>
+                                                <th>ID</th>
+                                                <th>Nome</th>
+                                                <th>E-mail</th>
+                                                <th>Permissão</th>
+                                            </tr>
+                                        </thead>
+
+                                        <tbody>
+
+                                            ${
+                                                linhas ||
+                                                `
+                                                    <tr>
+                                                        <td colspan="4">
+                                                            Nenhum usuário encontrado.
+                                                        </td>
+                                                    </tr>
+                                                `
+                                            }
+
+                                        </tbody>
+
+                                    </table>
+
+                                </div>
+
+                            </div>
+
+                        `
+                        : ""
+                }
+
+            </section>
+
+        </main>
+
+
+        <style>
+
+            .dashboard-container {
+                max-width: 1200px;
+                margin: 40px auto;
+                padding: 25px;
+                color: #263b30;
+                font-family: Arial, sans-serif;
+            }
+
+            .dashboard-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 20px;
+                margin-bottom: 45px;
+            }
+
+            .dashboard-subtitulo {
+                color: #6b9276;
+                font-size: 12px;
+                font-weight: bold;
+                letter-spacing: 2px;
+            }
+
+            .dashboard-header h1 {
+                font-size: 34px;
+                margin: 12px 0;
+            }
+
+            .dashboard-header p,
+            .secao-titulo p {
+                color: #7a887f;
+            }
+
+            .botao-voltar {
+                padding: 12px 20px;
+                border: 1px solid #dce6de;
+                border-radius: 8px;
+                color: #42664c;
+                text-decoration: none;
+            }
+
+            .dashboard-secao {
+                margin-bottom: 40px;
+            }
+
+            .secao-titulo {
+                margin-bottom: 20px;
+            }
+
+            .secao-titulo h2 {
+                font-size: 21px;
+                margin-bottom: 8px;
+            }
+
+            .dashboard-cards {
+                display: grid;
+                grid-template-columns:
+                    repeat(auto-fit, minmax(180px, 1fr));
+                gap: 18px;
+            }
+
+            .dashboard-card {
+                background: #fff;
+                border: 1px solid #e3eae4;
+                border-radius: 12px;
+                padding: 22px;
+                display: flex;
+                flex-direction: column;
+                gap: 14px;
+                box-shadow: 0 3px 12px rgba(0,0,0,0.03);
+            }
+
+            .card-topo {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                color: #728078;
+                font-size: 14px;
+            }
+
+            .card-icone {
+                font-size: 23px;
+            }
+
+            .dashboard-card strong {
+                font-size: 30px;
+                color: #315a3c;
+            }
+
+            .dashboard-card small {
+                color: #9aa59d;
+            }
+
+            .dashboard-grafico {
+                background: #fff;
+                border: 1px solid #e3eae4;
+                border-radius: 12px;
+                padding: 25px;
+            }
+
+            .grafico-item {
+                margin-bottom: 23px;
+            }
+
+            .grafico-item:last-child {
+                margin-bottom: 0;
+            }
+
+            .grafico-info {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 9px;
+                font-size: 14px;
+            }
+
+            .grafico-fundo {
+                width: 100%;
+                height: 12px;
+                background: #edf1ed;
+                border-radius: 20px;
+                overflow: hidden;
+            }
+
+            .grafico-barra {
+                height: 100%;
+                border-radius: 20px;
+                background: #79a985;
+                min-width: 0;
+            }
+
+            .grafico-barra.plantas {
+                background: #91b77d;
+            }
+
+            .grafico-barra.posts {
+                background: #8ca8a0;
+            }
+
+            .grafico-barra.comentarios {
+                background: #b3a28b;
+            }
+
+            .grafico-barra.curtidas {
+                background: #c58c91;
+            }
+
+            .dashboard-pesquisa {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 10px;
+                margin-bottom: 25px;
+            }
+
+            .dashboard-pesquisa input {
+                flex: 1;
+                min-width: 200px;
+                padding: 13px;
+                border: 1px solid #dce5dd;
+                border-radius: 8px;
+                outline: none;
+            }
+
+            .dashboard-pesquisa input:focus {
+                border-color: #78a584;
+            }
+
+            .dashboard-pesquisa button {
+                padding: 12px 20px;
+                border: none;
+                border-radius: 8px;
+                background: #527e5e;
+                color: white;
+                cursor: pointer;
+            }
+
+            .dashboard-pesquisa a {
+                padding: 12px 18px;
+                border: 1px solid #dce5dd;
+                border-radius: 8px;
+                text-decoration: none;
+                color: #527e5e;
+            }
+
+            .resultado-pesquisa {
+                margin-top: 25px;
+            }
+
+            .resultado-pesquisa h3 {
+                margin-bottom: 8px;
+            }
+
+            .resultado-pesquisa p {
+                color: #78877d;
+                margin-bottom: 18px;
+            }
+
+            .tabela-container {
+                width: 100%;
+                overflow-x: auto;
+            }
+
+            .dashboard-tabela {
+                width: 100%;
+                border-collapse: collapse;
+                background: white;
+                border: 1px solid #dce5dd;
+            }
+
+            .dashboard-tabela th,
+            .dashboard-tabela td {
+                padding: 14px;
+                text-align: left;
+                border: 1px solid #e3eae4;
+            }
+
+            .dashboard-tabela th {
+                background: #f2f6f2;
+                color: #45664d;
+            }
+
+            .admin-sim {
+                color: #477d53;
+                font-weight: bold;
+            }
+
+            .admin-nao {
+                color: #7b8580;
+            }
+
+            @media (max-width: 600px) {
+
+                .dashboard-container {
+                    padding: 15px;
+                }
+
+                .dashboard-header h1 {
+                    font-size: 27px;
+                }
+
+                .dashboard-pesquisa {
+                    flex-direction: column;
+                }
+
+                .dashboard-pesquisa input,
+                .dashboard-pesquisa button,
+                .dashboard-pesquisa a {
+                    width: 100%;
+                    box-sizing: border-box;
+                    text-align: center;
+                }
+
+            }
+
+        </style>
 
     `, "Dashboard - GardenHub");
 }
+
 
 
 
