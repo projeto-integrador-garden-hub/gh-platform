@@ -1436,9 +1436,7 @@ if (
 
 
 
-       // ==========================================
-// FEED - CARREGAR PUBLICAÇÕES
-// ==========================================
+
 
 if (
     metodo === "GET" &&
@@ -1448,7 +1446,8 @@ if (
 
     try {
 
-        const [posts] = await pool.query(
+        
+const [posts] = await pool.query(
     `SELECT
         p.*,
         u.nome AS autor,
@@ -1465,8 +1464,6 @@ if (
 
     INNER JOIN usuario u
         ON u.id = p.usuario_id
-
-    WHERE p.usuario_id = ?
 
     UNION ALL
 
@@ -1493,8 +1490,10 @@ if (
     WHERE r.usuario_id = ?
 
     ORDER BY dataExibicao DESC`,
-    [usuario.id, usuario.id]
+
+    [usuario.id]
 );
+
 
         // Buscar plantas do usuário
         const [minhasPlantas] = await pool.query(
@@ -1550,9 +1549,7 @@ if (
 }
 
 
-// ==========================================
-// FEED - PUBLICAR
-// ==========================================
+
 
 if (
     metodo === "POST" &&
@@ -1648,9 +1645,6 @@ if (
 }
 
 
-// ==========================================
-// FEED - CURTIR E DESCURTIR
-// ==========================================
 
 if (
     metodo === "POST" &&
@@ -1703,9 +1697,6 @@ if (
 }
 
 
-// ==========================================
-// FEED - COMENTAR
-// ==========================================
 
 if (
     metodo === "POST" &&
@@ -1776,9 +1767,7 @@ if (
 }
 
 
-// ==========================================
-// FEED - EXCLUIR COMENTÁRIO
-// ==========================================
+
 
 if (
     metodo === "POST" &&
@@ -1835,9 +1824,6 @@ if (
 }
 
 
-// ==========================================
-// FEED - EXCLUIR PUBLICAÇÃO
-// ==========================================
 
 if (
     metodo === "POST" &&

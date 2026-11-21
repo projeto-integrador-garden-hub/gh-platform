@@ -895,7 +895,7 @@ export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
             <article class="publicacao">
 
                 <header>
-                    <h2>${escapeHTML(post.nome)}</h2>
+                    <h2>${escapeHTML(post.autor)}</h2>
                 </header>
 
                 <div class="conteudo-publicacao">
