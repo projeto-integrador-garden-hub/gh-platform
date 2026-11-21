@@ -151,11 +151,10 @@ export function cadastro() {
 
 export function esqueceuSenha() {
     return render(`
-        <h1>Recuperar senha</h1>
+        <h1>Esqueci minha senha</h1>
 
         <p>
-            Informe seu e-mail. A recuperação segura depende
-            da validação por um link enviado ao endereço cadastrado.
+            Informe seu e-mail cadastrado para continuar.
         </p>
 
         <form method="POST" action="/esqueceu-senha">
@@ -178,12 +177,45 @@ export function esqueceuSenha() {
         </p>
     `);
 }
+export function novaSenha(email = "") {
+    return render(`
+        <h1>Atualizar senha</h1>
 
+        <form method="POST" action="/alterar-senha">
 
+            <input
+                type="hidden"
+                name="email"
+                value="${escapeHTML(email)}"
+            >
+
+            <input
+                type="password"
+                name="nova_senha"
+                placeholder="Nova senha"
+                minlength="8"
+                required
+            >
+
+            <input
+                type="password"
+                name="confirmar_senha"
+                placeholder="Confirmar nova senha"
+                minlength="8"
+                required
+            >
+
+            <button type="submit">
+                Atualizar senha
+            </button>
+
+        </form>
+    `);
+}
 export function senhaAlterada() {
     return messagePage(
         "Senha alterada!",
-        "Sua senha foi atualizada.",
+        "Sua senha foi atualizada com sucesso.",
         "/login"
     );
 }
@@ -563,9 +595,11 @@ console.log("CLASSIFICAÇÃO FINAL:", classificacao);
 export function explorar(
     plantas,
     chave = "",
-    valor = ""
+    valor = "",
+    recomendadas = []
 ) {
 
+    // Plantas encontradas na pesquisa comum
     const linhas = plantas.map(planta => `
         <tr>
             <td>${escapeHTML(planta.explorePlanta)}</td>
@@ -574,36 +608,219 @@ export function explorar(
         </tr>
     `).join("");
 
+    // Plantas recomendadas pelo questionário
+    const linhasRecomendadas = recomendadas.map(planta => `
+        <tr>
+            <td>${escapeHTML(planta.explorePlanta)}</td>
+            <td>${escapeHTML(planta.explorePlantaReal)}</td>
+            <td>${escapeHTML(planta.exploreTipo)}</td>
+            <td>${planta.pontuacao}/5</td>
+        </tr>
+    `).join("");
+
     return render(`
         <h1>Explore plantas</h1>
 
+        <h2>Encontre sua próxima planta!</h2>
+
         <form action="/meujardim/explorar" method="POST">
 
-    <select name="chave">
-        <option value="explorePlantaReal">
-            Nome real
-        </option>
+            <select name="chave">
 
-        <option value="explorePlanta">
-            Nome popular
-        </option>
+                <option value="explorePlantaReal"
+                    ${chave === "explorePlantaReal" ? "selected" : ""}>
+                    Nome real
+                </option>
 
-        <option value="exploreTipo">
-            Tipo
-        </option>
-    </select>
+                <option value="explorePlanta"
+                    ${chave === "explorePlanta" ? "selected" : ""}>
+                    Nome popular
+                </option>
 
-    <input
-        type="text"
-        name="valor"
-        placeholder="Pesquisar planta..."
-    >
+                <option value="exploreTipo"
+                    ${chave === "exploreTipo" ? "selected" : ""}>
+                    Tipo
+                </option>
 
-    <button type="submit">
-        Pesquisar
-    </button>
+            </select>
 
-</form>
+            <input
+                type="text"
+                name="valor"
+                placeholder="Pesquisar planta..."
+                value="${escapeHTML(valor)}"
+            >
+
+            <button type="submit">
+                Pesquisar
+            </button>
+
+        </form>
+
+        <hr>
+
+        <h2>🌱 Descubra sua planta ideal!</h2>
+
+        <p>
+            Responda às perguntas para encontrarmos
+            plantas que combinam com você.
+        </p>
+
+        <form
+            action="/meujardim/pesquisa"
+            method="POST"
+        >
+
+            <h3>1. Onde você pretende colocar sua planta?</h3>
+
+            <label>
+                <input type="radio" name="resposta1"
+                    value="Dentro de casa" required>
+                Dentro de casa
+            </label>
+
+            <br>
+
+            <label>
+                <input type="radio" name="resposta1"
+                    value="No quintal ou jardim">
+                No quintal ou jardim
+            </label>
+
+            <br>
+
+            <label>
+                <input type="radio" name="resposta1"
+                    value="Na varanda">
+                Na varanda
+            </label>
+
+            <hr>
+
+            <h3>2. Como é a iluminação desse ambiente?</h3>
+
+            <label>
+                <input type="radio" name="resposta2"
+                    value="Recebe sol direto" required>
+                Recebe sol direto
+            </label>
+
+            <br>
+
+            <label>
+                <input type="radio" name="resposta2"
+                    value="Recebe luz indireta">
+                Recebe luz indireta
+            </label>
+
+            <br>
+
+            <label>
+                <input type="radio" name="resposta2"
+                    value="Tem pouca luz natural">
+                Tem pouca luz natural
+            </label>
+
+            <hr>
+
+            <h3>3. Quanto tempo você pode dedicar à sua planta?</h3>
+
+            <label>
+                <input type="radio" name="resposta3"
+                    value="Pouco tempo" required>
+                Pouco tempo
+            </label>
+
+            <br>
+
+            <label>
+                <input type="radio" name="resposta3"
+                    value="Alguns dias na semana">
+                Alguns dias na semana
+            </label>
+
+            <br>
+
+            <label>
+                <input type="radio" name="resposta3"
+                    value="Posso cuidar frequentemente">
+                Posso cuidar frequentemente
+            </label>
+
+            <hr>
+
+            <h3>4. O que você prefere?</h3>
+
+            <label>
+                <input type="radio" name="resposta4"
+                    value="Plantas com flores" required>
+                Plantas com flores
+            </label>
+
+            <br>
+
+            <label>
+                <input type="radio" name="resposta4"
+                    value="Plantas com folhagens">
+                Plantas com folhagens
+            </label>
+
+            <br>
+
+            <label>
+                <input type="radio" name="resposta4"
+                    value="Plantas para temperos ou chás">
+                Plantas para temperos ou chás
+            </label>
+
+            <br><br>
+
+            <button type="submit">
+                Enviar respostas
+            </button>
+
+        </form>
+
+        <hr>
+
+        <h2>🌿 Suas plantas recomendadas</h2>
+
+        <p>
+            Estas plantas foram selecionadas de acordo
+            com suas respostas no questionário.
+        </p>
+
+        <table border="1" cellpadding="6">
+
+            <thead>
+                <tr>
+                    <th>Nome popular</th>
+                    <th>Nome científico</th>
+                    <th>Tipo</th>
+                    <th>Compatibilidade</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                ${
+                    linhasRecomendadas ||
+                    `<tr>
+                        <td colspan="4">
+                            ${
+                                recomendadas.length === 0
+                                ? "Nenhuma recomendação disponível. Responda ao questionário e confira se as plantas estão cadastradas corretamente."
+                                : "Nenhuma planta encontrada."
+                            }
+                        </td>
+                    </tr>`
+                }
+            </tbody>
+
+        </table>
+
+        <hr>
+
+        <h2>🌳 Todas as plantas disponíveis</h2>
 
         <table border="1" cellpadding="6">
 
@@ -632,9 +849,8 @@ export function explorar(
             ${link("/meujardim", "Voltar para Meu Jardim")}
         </p>
 
-    `, "Explorar - GardenHub");
+    `, "Explore - GardenHub");
 }
-
 
 
 export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
@@ -1585,19 +1801,6 @@ export function adminConfiguracoes({
                                     
                                     <td>
                                     
-                                    <!-- EDITAR USUÁRIO -->
-                                    <form action="/admin/usuarios/editar"
-                                    method="GET">
-                                    
-                                    <input
-                                    type="hidden"
-                                    name="id"
-                                    value="${escapeHTML(usuario.id)}"
-                                    >
-                                    
-                                    <button type="submit">
-                                    ✏️ Editar
-                                    </button>
                                     
                                     </form>
                                     
@@ -1677,19 +1880,6 @@ export function adminConfiguracoes({
                                 
                                     <td>
                                     
-                                        <!-- EDITAR PUBLICAÇÃO -->
-                                        <form action="/admin/posts/editar"
-                                        method="GET">
-                                        
-                                            <input
-                                            type="hidden"
-                                            name="id"
-                                            value="${escapeHTML(post.id)}"
-                                            >
-
-                                            <button type="submit">
-                                            ✏️ Editar
-                                            </button>
                                             
                                             </form>
                                             
@@ -1769,21 +1959,6 @@ export function adminConfiguracoes({
                                 
                                 <td>
                                 
-                                <!-- EDITAR COMENTÁRIO -->
-                                <form action="/admin/comentarios/editar"
-                                method="GET">
-                                
-                                <input
-                                type="hidden"
-                                name="id"
-                                                value="${escapeHTML(comentario.id)}"
-                                                >
-                                                
-                                                <button type="submit">
-                                                ✏️ Editar
-                                                </button>
-                                                
-                                                </form>
                                                 
                                         <!-- EXCLUIR COMENTÁRIO -->
                                         <form action="/admin/comentarios/excluir"
@@ -1863,21 +2038,7 @@ export function adminConfiguracoes({
                                 </td>
                                 
                                 <td>
-                                
-                                <form action="/admin/plantas/editar"
-                                              method="GET">
-                                              
-                                              <input
-                                              type="hidden"
-                                              name="id"
-                                              value="${escapeHTML(planta.id)}"
-                                              >
-                                              
-                                              <button type="submit">
-                                              ✏️ Editar
-                                              </button>
 
-                                              </form>
                                               
                                               <!-- EXCLUIR PLANTA -->
                                         <form action="/admin/plantas/excluir"

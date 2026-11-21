@@ -614,50 +614,166 @@ export async function routes(req, res) {
 
 
 
-        if (metodo === "GET" && caminho === "/esqueceu-senha") {
-            return enviarHTML(res, view.esqueceuSenha());
-        }
+        if (
+    metodo === "GET" &&
+    caminho === "/esqueceu-senha"
+) {
+    return enviarHTML(
+        res,
+        view.esqueceuSenha()
+    );
+}
+if (
+    metodo === "POST" &&
+    caminho === "/esqueceu-senha"
+) {
+    try {
 
-        if (metodo === "POST" && caminho === "/esqueceu-senha") {
-            const dados = await lerFormulario(req);
+        const dados = await lerFormulario(req);
 
-            const email = limparTexto(
-                dados.get("email")
-            ).toLowerCase();
+        const email = limparTexto(
+            dados.get("email")
+        ).toLowerCase();
 
-            if (!email) {
-                return enviarTexto(
-                    res,
-                    "Informe seu e-mail.",
-                    400
-                );
-            }
-
-            return enviarHTML(
+        if (!email) {
+            return enviarTexto(
                 res,
-                view.messagePage(
-                    "Solicitação recebida",
-                    "A recuperação de senha precisa de um link de validação enviado ao e-mail cadastrado. Esse envio ainda precisa ser integrado ao projeto.",
-                    "/login"
-                )
+                "Informe seu e-mail.",
+                400
             );
         }
 
-        if (metodo === "GET" && caminho === "/nova-senha") {
-            return enviarHTML(
+        const [usuarios] = await pool.query(
+            `SELECT id, email
+             FROM usuario
+             WHERE email = ?`,
+            [email]
+        );
+
+        if (usuarios.length === 0) {
+            return enviarTexto(
                 res,
-                view.messagePage(
-                    "Recuperação indisponível",
-                    "É necessário validar um token enviado por e-mail antes de alterar a senha.",
-                    "/login"
-                ),
-                501
+                "E-mail não cadastrado.",
+                404
             );
         }
 
-        if (metodo === "GET" && caminho === "/senha-alterada") {
-            return enviarHTML(res, view.senhaAlterada());
+        return enviarHTML(
+            res,
+            view.novaSenha(email)
+        );
+
+    } catch (erro) {
+
+        console.error(erro);
+
+        return enviarTexto(
+            res,
+            "Erro ao verificar e-mail.",
+            500
+        );
+    }
+}
+if (
+    metodo === "POST" &&
+    caminho === "/alterar-senha"
+) {
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const email = limparTexto(
+            dados.get("email")
+        ).toLowerCase();
+
+        const novaSenha = dados.get("nova_senha");
+
+        const confirmarSenha = dados.get("confirmar_senha");
+
+        if (
+            !email ||
+            !novaSenha ||
+            !confirmarSenha
+        ) {
+            return enviarTexto(
+                res,
+                "Preencha todos os campos.",
+                400
+            );
         }
+
+        if (novaSenha.length < 8) {
+            return enviarTexto(
+                res,
+                "A senha deve possuir pelo menos 8 caracteres.",
+                400
+            );
+        }
+
+        if (novaSenha !== confirmarSenha) {
+            return enviarTexto(
+                res,
+                "As senhas não coincidem.",
+                400
+            );
+        }
+
+        const [usuarios] = await pool.query(
+            `SELECT id
+             FROM usuario
+             WHERE email = ?`,
+            [email]
+        );
+
+        if (usuarios.length === 0) {
+            return enviarTexto(
+                res,
+                "Usuário não encontrado.",
+                404
+            );
+        }
+
+        const senhaHash = await bcrypt.hash(
+            novaSenha,
+            10
+        );
+
+        await pool.query(
+            `UPDATE usuario
+             SET senha = ?
+             WHERE id = ?`,
+            [
+                senhaHash,
+                usuarios[0].id
+            ]
+        );
+
+        res.writeHead(302, {
+            Location: "/senha-alterada"
+        });
+
+        return res.end();
+
+    } catch (erro) {
+
+        console.error(erro);
+
+        return enviarTexto(
+            res,
+            "Erro ao atualizar senha.",
+            500
+        );
+    }
+}
+if (
+    metodo === "GET" &&
+    caminho === "/senha-alterada"
+) {
+    return enviarHTML(
+        res,
+        view.senhaAlterada()
+    );
+}
 
 
 
@@ -1021,65 +1137,302 @@ if (
 
 
         if (
-            metodo === "GET" &&
-            caminho === "/meujardim/explorar"
-        ) {
-            if (!exigirLogin(res, usuario)) return;
+    metodo === "GET" &&
+    caminho === "/meujardim/explorar"
+) {
+    if (!exigirLogin(res, usuario)) return;
 
-            const chave = limparTexto(
-                url.searchParams.get("chave")
-            );
+    try {
 
-            const valor = limparTexto(
-                url.searchParams.get("valor")
-            );
+        const chave = limparTexto(
+            url.searchParams.get("chave")
+        );
 
-            const filtrosPermitidos = [
-                "explorePlantaReal",
-                "explorePlanta",
-                "exploreTipo"
-            ];
+        const valor = limparTexto(
+            url.searchParams.get("valor")
+        );
 
-            let sql = `
-                SELECT
-                    id,
-                    explorePlantaReal,
-                    explorePlanta,
-                    exploreTipo
-                FROM explorar
-            `;
+        const filtrosPermitidos = [
+            "explorePlantaReal",
+            "explorePlanta",
+            "exploreTipo"
+        ];
 
-            const params = [];
+        let sql = `
+            SELECT
+                id,
+                explorePlantaReal,
+                explorePlanta,
+                exploreTipo
+            FROM explorar
+        `;
 
-            if (chave && valor) {
-                if (!filtrosPermitidos.includes(chave)) {
-                    return enviarTexto(
-                        res,
-                        "Campo de pesquisa inválido.",
-                        400
-                    );
-                }
+        const params = [];
 
-                sql += ` WHERE ${chave} LIKE ?`;
-                params.push(`%${valor}%`);
+        if (chave && valor) {
+
+            if (!filtrosPermitidos.includes(chave)) {
+                return enviarTexto(
+                    res,
+                    "Campo de pesquisa inválido.",
+                    400
+                );
             }
 
-            sql += " ORDER BY explorePlanta ASC";
+            sql += ` WHERE ${chave} LIKE ?`;
 
-            const [plantas] = await pool.query(
-                sql,
-                params
+            params.push(`%${valor}%`);
+        }
+
+        sql += " ORDER BY explorePlanta ASC";
+
+        // Buscar plantas para a tabela principal
+        const [plantas] = await pool.query(
+            sql,
+            params
+        );
+
+        let recomendadas = [];
+
+        const mostrarRecomendacoes =
+            url.searchParams.get("recomendacoes") === "1";
+
+        if (mostrarRecomendacoes) {
+
+            // Buscar respostas do usuário
+            const [pesquisas] = await pool.query(
+                `SELECT
+                    resposta1,
+                    resposta2,
+                    resposta3,
+                    resposta4
+                 FROM pesquisa
+                 WHERE usuario_id = ?
+                 ORDER BY id DESC
+                 LIMIT 1`,
+                [usuario.id]
             );
 
-            return enviarHTML(
+            if (pesquisas.length > 0) {
+
+                const pesquisa = pesquisas[0];
+
+                // Transformar tempo disponível em manutenção
+                let manutencao;
+
+                if (pesquisa.resposta3 === "Pouco tempo") {
+
+                    manutencao = "Baixa";
+
+                } else if (
+                    pesquisa.resposta3 === "Alguns dias na semana"
+                ) {
+
+                    manutencao = "Média";
+
+                } else {
+
+                    manutencao = "Alta";
+                }
+
+                // Buscar todas as plantas e suas características
+                const [todasPlantas] = await pool.query(
+                    `SELECT
+                        id,
+                        explorePlanta,
+                        explorePlantaReal,
+                        exploreTipo,
+                        ambientes,
+                        iluminacoes,
+                        manutencao,
+                        preferencia
+                     FROM explorar`
+                );
+
+                // Calcular compatibilidade
+                recomendadas = todasPlantas.map(planta => {
+
+                    let pontuacao = 0;
+
+                    // Verificar ambiente
+                    const ambientes = (planta.ambientes || "")
+                        .split(",")
+                        .map(item => item.trim());
+
+                    if (
+                        ambientes.includes(pesquisa.resposta1)
+                    ) {
+                        pontuacao += 1;
+                    }
+
+                    // Verificar iluminação
+                    const iluminacoes = (planta.iluminacoes || "")
+                        .split(",")
+                        .map(item => item.trim());
+
+                    if (
+                        iluminacoes.includes(pesquisa.resposta2)
+                    ) {
+                        pontuacao += 1;
+                    }
+
+                    // Verificar manutenção
+                    if (
+                        planta.manutencao === manutencao
+                    ) {
+                        pontuacao += 1;
+                    }
+
+                    // Verificar preferência
+                    if (
+                        planta.preferencia === pesquisa.resposta4
+                    ) {
+                        pontuacao += 2;
+                    }
+
+                    return {
+                        ...planta,
+                        pontuacao
+                    };
+
+                })
+
+                // Manter apenas plantas compatíveis
+                .filter(planta => planta.pontuacao > 0)
+
+                // Ordenar da maior para a menor pontuação
+                .sort((a, b) => b.pontuacao - a.pontuacao)
+
+                // Mostrar no máximo 10 plantas
+                .slice(0, 10);
+
+                console.log(
+                    "RESPOSTAS DO USUÁRIO:",
+                    pesquisa
+                );
+
+                console.log(
+                    "PLANTAS RECOMENDADAS:",
+                    recomendadas
+                );
+            }
+        }
+
+        return enviarHTML(
+            res,
+            view.explorar(
+                plantas,
+                chave,
+                valor,
+                recomendadas
+            )
+        );
+
+    } catch (erro) {
+
+        console.error(
+            "Erro ao carregar Explore:",
+            erro
+        );
+
+        return enviarTexto(
+            res,
+            "Erro ao carregar a página Explore.",
+            500
+        );
+    }
+}
+        if (
+    metodo === "POST" &&
+    caminho === "/meujardim/pesquisa"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const resposta1 = limparTexto(dados.get("resposta1"));
+        const resposta2 = limparTexto(dados.get("resposta2"));
+        const resposta3 = limparTexto(dados.get("resposta3"));
+        const resposta4 = limparTexto(dados.get("resposta4"));
+
+        const opcoes = {
+            resposta1: [
+                "Dentro de casa",
+                "No quintal ou jardim",
+                "Na varanda"
+            ],
+
+            resposta2: [
+                "Recebe sol direto",
+                "Recebe luz indireta",
+                "Tem pouca luz natural"
+            ],
+
+            resposta3: [
+                "Pouco tempo",
+                "Alguns dias na semana",
+                "Posso cuidar frequentemente"
+            ],
+
+            resposta4: [
+                "Plantas com flores",
+                "Plantas com folhagens",
+                "Plantas para temperos ou chás"
+            ]
+        };
+
+        if (
+            !opcoes.resposta1.includes(resposta1) ||
+            !opcoes.resposta2.includes(resposta2) ||
+            !opcoes.resposta3.includes(resposta3) ||
+            !opcoes.resposta4.includes(resposta4)
+        ) {
+            return enviarTexto(
                 res,
-                view.explorar(
-                    plantas,
-                    chave,
-                    valor
-                )
+                "Preencha todas as perguntas corretamente.",
+                400
             );
         }
+
+        await pool.query(
+            `INSERT INTO pesquisa (
+                resposta1,
+                resposta2,
+                resposta3,
+                resposta4,
+                usuario_id
+            ) VALUES (?, ?, ?, ?, ?)`,
+            [
+                resposta1,
+                resposta2,
+                resposta3,
+                resposta4,
+                usuario.id
+            ]
+        );
+
+        res.writeHead(302, {
+            Location: "/meujardim/explorar?recomendacoes=1"
+        });
+
+        return res.end();
+
+    } catch (erro) {
+
+        console.error(
+            "Erro ao salvar pesquisa:",
+            erro
+        );
+
+        return enviarTexto(
+            res,
+            "Erro ao salvar respostas.",
+            500
+        );
+    }
+}
 
 
 

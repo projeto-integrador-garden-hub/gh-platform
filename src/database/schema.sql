@@ -319,3 +319,175 @@ DEFAULT CURRENT_TIMESTAMP;
 
 ALTER TABLE comentarios
 MODIFY dataComentario DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+ALTER TABLE explorar
+ADD COLUMN ambientes VARCHAR(255),
+ADD COLUMN iluminacoes VARCHAR(255),
+ADD COLUMN manutencao VARCHAR(50),
+ADD COLUMN preferencia VARCHAR(100);
+INSERT INTO explorar (
+    explorePlantaReal,
+    explorePlanta,
+    exploreTipo,
+    ambientes,
+    iluminacoes,
+    manutencao,
+    preferencia
+)
+VALUES
+
+-- PLANTAS ORNAMENTAIS E FOLHAGENS
+
+(
+    'Zamioculcas zamiifolia',
+    'Zamioculca',
+    'Ornamental',
+    'Dentro de casa,Na varanda',
+    'Recebe luz indireta,Tem pouca luz natural',
+    'Baixa',
+    'Plantas com folhagens'
+),
+
+(
+    'Chlorophytum comosum',
+    'Clorofito',
+    'Ornamental',
+    'Dentro de casa,Na varanda',
+    'Recebe luz indireta',
+    'Baixa',
+    'Plantas com folhagens'
+),
+
+(
+    'Epipremnum aureum',
+    'Jiboia',
+    'Ornamental',
+    'Dentro de casa,Na varanda',
+    'Recebe luz indireta,Tem pouca luz natural',
+    'Baixa',
+    'Plantas com folhagens'
+),
+
+(
+    'Monstera deliciosa',
+    'Costela-de-adão',
+    'Ornamental',
+    'Dentro de casa,Na varanda',
+    'Recebe luz indireta',
+    'Média',
+    'Plantas com folhagens'
+),
+
+(
+    'Nephrolepis exaltata',
+    'Samambaia',
+    'Ornamental',
+    'Dentro de casa,Na varanda',
+    'Recebe luz indireta',
+    'Alta',
+    'Plantas com folhagens'
+),
+
+(
+    'Spathiphyllum wallisii',
+    'Lírio-da-paz',
+    'Ornamental',
+    'Dentro de casa,Na varanda',
+    'Recebe luz indireta,Tem pouca luz natural',
+    'Média',
+    'Plantas com flores'
+),
+
+(
+    'Dracaena trifasciata',
+    'Espada-de-são-jorge',
+    'Ornamental',
+    'Dentro de casa,Na varanda,No quintal ou jardim',
+    'Recebe sol direto,Recebe luz indireta,Tem pouca luz natural',
+    'Baixa',
+    'Plantas com folhagens'
+),
+
+-- PLANTAS COM FLORES
+
+(
+    'Hibiscus rosa-sinensis',
+    'Hibisco',
+    'Ornamental',
+    'No quintal ou jardim,Na varanda',
+    'Recebe sol direto',
+    'Alta',
+    'Plantas com flores'
+),
+
+(
+    'Petunia hybrida',
+    'Petúnia',
+    'Ornamental',
+    'No quintal ou jardim,Na varanda',
+    'Recebe sol direto',
+    'Média',
+    'Plantas com flores'
+),
+
+(
+    'Catharanthus roseus',
+    'Vinca',
+    'Ornamental',
+    'No quintal ou jardim,Na varanda',
+    'Recebe sol direto,Recebe luz indireta',
+    'Baixa',
+    'Plantas com flores'
+),
+
+-- PLANTAS MEDICINAIS E AROMÁTICAS
+
+(
+    'Rosmarinus officinalis',
+    'Alecrim',
+    'Medicinal',
+    'No quintal ou jardim,Na varanda',
+    'Recebe sol direto',
+    'Baixa',
+    'Plantas para temperos ou chás'
+),
+
+(
+    'Ocimum basilicum',
+    'Manjericão',
+    'Aromática',
+    'No quintal ou jardim,Na varanda',
+    'Recebe sol direto,Recebe luz indireta',
+    'Média',
+    'Plantas para temperos ou chás'
+),
+
+(
+    'Petroselinum crispum',
+    'Salsa',
+    'Aromática',
+    'No quintal ou jardim,Na varanda',
+    'Recebe luz indireta',
+    'Média',
+    'Plantas para temperos ou chás'
+),
+
+(
+    'Thymus vulgaris',
+    'Tomilho',
+    'Aromática',
+    'No quintal ou jardim,Na varanda',
+    'Recebe sol direto',
+    'Baixa',
+    'Plantas para temperos ou chás'
+),
+
+(
+    'Melissa officinalis',
+    'Erva-cidreira',
+    'Medicinal',
+    'No quintal ou jardim,Na varanda',
+    'Recebe sol direto,Recebe luz indireta',
+    'Média',
+    'Plantas para temperos ou chás'
+);
