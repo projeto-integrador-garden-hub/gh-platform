@@ -34,7 +34,8 @@ body{
 
 .div-input-register{
     width: 380px;
-    height: 300px;
+    min-height: 300px;
+    height: auto;
     display: flex;
     flex-direction: column;
     gap: 25px;
@@ -110,4 +111,10 @@ body{
 .a-btn-criar > p{
     color: white;
     font-size: 20px;
+}
+
+.a-btn-criar{
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
 }

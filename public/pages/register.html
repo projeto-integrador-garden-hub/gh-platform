@@ -1,37 +1,112 @@
+
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Crie sua conta</title>
+
     <link rel="stylesheet" href="../styles/register.css">
     <link rel="stylesheet" href="../styles/reset.css">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
     <link href="https://fonts.googleapis.com/css2?family=Braah+One&display=swap" rel="stylesheet">
 </head>
+
 <body>
+
     <section class="section-register">
-        <img src="../assets/images/Rectangle 514.svg" alt="" class="img-register">
+
+        <img
+            src="../assets/images/Rectangle 514.svg"
+            alt=""
+            class="img-register"
+        >
+
         <div class="div-info-register">
-            <img src="../assets/images/GardenHub.svg" alt="" class="img-logo-register">
+
+            <img
+                src="../assets/images/GardenHub.svg"
+                alt="GardenHub"
+                class="img-logo-register"
+            >
+
             <h2 class="h2-frase">Crie sua conta</h2>
-            <div class="div-input-register">
-                <input type="text" placeholder="Nome" class="class-input">
-                <input type="email" placeholder="Seu melhor email" class="class-input">
+
+            <form
+                class="div-input-register"
+                method="POST"
+                action="/cadastro"
+            >
+
+                <input
+                    type="text"
+                    name="nome"
+                    placeholder="Nome"
+                    class="class-input"
+                    maxlength="100"
+                    required
+                >
+
+                <input
+                    type="email"
+                    name="email"
+                    placeholder="Seu melhor email"
+                    class="class-input"
+                    maxlength="100"
+                    required
+                >
+
                 <div class="div-senha-register">
-                    <input type="text" placeholder="Senha" class="class-input-senha">
-                    <button class="btn-view-senha"></button>
+
+                    <input
+                        type="password"
+                        name="senha"
+                        placeholder="Senha"
+                        class="class-input-senha"
+                        minlength="6"
+                        required
+                        autocomplete="new-password"
+                    >
+
+                    <button
+                        type="button"
+                        class="btn-view-senha"
+                    ></button>
+
                 </div>
+
                 <div class="div-conf-senha-register">
-                    <input type="text" placeholder="Confirme sua senha" class="class-input-conf-senha">
-                    <button class="btn-view-senha"></button>
+
+                    <input
+                        type="password"
+                        name="confirmarSenha"
+                        placeholder="Confirme sua senha"
+                        class="class-input-conf-senha"
+                        minlength="6"
+                        required
+                        autocomplete="new-password"
+                    >
+
+                    <button
+                        type="button"
+                        class="btn-view-senha"
+                    ></button>
+
                 </div>
-            </div>
-        <a href="" class="a-btn-criar">
-            <p>Criar</p>
-        </a>
+
+                <button type="submit" class="a-btn-criar">
+                    <p>Criar</p>
+                </button>
+
+            </form>
+
         </div>
+
     </section>
+    
 </body>
 </html>
