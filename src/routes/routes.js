@@ -4,7 +4,7 @@ import * as view from "../views/views.js";
 import bcrypt from "bcrypt";
 import { randomUUID } from "node:crypto";
 
-
+//O que eu entendi, FORM = ação de troca de página (login, cadastro); FETCH() e JSON = Ação na mesma página, sem troca de página (explorar, suas plantas, admin, feed).
 export async function diminuirSaude(plantaId) {
     try {
         const [plantas] = await pool.query(
@@ -473,12 +473,20 @@ export async function routes(req, res) {
             const nome = limparTexto(dados.get("nome"));
             const email = limparTexto(dados.get("email")).toLowerCase();
             const senha = dados.get("senha") || "";
+            const confirmarSenha = dados.get("confirmarSenha") || "";
 
-            if (!nome || !email || !senha) {
+            if (!nome || !email || !senha || !confirmarSenha) {
                 return enviarTexto(
                     res,
                     "Preencha todos os campos.",
                     400
+                );
+            }
+            if (senha !== confirmarSenha) {
+                return enviarTexto(
+                res,
+                "As senhas não correspondem.",
+                400
                 );
             }
 
@@ -794,16 +802,6 @@ if (
             );
         }
 
-
-
-        if (metodo === "GET" && caminho === "/meujardim") {
-            if (!exigirLogin(res, usuario)) return;
-
-            return enviarHTML(
-                res,
-                view.meuJardim()
-            );
-        }
 
 if (
     metodo === "GET" &&

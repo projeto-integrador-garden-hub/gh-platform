@@ -4,14 +4,14 @@ import dotenv from "dotenv";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-// Localiza o arquivo db.js
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Localiza o .env na raiz do projeto
+
 const caminhoEnv = path.resolve(__dirname, "../../.env");
 
-// Carrega as variáveis de ambiente
+
 const resultado = dotenv.config({
     path: caminhoEnv,
     override: true
@@ -23,7 +23,7 @@ if (resultado.error) {
     );
 }
 
-// Verifica as variáveis obrigatórias
+
 const DB_HOST = process.env.DB_HOST;
 const DB_USER = process.env.DB_USER;
 const DB_PASSWORD = process.env.DB_PASSWORD;
@@ -45,7 +45,7 @@ if (!DB_USER || !DB_NAME || !DB_HOST) {
     );
 }
 
-// Cria conexão com MySQL
+
 export const pool = mysql.createPool({
     host: DB_HOST,
     port: DB_PORT,
