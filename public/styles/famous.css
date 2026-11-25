@@ -238,11 +238,19 @@ body{
 .div-img-card{
     width: 30%;
     height: 100%;
-    background-image: url("../assets/images/img-planta-card1.svg");
+    overflow: hidden;
+    background-image: none !important;
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;
     border-radius: 20px;
+}
+.div-img-card img{
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
 }
 
 .div-info-card{
@@ -302,4 +310,24 @@ body{
     display: flex;
     flex-direction: column;
     gap: 18px;
+}
+
+.div-img-icon-pesquisa{
+    background-color: transparent;
+    border: none;
+    color: white;
+}
+
+.select-pesquisa{
+    background-color: transparent;
+    border: none;
+    color: #1FA716;
+}
+
+.btn-limpar{
+    background-color: #042a12;
+    color: white;
+    border-radius: 50px;
+    width: 140px;
+    height: 40px;
 }
