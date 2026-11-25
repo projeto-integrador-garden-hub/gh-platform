@@ -1157,12 +1157,7 @@ if (
         ];
 
         let sql = `
-            SELECT
-                id,
-                explorePlantaReal,
-                explorePlanta,
-                exploreTipo
-            FROM explorar
+            SELECT id, explorePlantaReal, explorePlanta, exploreTipo, ambientes, iluminacoes, manutencao, preferencia, imagem FROM explorar
         `;
 
         const params = [];
@@ -1243,7 +1238,8 @@ if (
                         ambientes,
                         iluminacoes,
                         manutencao,
-                        preferencia
+                        preferencia,
+                        imagem
                      FROM explorar`
                 );
 

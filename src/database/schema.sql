@@ -491,3 +491,27 @@ VALUES
     'Média',
     'Plantas para temperos ou chás'
 );
+
+alter table explorar
+add column imagem varchar (255);
+
+UPDATE explorar SET imagem = '/assets/images/alecrim.jpg' WHERE id = 16;
+UPDATE explorar SET imagem = '/assets/images/clorofito.jpg' WHERE id = 7;
+UPDATE explorar SET imagem = '/assets/images/costela-de-adao.jpg' WHERE id = 9;
+UPDATE explorar SET imagem = '/assets/images/dente-de-leao.jpg' WHERE id = 3;
+UPDATE explorar SET imagem = '/assets/images/erva-cidreira.jpg' WHERE id = 20;
+UPDATE explorar SET imagem = '/assets/images/espada-de-sao-jorge.png' WHERE id = 12;
+UPDATE explorar SET imagem = '/assets/images/girassol.jpg' WHERE id = 4;
+UPDATE explorar SET imagem = '/assets/images/hibisco.jpg' WHERE id = 13;
+UPDATE explorar SET imagem = '/assets/images/hortela.jpg' WHERE id = 5;
+UPDATE explorar SET imagem = '/assets/images/jiboia.svg' WHERE id = 8;
+UPDATE explorar SET imagem = '/assets/images/lanvada.jpg' WHERE id = 2;
+UPDATE explorar SET imagem = '/assets/images/lirio-da-paz.jpg' WHERE id = 11;
+UPDATE explorar SET imagem = '/assets/images/manjericao.jpg' WHERE id = 17;
+UPDATE explorar SET imagem = '/assets/images/petunia.jpg' WHERE id = 14;
+UPDATE explorar SET imagem = '/assets/images/rosa-vermelha.jpg' WHERE id = 1;
+UPDATE explorar SET imagem = '/assets/images/salsa.jpg' WHERE id = 18;
+UPDATE explorar SET imagem ='/assets/images/samambaia.jpg' where id=10;
+UPDATE explorar SET imagem = '/assets/images/tomilho.jpg' WHERE id = 19;
+UPDATE explorar SET imagem = '/assets/images/vinca.jpg' WHERE id = 15;
+UPDATE explorar SET imagem = '/assets/images/zamioculca.jpg' WHERE id = 6;

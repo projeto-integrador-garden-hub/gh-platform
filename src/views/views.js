@@ -37,11 +37,11 @@ export function home() {
     return render(`
         <link rel="stylesheet" href="/styles/landing.css">
         <link rel="stylesheet" href="/styles/reset.css">
-        <script src="/public/pages/landing.js" defer></script>
+        <script src="/pages/landing.js" defer></script>
         <section class="section-landing-top">
         <div class="div-navbar">
             <a href="/" class="a-logo-navbar">
-                <img src="/public/assets/images/logo-branco.svg" alt="" class="logo-navbar">
+                <img src="/assets/images/logo-branco.svg" alt="" class="logo-navbar">
             </a>
             <div class="div-a-navbar">
                 <a href="/login" class="a-btn-entre-navbar">Entre</a>
@@ -55,25 +55,25 @@ export function home() {
             mas <span class="fonte-destacada">não saiba</span> o seu nome. </h1>
         </div>
         <div class="div-img-planta1">
-            <img src="/public/assets/images/Jungle_Plant_4.svg" alt="">
+            <img src="/assets/images/Jungle_Plant_4.svg" alt="">
         </div>
     </section>
     <div class="carrossel-plantas">
         <div class="div-rotacao-cards">
             <div class="class-card">
-                <img src="/public/assets/images/Rectangle 438.png" alt="" class="img-card-plantas">
+                <img src="/assets/images/Rectangle-438.png" alt="" class="img-card-plantas">
                 <p class="p-card-plantas">Jiboia</p>
             </div>
             <div class="class-card" id="card2">
-                <img src="/public/assets/images/Rectangle 438.png" alt=""class="img-card-plantas">
+                <img src="/assets/images/Rectangle-438.png" alt=""class="img-card-plantas">
                 <p class="p-card-plantas">Jiboia</p>
             </div>
             <div class="class-card">
-                <img src="/public/assets/images/Rectangle 438.png" alt=""class="img-card-plantas">
+                <img src="/assets/images/Rectangle-438.png" alt=""class="img-card-plantas">
                 <p class="p-card-plantas">Jiboia</p>
             </div>
             <div class="class-card">
-                <img src="/public/assets/images/Rectangle 438.png" alt=""class="img-card-plantas">
+                <img src="/assets/images/Rectangle-438.png" alt=""class="img-card-plantas">
                 <p class="p-card-plantas">Jiboia</p>
             </div>
         </div>
@@ -86,7 +86,7 @@ export function home() {
 
     <section class="section-conhecer-plantas">
         <div class="div-img-planta2">
-            <img src="/public/assets/images/Jungle_Plant_2.svg" alt="">
+            <img src="/assets/images/Jungle_Plant_2.svg" alt="">
         </div>
         <div class="div-info-conhecer-plantas">
             <h1>Toda planta merece um cuidado especial.</h1>
@@ -98,7 +98,7 @@ export function home() {
             <div class="div-btn-conhecer-plantas">
                 <div class="div-btn-conhecer">
                     <a href="" class="btn-conhecer">Conhecer plantas</a>
-                    <img src="/public/assets/images/Vector.svg" alt="" class="img-btn-conhecer">
+                    <img src="/assets/images/Vector.svg" alt="" class="img-btn-conhecer">
                 </div>
                 <a href="" class="btn-jardim">Meu Jardim</a>
             </div>
@@ -416,7 +416,7 @@ export function homePage() {
                 <p class="p-escaneie">PARA SEU JARDIM</p>
                 <p class="p-escaneie" id="fonte-destacada">VIRTUAL.</p>
                 </div>
-            <a href="" class="btn-acessar-jardim">Acessar Jardim</a>
+            <a href="/meujardim/suasplantas" class="btn-acessar-jardim">Acessar Jardim</a>
         </div>
     </div>
 
@@ -516,7 +516,7 @@ export function homePage() {
                 <p class="p-info-comunidade">PLANTAS.</p>
             </div>
 
-            <a href="" class="a-btn-comunidade">
+            <a href="/feed" class="a-btn-comunidade">
                 <p>Ver Comunidade</p>
                 <img src="../assets/icons/vector-btn-comunidade.png" alt="">
             </a>
@@ -534,16 +534,17 @@ export function homePage() {
                 <p>PLANTA IDEAL</p>
             </div>
             <p class="p-frase-famous-plants">PREENCHA SUAS NECESSIDADES E LIMITES PARA QUE POSSAMOS TE AJUDAR A ESCOLHER UMA PLANTA.</p>
-            <a href="" class="a-btn-famous-plants">
+            <button type="button" class="a-btn-famous-plants" onclick="document.getElementById('modal-questionario').showModal()">
                 <p>Responder</p>
                 <img src="../assets/icons/vector-btn-comunidade.png" alt="">
-            </a>
+            
+            </button>
         </div>
     </section>
 
     <section class="section-footer">
         <div class="div-img-logo-footer">
-            <a href="../pages/home.html">
+            <a href="/">
                 <img src="../assets/images/img-logo-footer.svg" alt="">
             </a>
         </div>
@@ -551,11 +552,11 @@ export function homePage() {
         <div class="div-info-footer">
             <div class="div-bloco-footer">
                 <h1>Explore</h1>
-                <a href="#redirect-meujardim" class="a-footer">Meu Jardim</a>
-                <a href="#redirect-questionario" class="a-footer">Encontre sua planta</a>
-                <a href="#redirect-lojas-proximas" class="a-footer">Lojas próximas</a>
-                <a href="#redirect-comunidade" class="a-footer">Comunidade</a>
-                <a href="" class="a-footer">Ver perfil</a>
+                <a href="/meujardim/suasplantas" class="a-footer">Meu Jardim</a>
+                <a href="/meujardim/explorar" class="a-footer">Encontre sua planta</a>
+                <a href="/lojas-proximas" class="a-footer">Lojas próximas</a>
+                <a href="/feed" class="a-footer">Comunidade</a>
+                <a href="/perfil" class="a-footer">Ver perfil</a>
             </div>
 
             <div class="div-bloco-footer">
@@ -588,6 +589,48 @@ export function homePage() {
             </div>
         </div>
     </section>
+<dialog id="modal-questionario" class="modal-questionario">
+    <form method="POST" action="/meujardim/pesquisa" class="form-questionario">
+        
+        <div class="header-modal">
+            <h2>Descubra sua planta ideal</h2>
+            <button type="button" class="btn-fechar-modal" onclick="document.getElementById('modal-questionario').close()">X</button>
+        </div>
+
+        <fieldset>
+            <legend>1. Onde você pretende colocar sua planta?</legend>
+            <label><input type="radio" name="resposta1" value="Dentro de casa" required> Dentro de casa</label>
+            <label><input type="radio" name="resposta1" value="No quintal ou jardim"> No quintal ou jardim</label>
+            <label><input type="radio" name="resposta1" value="Na varanda"> Na varanda</label>
+        </fieldset>
+
+        <fieldset>
+            <legend>2. Como é a iluminação desse ambiente?</legend>
+            <label><input type="radio" name="resposta2" value="Recebe sol direto" required> Recebe sol direto</label>
+            <label><input type="radio" name="resposta2" value="Recebe luz indireta"> Recebe luz indireta</label>
+            <label><input type="radio" name="resposta2" value="Tem pouca luz natural"> Tem pouca luz natural</label>
+        </fieldset>
+        <fieldset>
+            <legend>3. Quanto tempo você pode dedicar a sua planta?</legend>
+            <label><input type="radio" name="resposta3" value="Pouco tempo" required> Pouco tempo</label>
+            <label><input type="radio" name="resposta3" value="Alguns dias na semana"> Alguns dias na semana</label>
+            <label><input type="radio" name="resposta3" value="Posso cuidar frequentemente"> Posso cuidar frequentemente</label>
+        </fieldset>
+
+
+        <fieldset>
+            <legend>4. O que você prefere?</legend>
+            <label><input type="radio" name="resposta4" value="Plantas com flores" required> Plantas com flores</label>
+            <label><input type="radio" name="resposta4" value="Plantas com folhagens"> Plantas com folhagens</label>
+            <label><input type="radio" name="resposta4" value="Plantas para temperos ou chás"> Plantas para temperos ou chás</label>
+        </fieldset>
+
+        <div class="footer-modal">
+            <button type="button" onclick="document.getElementById('modal-questionario').close()">Cancelar</button>
+            <button type="submit" class="btn-enviar-questionario">Ver minha planta ideal</button>
+        </div>
+    </form>
+</dialog>
         ${logoutButton()}
 
     `, "Início - GardenHub");
@@ -894,268 +937,115 @@ console.log("CLASSIFICAÇÃO FINAL:", classificacao);
 
 
 
+export function explorar(plantas, chave = "", valor = "", recomendadas = []) {
 
+    const montarCard = (planta, mostrarPontuacao = false) => `
+        <div class="div-card">
+            <div class="div-img-card">
+                <img src="${escapeHTML(planta.imagem || '/assets/images/planta-default.jpg')}" alt="${escapeHTML(planta.explorePlanta)}">
+            </div>
+            <div class="div-info-card">
+                <div class="div-nome-planta">
+                    <p>${escapeHTML(planta.explorePlanta)}</p>
+                    <p id="p-interno">${escapeHTML(planta.exploreTipo)}</p>
+                </div>
+                <div class="div-nomecientifico-planta">
+                    <p>${escapeHTML(planta.explorePlantaReal)}</p>
+                </div>
+                <div class="div-info-bottom-card">
+                    <div class="div-info1-card">
+                        <div>
+                            <p>AMBIENTE</p>
+                            <p>${escapeHTML(planta.ambientes || "-")}</p>
+                        </div>
+                        <div>
+                            <p>ILUMINAÇÃO</p>
+                            <p>${escapeHTML(planta.iluminacoes || "-")}</p>
+                        </div>
+                    </div>
+                    <div class="div-info2-card">
+                        <div>
+                            <p>MANUTENÇÃO</p>
+                            <p>${escapeHTML(planta.manutencao || "-")}</p>
+                        </div>
+                        ${mostrarPontuacao ? `
+                        <div>
+                            <p>COMPATIBILIDADE</p>
+                            <p>${planta.pontuacao}/5</p>
+                        </div>` : ``}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
 
-export function explorar(
-    plantas,
-    chave = "",
-    valor = "",
-    recomendadas = []
-) {
-
-    // Plantas encontradas na pesquisa comum
-    const linhas = plantas.map(planta => `
-        <tr>
-            <td>${escapeHTML(planta.explorePlanta)}</td>
-            <td>${escapeHTML(planta.explorePlantaReal)}</td>
-            <td>${escapeHTML(planta.exploreTipo)}</td>
-        </tr>
-    `).join("");
-
-    // Plantas recomendadas pelo questionário
-    const linhasRecomendadas = recomendadas.map(planta => `
-        <tr>
-            <td>${escapeHTML(planta.explorePlanta)}</td>
-            <td>${escapeHTML(planta.explorePlantaReal)}</td>
-            <td>${escapeHTML(planta.exploreTipo)}</td>
-            <td>${planta.pontuacao}/5</td>
-        </tr>
-    `).join("");
+    const cardsRecomendadas = recomendadas.map(p => montarCard(p, true)).join("");
+    const cardsTodas = plantas.map(p => montarCard(p, false)).join("");
 
     return render(`
-        <h1>Explore plantas</h1>
+        <link rel="stylesheet" href="/styles/reset.css">
+        <link rel="stylesheet" href="/styles/famous.css">
 
-        <h2>Encontre sua próxima planta!</h2>
+        <section class="section-famous-top">
+            <div class="section-famous-navbar">
+                <div class="div-navbar">
+                    <a href="/home"><img src="../assets/images/logo-branco.svg" alt=""></a>
+                    <nav class="nav-btn-navbar">
+                        <a href="/meujardim/explorar" class="btn-navbar-x">Conhecer Plantas</a>
+                        <a href="/meujardim/suasplantas" class="btn-navbar">Meu Jardim</a>
+                        <a href="/perfil" class="btn-navbar-p">Perfil</a>
+                    </nav>
+                </div>
+            </div>
+            <div class="div-info-header">
+                <p id="p1-header">Não sabe por <span class="fonte-destacada">qual planta começar?</span></p>
+                <p id="p2-header"><span class="fonte-destacada">Consulte</span> as mais populares</p>
+            </div>
+        </section>
 
-        <form action="/meujardim/explorar" method="POST">
+        <div class="div-frase1-famous">
+            <p>Plantas <span class="fonte-destacada">mais famosas</span> no Brasil, divididas</p>
+            <p>em <span class="fonte-destacada">categorias</span>.</p>
+        </div>
 
-            <select name="chave">
+        <div class="div-pesquisa">
+            <form action="/meujardim/explorar" method="GET" class="div-input">
+                <select name="chave" class="select-pesquisa">
+                    <option value="explorePlanta">Nome da Planta</option>
+                    <option value="explorePlantaReal">Planta Real</option>
+                    <option value="exploreTipo">Tipo</option>
+                </select>
+                <input type="text" name="valor" class="input-pesquisa" placeholder="Pesquisar plantas..." value="${escapeHTML(valor)}">
+                <button type="submit" class="div-img-icon-pesquisa">
+                    <img src="../assets/icons/icon-pesquisa.svg" alt="">
+                </button>
+                </form>
+                <nav>
+                    <a href="/meujardim/explorar"><button class="btn-limpar">Limpar Filtros</button></a>
+                </nav>
+        </div>
 
-                <option value="explorePlantaReal"
-                    ${chave === "explorePlantaReal" ? "selected" : ""}>
-                    Nome real
-                </option>
-
-                <option value="explorePlanta"
-                    ${chave === "explorePlanta" ? "selected" : ""}>
-                    Nome popular
-                </option>
-
-                <option value="exploreTipo"
-                    ${chave === "exploreTipo" ? "selected" : ""}>
-                    Tipo
-                </option>
-
-            </select>
-
-            <input
-                type="text"
-                name="valor"
-                placeholder="Pesquisar planta..."
-                value="${escapeHTML(valor)}"
-            >
-
-            <button type="submit">
-                Pesquisar
-            </button>
-
-        </form>
-
+        ${recomendadas.length > 0 ? `
+        <div class="div-frase1-famous">
+            <p>🌱 <span class="fonte-destacada">Recomendadas pra você</span></p>
+            <p>Baseado nas suas respostas do questionário.</p>
+        </div>
+        <section class="section-cards">
+            ${cardsRecomendadas}
+        </section>
         <hr>
+        ` : ``}
 
-        <h2>🌱 Descubra sua planta ideal!</h2>
+        <div class="div-frase1-famous">
+            <p>Todas as <span class="fonte-destacada">plantas</span></p>
+        </div>
+        <section class="section-cards">
+            ${cardsTodas || `<p>Nenhuma planta encontrada.</p>`}
+        </section>
 
-        <p>
-            Responda às perguntas para encontrarmos
-            plantas que combinam com você.
-        </p>
-
-        <form
-            action="/meujardim/pesquisa"
-            method="POST"
-        >
-
-            <h3>1. Onde você pretende colocar sua planta?</h3>
-
-            <label>
-                <input type="radio" name="resposta1"
-                    value="Dentro de casa" required>
-                Dentro de casa
-            </label>
-
-            <br>
-
-            <label>
-                <input type="radio" name="resposta1"
-                    value="No quintal ou jardim">
-                No quintal ou jardim
-            </label>
-
-            <br>
-
-            <label>
-                <input type="radio" name="resposta1"
-                    value="Na varanda">
-                Na varanda
-            </label>
-
-            <hr>
-
-            <h3>2. Como é a iluminação desse ambiente?</h3>
-
-            <label>
-                <input type="radio" name="resposta2"
-                    value="Recebe sol direto" required>
-                Recebe sol direto
-            </label>
-
-            <br>
-
-            <label>
-                <input type="radio" name="resposta2"
-                    value="Recebe luz indireta">
-                Recebe luz indireta
-            </label>
-
-            <br>
-
-            <label>
-                <input type="radio" name="resposta2"
-                    value="Tem pouca luz natural">
-                Tem pouca luz natural
-            </label>
-
-            <hr>
-
-            <h3>3. Quanto tempo você pode dedicar à sua planta?</h3>
-
-            <label>
-                <input type="radio" name="resposta3"
-                    value="Pouco tempo" required>
-                Pouco tempo
-            </label>
-
-            <br>
-
-            <label>
-                <input type="radio" name="resposta3"
-                    value="Alguns dias na semana">
-                Alguns dias na semana
-            </label>
-
-            <br>
-
-            <label>
-                <input type="radio" name="resposta3"
-                    value="Posso cuidar frequentemente">
-                Posso cuidar frequentemente
-            </label>
-
-            <hr>
-
-            <h3>4. O que você prefere?</h3>
-
-            <label>
-                <input type="radio" name="resposta4"
-                    value="Plantas com flores" required>
-                Plantas com flores
-            </label>
-
-            <br>
-
-            <label>
-                <input type="radio" name="resposta4"
-                    value="Plantas com folhagens">
-                Plantas com folhagens
-            </label>
-
-            <br>
-
-            <label>
-                <input type="radio" name="resposta4"
-                    value="Plantas para temperos ou chás">
-                Plantas para temperos ou chás
-            </label>
-
-            <br><br>
-
-            <button type="submit">
-                Enviar respostas
-            </button>
-
-        </form>
-
-        <hr>
-
-        <h2>🌿 Suas plantas recomendadas</h2>
-
-        <p>
-            Estas plantas foram selecionadas de acordo
-            com suas respostas no questionário.
-        </p>
-
-        <table border="1" cellpadding="6">
-
-            <thead>
-                <tr>
-                    <th>Nome popular</th>
-                    <th>Nome científico</th>
-                    <th>Tipo</th>
-                    <th>Compatibilidade</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                ${
-                    linhasRecomendadas ||
-                    `<tr>
-                        <td colspan="4">
-                            ${
-                                recomendadas.length === 0
-                                ? "Nenhuma recomendação disponível. Responda ao questionário e confira se as plantas estão cadastradas corretamente."
-                                : "Nenhuma planta encontrada."
-                            }
-                        </td>
-                    </tr>`
-                }
-            </tbody>
-
-        </table>
-
-        <hr>
-
-        <h2>🌳 Todas as plantas disponíveis</h2>
-
-        <table border="1" cellpadding="6">
-
-            <thead>
-                <tr>
-                    <th>Nome popular</th>
-                    <th>Nome científico</th>
-                    <th>Tipo</th>
-                </tr>
-            </thead>
-
-            <tbody>
-                ${
-                    linhas ||
-                    `<tr>
-                        <td colspan="3">
-                            Nenhuma planta encontrada.
-                        </td>
-                    </tr>`
-                }
-            </tbody>
-
-        </table>
-
-        <p>
-            ${link("/home", "Voltar para home")}
-        </p>
-
+        <p>${link("/home", "Voltar para home")}</p>
     `, "Explore - GardenHub");
 }
-
 
 export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
 
