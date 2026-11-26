@@ -35,8 +35,8 @@ function logoutButton() {
 
 export function home() {
     return render(`
-        <link rel="stylesheet" href="/styles/landing.css">
         <link rel="stylesheet" href="/styles/reset.css">
+        <link rel="stylesheet" href="/styles/landing.css">
         <script src="/pages/landing.js" defer></script>
         <section class="section-landing-top">
         <div class="div-navbar">
@@ -101,6 +101,23 @@ export function home() {
                     <img src="/assets/images/Vector.svg" alt="" class="img-btn-conhecer">
                 </div>
                 <a href="" class="btn-jardim">Meu Jardim</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="section-questionario">
+        <div class="div-info1-questionario">
+            <p>Descubra qual a planta ideal</p>
+            <p>para sua rotina.</p>
+        </div>
+        <div class="div-info2-questionario">
+            <div class="div-pesquisar-info2">
+                <p class="p-pesquisar-info2">Explore as plantas <span class="fonte-destacada">mais populares</span> <br> do Brasil, conheça suas características e descubra os cuidados essenciais para cada espécie.</p>
+                <a href="../public/pages/famous.html" class="a-pesquisar-info2">Pesquisar</a>
+            </div>
+            <div class="div-sugestoes-info2">
+                <p class="p-sugestoes-info2">Descubra qual planta combina com você! <span class="fonte-destacada">Responda a algumas perguntas</span> e encontre a espécie ideal para sua rotina e seu ambiente.</p>
+                <a href="../public/pages/famous.html" class="a-sugestoes-info2">Ver sugestões</a>
             </div>
         </div>
     </section>
@@ -354,176 +371,191 @@ export function cadastro() {
 
 
 
+
 export function esqueceuSenha() {
     return render(`
-        <section class="section-login">
+        <link rel="stylesheet" href="/styles/reset.css">
+        <link rel="stylesheet" href="/styles/register.css">
 
-            <link rel="stylesheet" href="/styles/login.css">
-            <link rel="stylesheet" href="/styles/reset.css">
+        <section class="section-register">
 
             <img
                 src="/assets/images/Rectangle 514.svg"
                 alt=""
-                class="img-login"
+                class="img-register"
             >
 
-            <div class="div-info-login">
+            <div class="div-info-register">
 
                 <img
                     src="/assets/images/GardenHub.svg"
                     alt="GardenHub"
-                    class="img-logo-login"
+                    class="img-logo-register"
                 >
 
                 <h2 class="h2-frase">
                     Esqueceu sua senha?
                 </h2>
 
-                <p class="p-descricao-login">
-                    Informe seu e-mail cadastrado.
-                    Enviaremos um link para você criar uma nova senha.
+                <p>
+                    Informe o e-mail cadastrado para continuar.
                 </p>
 
-               <form method="POST" action="/esqueceu-senha">
+                <form
+                    class="div-input-register"
+                    method="POST"
+                    action="/esqueceu-senha"
+                >
 
-    <input
-        type="email"
-        name="email"
-        required
-    >
+                    <input
+                        type="email"
+                        name="email"
+                        placeholder="Seu e-mail cadastrado"
+                        class="class-input"
+                        maxlength="100"
+                        required
+                    >
 
-    <button type="submit">
-        Enviar link de recuperação
-    </button>
+                    <button
+                        type="submit"
+                        class="a-btn-criar"
+                    >
+                        <p>Continuar</p>
+                    </button>
 
-</form>
+                </form>
 
-                <div class="div-criar-conta">
-
-                    <a href="/login">
-                        Voltar para o login
-                    </a>
-
-                </div>
+                <a href="/login">
+                    Voltar para o login
+                </a>
 
             </div>
 
         </section>
-    `, "Esqueci minha senha - GardenHub");
+    `, "Esqueceu a senha - GardenHub");
 }
-export function novaSenha(token = "") {
 
-    const tokenSeguro = String(token)
-        .replace(/&/g, "&amp;")
-        .replace(/"/g, "&quot;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
 
+export function alterarSenha(email = "") {
     return render(`
-        <section class="section-login">
+        <link rel="stylesheet" href="/styles/reset.css">
+        <link rel="stylesheet" href="/styles/register.css">
 
-            <link rel="stylesheet" href="/styles/login.css">
-            <link rel="stylesheet" href="/styles/reset.css">
+        <section class="section-register">
 
             <img
                 src="/assets/images/Rectangle 514.svg"
                 alt=""
-                class="img-login"
+                class="img-register"
             >
 
-            <div class="div-info-login">
+            <div class="div-info-register">
 
                 <img
                     src="/assets/images/GardenHub.svg"
                     alt="GardenHub"
-                    class="img-logo-login"
+                    class="img-logo-register"
                 >
 
                 <h2 class="h2-frase">
                     Crie uma nova senha
                 </h2>
 
-                <p class="p-descricao-login">
-                    Digite sua nova senha e confirme para continuar.
+                <p>
+                    Digite sua nova senha abaixo.
                 </p>
 
-                <form method="POST" action="/alterar-senha">
+                <form
+                    class="div-input-register"
+                    method="POST"
+                    action="/alterar-senha"
+                >
 
-    <input
-        type="hidden"
-        name="token"
-        value="${token}"
-    >
+                    <input
+                        type="hidden"
+                        name="email"
+                        value="${String(email).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;")}"
+                    >
 
-    <input
-        type="password"
-        name="nova_senha"
-        required
-    >
+                    <div class="div-senha-register">
 
-    <input
-        type="password"
-        name="confirmar_senha"
-        required
-    >
+                        <input
+                            type="password"
+                            name="senha"
+                            placeholder="Nova senha"
+                            class="class-input-senha"
+                            minlength="6"
+                            required
+                            autocomplete="new-password"
+                        >
 
-    <button type="submit">
-        Alterar senha
-    </button>
+                    </div>
 
-</form>
+                    <div class="div-conf-senha-register">
 
-                <div class="div-criar-conta">
+                        <input
+                            type="password"
+                            name="confirmarSenha"
+                            placeholder="Confirme sua nova senha"
+                            class="class-input-conf-senha"
+                            minlength="6"
+                            required
+                            autocomplete="new-password"
+                        >
 
-                    <a href="/login">
-                        Voltar para o login
-                    </a>
+                    </div>
 
-                </div>
+                    <button
+                        type="submit"
+                        class="a-btn-criar"
+                    >
+                        <p>Alterar senha</p>
+                    </button>
+
+                </form>
 
             </div>
 
         </section>
-
-        <script src="/login.js" defer></script>
     `, "Alterar senha - GardenHub");
 }
+
+
 export function senhaAlterada() {
     return render(`
-        <section class="section-login">
+        <link rel="stylesheet" href="/styles/reset.css">
+        <link rel="stylesheet" href="/styles/register.css">
 
-            <link rel="stylesheet" href="/styles/login.css">
-            <link rel="stylesheet" href="/styles/reset.css">
+        <section class="section-register">
 
             <img
                 src="/assets/images/Rectangle 514.svg"
                 alt=""
-                class="img-login"
+                class="img-register"
             >
 
-            <div class="div-info-login">
+            <div class="div-info-register">
 
                 <img
                     src="/assets/images/GardenHub.svg"
                     alt="GardenHub"
-                    class="img-logo-login"
+                    class="img-logo-register"
                 >
 
                 <h2 class="h2-frase">
                     Senha alterada!
                 </h2>
 
-                <p class="p-descricao-login">
-                    Sua senha foi atualizada com sucesso.
-                    Agora você já pode entrar na sua conta.
+                <p>
+                    Sua senha foi alterada com sucesso.
+                    Agora você já pode acessar sua conta.
                 </p>
 
                 <a
                     href="/login"
-                    class="a-btn-entrar-login"
-                    style="text-decoration: none;"
+                    class="a-btn-criar"
                 >
-                    <p>Voltar para o login</p>
+                    <p>Ir para o login</p>
                 </a>
 
             </div>
@@ -531,6 +563,7 @@ export function senhaAlterada() {
         </section>
     `, "Senha alterada - GardenHub");
 }
+
 
 export function homePage() {
 

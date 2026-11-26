@@ -519,18 +519,3 @@ UPDATE explorar SET imagem = '/assets/images/zamioculca.jpg' WHERE id = 6;
 ALTER TABLE usuario
 ADD COLUMN sobreMim TEXT NULL;
 
-CREATE TABLE tokens_recuperacao (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-
-    usuario_id INT NOT NULL,
-
-    token_hash CHAR(64) NOT NULL UNIQUE,
-
-    expiracao DATETIME NOT NULL,
-
-    utilizado BOOLEAN DEFAULT FALSE,
-
-    FOREIGN KEY (usuario_id)
-    REFERENCES usuario(id)
-    ON DELETE CASCADE
-);

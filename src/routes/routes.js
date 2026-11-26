@@ -3,16 +3,21 @@ import { pool } from "../database/db.js";
 import * as view from "../views/views.js";
 import bcrypt from "bcrypt";
 import { randomUUID } from "node:crypto";
-import { randomBytes, createHash } from "node:crypto";
-import { transporter } from "../database/email.js";
+
 
 //Verificar esqueceu a senha
 //Páginas que falta -> Fedd, Meu Jardim Suas Plantas e Admin
 
-function gerarHashToken(token) {
-    return createHash("sha256")
-        .update(token)
-        .digest("hex");
+async function receberDados(req) {
+    let corpo = "";
+
+    for await (const parte of req) {
+        corpo += parte;
+    }
+
+    return Object.fromEntries(
+        new URLSearchParams(corpo)
+    );
 }
 
 
@@ -634,475 +639,150 @@ export async function routes(req, res) {
 
 
         
-        // ==========================================
-        // ESQUECEU A SENHA - GET
-        // ==========================================
+        // ========================================
+// ESQUECEU A SENHA
+// ========================================
 
-        if (
-            metodo === "GET" &&
-            caminho === "/esqueceu-senha"
-        ) {
-            return enviarHTML(
-                res,
-                view.esqueceuSenha()
-            );
+// Abrir página
+if (req.method === "GET" && url.pathname === "/esqueceu-senha") {
+    res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8"
+    });
+
+    return res.end(view.esqueceuSenha());
+}
+
+// Receber e-mail
+if (req.method === "POST" && url.pathname === "/esqueceu-senha") {
+    try {
+        const dados = await receberDados(req);
+
+        const email = dados.email?.trim().toLowerCase();
+
+        if (!email) {
+            res.writeHead(400);
+            return res.end("Informe seu e-mail.");
         }
 
+        const [usuarios] = await pool.execute(
+            "SELECT id FROM usuario WHERE email = ?",
+            [email]
+        );
 
-        // ==========================================
-        // ESQUECEU A SENHA - POST
-        // ==========================================
-
-        if (
-            metodo === "POST" &&
-            caminho === "/esqueceu-senha"
-        ) {
-            try {
-
-                const dados = await lerFormulario(req);
-
-                const email = limparTexto(
-                    dados.get("email")
-                ).toLowerCase();
-
-                if (!email) {
-                    return enviarTexto(
-                        res,
-                        "Informe seu e-mail.",
-                        400
-                    );
-                }
-
-                const mensagem =
-                    "Se o e-mail estiver cadastrado, você receberá um link de recuperação.";
-
-                // Procura o usuário pelo e-mail
-                const [usuarios] = await pool.query(
-                    `SELECT id, email
-                     FROM usuario
-                     WHERE email = ?
-                     LIMIT 1`,
-                    [email]
-                );
-
-                // Não revela se o e-mail está cadastrado
-                if (usuarios.length === 0) {
-                    return enviarTexto(
-                        res,
-                        mensagem,
-                        200
-                    );
-                }
-
-                const usuario = usuarios[0];
-
-                // Verifica se APP_URL está configurado
-                if (!process.env.APP_URL) {
-                    throw new Error(
-                        "APP_URL não está configurado no arquivo .env."
-                    );
-                }
-
-                // Gera token aleatório
-                const token = randomBytes(32).toString("hex");
-
-                // Gera hash SHA-256 do token
-                const tokenHash = gerarHashToken(token);
-
-                // Remove tokens anteriores do usuário
-                await pool.query(
-                    `DELETE FROM tokens_recuperacao
-                     WHERE usuario_id = ?`,
-                    [usuario.id]
-                );
-
-                // Salva o hash do token no banco
-                await pool.query(
-                    `INSERT INTO tokens_recuperacao
-                     (usuario_id, token_hash, expiracao, utilizado)
-                     VALUES (
-                         ?,
-                         ?,
-                         DATE_ADD(NOW(), INTERVAL 15 MINUTE),
-                         FALSE
-                     )`,
-                    [
-                        usuario.id,
-                        tokenHash
-                    ]
-                );
-
-                // Monta o link de recuperação
-                const endereco = process.env.APP_URL.replace(/\/+$/, "");
-
-                const linkRecuperacao =
-                    `${endereco}/alterar-senha?token=${token}`;
-
-                // Envia o e-mail
-                try {
-
-                    await transporter.sendMail({
-
-                        from: `"GardenHub" <${process.env.GMAIL_USER}>`,
-
-                        to: usuario.email,
-
-                        subject: "Recuperação de senha - GardenHub",
-
-                        text: `
-Olá!
-
-Recebemos uma solicitação para redefinir sua senha no GardenHub.
-
-Acesse o link abaixo para criar uma nova senha:
-
-${linkRecuperacao}
-
-Este link é válido por 15 minutos e poderá ser utilizado apenas uma vez.
-
-Se você não solicitou essa alteração, ignore este e-mail.
-
-GardenHub
-                        `,
-
-                        html: `
-                            <div style="
-                                font-family: Arial, sans-serif;
-                                max-width: 600px;
-                                margin: auto;
-                                padding: 30px;
-                                text-align: center;
-                                background: #f5f5f5;
-                                border-radius: 12px;
-                            ">
-
-                                <h2 style="color: #376b45;">
-                                    Recuperação de senha
-                                </h2>
-
-                                <p>
-                                    Recebemos uma solicitação para redefinir
-                                    sua senha no GardenHub.
-                                </p>
-
-                                <p>
-                                    Clique no botão abaixo para criar
-                                    uma nova senha:
-                                </p>
-
-                                <a
-                                    href="${linkRecuperacao}"
-                                    style="
-                                        display: inline-block;
-                                        padding: 14px 25px;
-                                        background: #376b45;
-                                        color: white;
-                                        text-decoration: none;
-                                        border-radius: 8px;
-                                    "
-                                >
-                                    Criar nova senha
-                                </a>
-
-                                <p style="margin-top: 25px;">
-                                    Este link expira em 15 minutos e só
-                                    pode ser utilizado uma vez.
-                                </p>
-
-                                <p>
-                                    Se você não solicitou essa alteração,
-                                    ignore este e-mail.
-                                </p>
-
-                                <p style="color: #777;">
-                                    GardenHub
-                                </p>
-
-                            </div>
-                        `
-                    });
-
-                } catch (erroEmail) {
-
-                    console.error(
-                        "Erro ao enviar e-mail:",
-                        erroEmail
-                    );
-
-                    // Remove o token se o envio falhar
-                    await pool.query(
-                        `DELETE FROM tokens_recuperacao
-                         WHERE token_hash = ?`,
-                        [tokenHash]
-                    );
-
-                    return enviarTexto(
-                        res,
-                        "Não foi possível enviar o e-mail. Tente novamente mais tarde.",
-                        500
-                    );
-                }
-
-                return enviarTexto(
-                    res,
-                    mensagem,
-                    200
-                );
-
-            } catch (erro) {
-
-                console.error(
-                    "Erro na recuperação de senha:",
-                    erro
-                );
-
-                return enviarTexto(
-                    res,
-                    "Erro ao solicitar recuperação de senha.",
-                    500
-                );
-            }
+        if (usuarios.length === 0) {
+            res.writeHead(404);
+            return res.end("E-mail não encontrado.");
         }
 
+        const destino =
+            `/alterar-senha?email=${encodeURIComponent(email)}`;
 
-        // ==========================================
-        // ALTERAR SENHA - GET
-        // ==========================================
+        res.writeHead(302, {
+            Location: destino
+        });
 
-        if (
-            metodo === "GET" &&
-            caminho === "/alterar-senha"
-        ) {
-            try {
+        return res.end();
 
-                const token = url.searchParams.get("token");
+    } catch (erro) {
+        console.error("Erro ao solicitar alteração:", erro);
 
-                if (
-                    !token ||
-                    !/^[a-f0-9]{64}$/i.test(token)
-                ) {
-                    return enviarTexto(
-                        res,
-                        "Link de recuperação inválido.",
-                        400
-                    );
-                }
+        res.writeHead(500);
+        return res.end("Erro ao processar solicitação.");
+    }
+}
 
-                const tokenHash = gerarHashToken(token);
 
-                // Verifica se o token existe e está válido
-                const [tokens] = await pool.query(
-                    `SELECT id
-                     FROM tokens_recuperacao
-                     WHERE token_hash = ?
-                     AND expiracao > NOW()
-                     AND utilizado = FALSE
-                     LIMIT 1`,
-                    [tokenHash]
-                );
+// ========================================
+// ALTERAR SENHA
+// ========================================
 
-                if (tokens.length === 0) {
-                    return enviarTexto(
-                        res,
-                        "Este link de recuperação é inválido, expirou ou já foi utilizado.",
-                        400
-                    );
-                }
+// Abrir página
+if (req.method === "GET" && url.pathname === "/alterar-senha") {
+    const email = url.searchParams.get("email");
 
-                // Exibe a tela de alteração de senha
-                return enviarHTML(
-                    res,
-                    view.novaSenha(token)
-                );
+    if (!email) {
+        res.writeHead(302, {
+            Location: "/esqueceu-senha"
+        });
 
-            } catch (erro) {
+        return res.end();
+    }
 
-                console.error(
-                    "Erro ao validar token:",
-                    erro
-                );
+    res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8"
+    });
 
-                return enviarTexto(
-                    res,
-                    "Erro ao verificar o link de recuperação.",
-                    500
-                );
-            }
+    return res.end(view.alterarSenha(email));
+}
+
+
+// Receber nova senha
+if (req.method === "POST" && url.pathname === "/alterar-senha") {
+    try {
+        const dados = await receberDados(req);
+
+        const email = dados.email?.trim().toLowerCase();
+        const senha = dados.senha;
+        const confirmarSenha = dados.confirmarSenha;
+
+        if (!email || !senha || !confirmarSenha) {
+            res.writeHead(400);
+            return res.end("Preencha todos os campos.");
         }
 
-
-        // ==========================================
-        // ALTERAR SENHA - POST
-        // ==========================================
-
-        if (
-            metodo === "POST" &&
-            caminho === "/alterar-senha"
-        ) {
-            let conexao;
-
-            try {
-
-                const dados = await lerFormulario(req);
-
-                const token = String(
-                    dados.get("token") || ""
-                );
-
-                const novaSenha = String(
-                    dados.get("nova_senha") || ""
-                );
-
-                const confirmarSenha = String(
-                    dados.get("confirmar_senha") || ""
-                );
-
-                // Verifica campos
-                if (
-                    !token ||
-                    !novaSenha ||
-                    !confirmarSenha
-                ) {
-                    return enviarTexto(
-                        res,
-                        "Preencha todos os campos.",
-                        400
-                    );
-                }
-
-                // Verifica formato do token
-                if (!/^[a-f0-9]{64}$/i.test(token)) {
-                    return enviarTexto(
-                        res,
-                        "Token inválido.",
-                        400
-                    );
-                }
-
-                // Verifica tamanho da senha
-                if (novaSenha.length < 8) {
-                    return enviarTexto(
-                        res,
-                        "A senha deve possuir pelo menos 8 caracteres.",
-                        400
-                    );
-                }
-
-                // Confirma se as senhas são iguais
-                if (novaSenha !== confirmarSenha) {
-                    return enviarTexto(
-                        res,
-                        "As senhas não coincidem.",
-                        400
-                    );
-                }
-
-                const tokenHash = gerarHashToken(token);
-
-                // Inicia transação
-                conexao = await pool.getConnection();
-
-                await conexao.beginTransaction();
-
-                // Busca e bloqueia o token
-                const [tokens] = await conexao.query(
-                    `SELECT id, usuario_id
-                     FROM tokens_recuperacao
-                     WHERE token_hash = ?
-                     AND expiracao > NOW()
-                     AND utilizado = FALSE
-                     LIMIT 1
-                     FOR UPDATE`,
-                    [tokenHash]
-                );
-
-                if (tokens.length === 0) {
-
-                    await conexao.rollback();
-
-                    return enviarTexto(
-                        res,
-                        "Este link de recuperação é inválido, expirou ou já foi utilizado.",
-                        400
-                    );
-                }
-
-                const tokenBanco = tokens[0];
-
-                // Criptografa a nova senha
-                const senhaHash = await bcrypt.hash(
-                    novaSenha,
-                    10
-                );
-
-                // Atualiza a senha do usuário
-                await conexao.query(
-                    `UPDATE usuario
-                     SET senha = ?
-                     WHERE id = ?`,
-                    [
-                        senhaHash,
-                        tokenBanco.usuario_id
-                    ]
-                );
-
-                // Marca o token como utilizado
-                await conexao.query(
-                    `UPDATE tokens_recuperacao
-                     SET utilizado = TRUE
-                     WHERE id = ?`,
-                    [tokenBanco.id]
-                );
-
-                // Finaliza transação
-                await conexao.commit();
-
-                // Redireciona para a tela de sucesso
-                return redirecionar(
-                    res,
-                    "/senha-alterada"
-                );
-
-            } catch (erro) {
-
-                if (conexao) {
-                    await conexao.rollback();
-                }
-
-                console.error(
-                    "Erro ao alterar senha:",
-                    erro
-                );
-
-                return enviarTexto(
-                    res,
-                    "Erro ao atualizar senha.",
-                    500
-                );
-
-            } finally {
-
-                if (conexao) {
-                    conexao.release();
-                }
-            }
+        if (senha.length < 6) {
+            res.writeHead(400);
+            return res.end("A senha deve ter pelo menos 6 caracteres.");
         }
 
-
-        // ==========================================
-        // SENHA ALTERADA - GET
-        // ==========================================
-
-        if (
-            metodo === "GET" &&
-            caminho === "/senha-alterada"
-        ) {
-            return enviarHTML(
-                res,
-                view.senhaAlterada()
-            );
+        if (senha !== confirmarSenha) {
+            res.writeHead(400);
+            return res.end("As senhas não coincidem.");
         }
 
+        const [usuarios] = await pool.execute(
+            "SELECT id FROM usuario WHERE email = ?",
+            [email]
+        );
+
+        if (usuarios.length === 0) {
+            res.writeHead(404);
+            return res.end("Usuário não encontrado.");
+        }
+
+        const senhaHash = await bcrypt.hash(senha, 10);
+
+        await pool.execute(
+            "UPDATE usuario SET senha = ? WHERE email = ?",
+            [senhaHash, email]
+        );
+
+        res.writeHead(302, {
+            Location: "/senha-alterada"
+        });
+
+        return res.end();
+
+    } catch (erro) {
+        console.error("Erro ao alterar senha:", erro);
+
+        res.writeHead(500);
+        return res.end("Erro ao alterar a senha.");
+    }
+}
+
+
+// ========================================
+// SENHA ALTERADA
+// ========================================
+
+if (req.method === "GET" && url.pathname === "/senha-alterada") {
+    res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8"
+    });
+
+    return res.end(view.senhaAlterada());
+}
 
 
 
