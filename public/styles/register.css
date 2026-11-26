@@ -2,6 +2,8 @@ body{
   font-family: "Braah One", sans-serif;
   font-weight: 400;
   font-style: normal;
+  width: 100vw;
+  height: 100vh;
 }
 
 .section-register{
@@ -13,7 +15,7 @@ body{
 
 .img-register{
     width: 60%;
-    height: 945px;
+    height: 100%;
     object-fit: cover;
 }
 
@@ -123,7 +125,7 @@ body{
 }
 
 .btn-view-senhas{
-    background-image: url("../assets/icons/Vector.png");
+    background-image: url("../assets/icons/Vector.png") !important;
 }
 
 .class-input::placeholder{
