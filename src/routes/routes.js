@@ -3,8 +3,19 @@ import { pool } from "../database/db.js";
 import * as view from "../views/views.js";
 import bcrypt from "bcrypt";
 import { randomUUID } from "node:crypto";
+import { randomBytes, createHash } from "node:crypto";
+import { transporter } from "../database/email.js";
 
-//O que eu entendi, FORM = ação de troca de página (login, cadastro); FETCH() e JSON = Ação na mesma página, sem troca de página (explorar, suas plantas, admin, feed).
+//Verificar esqueceu a senha
+//Páginas que falta -> Fedd, Meu Jardim Suas Plantas e Admin
+
+function gerarHashToken(token) {
+    return createHash("sha256")
+        .update(token)
+        .digest("hex");
+}
+
+
 export async function diminuirSaude(plantaId) {
     try {
         const [plantas] = await pool.query(
@@ -622,166 +633,476 @@ export async function routes(req, res) {
 
 
 
-        if (
-    metodo === "GET" &&
-    caminho === "/esqueceu-senha"
-) {
-    return enviarHTML(
-        res,
-        view.esqueceuSenha()
-    );
-}
-if (
-    metodo === "POST" &&
-    caminho === "/esqueceu-senha"
-) {
-    try {
-
-        const dados = await lerFormulario(req);
-
-        const email = limparTexto(
-            dados.get("email")
-        ).toLowerCase();
-
-        if (!email) {
-            return enviarTexto(
-                res,
-                "Informe seu e-mail.",
-                400
-            );
-        }
-
-        const [usuarios] = await pool.query(
-            `SELECT id, email
-             FROM usuario
-             WHERE email = ?`,
-            [email]
-        );
-
-        if (usuarios.length === 0) {
-            return enviarTexto(
-                res,
-                "E-mail não cadastrado.",
-                404
-            );
-        }
-
-        return enviarHTML(
-            res,
-            view.novaSenha(email)
-        );
-
-    } catch (erro) {
-
-        console.error(erro);
-
-        return enviarTexto(
-            res,
-            "Erro ao verificar e-mail.",
-            500
-        );
-    }
-}
-if (
-    metodo === "POST" &&
-    caminho === "/alterar-senha"
-) {
-    try {
-
-        const dados = await lerFormulario(req);
-
-        const email = limparTexto(
-            dados.get("email")
-        ).toLowerCase();
-
-        const novaSenha = dados.get("nova_senha");
-
-        const confirmarSenha = dados.get("confirmar_senha");
+        
+        // ==========================================
+        // ESQUECEU A SENHA - GET
+        // ==========================================
 
         if (
-            !email ||
-            !novaSenha ||
-            !confirmarSenha
+            metodo === "GET" &&
+            caminho === "/esqueceu-senha"
         ) {
-            return enviarTexto(
+            return enviarHTML(
                 res,
-                "Preencha todos os campos.",
-                400
+                view.esqueceuSenha()
             );
         }
 
-        if (novaSenha.length < 8) {
-            return enviarTexto(
+
+        // ==========================================
+        // ESQUECEU A SENHA - POST
+        // ==========================================
+
+        if (
+            metodo === "POST" &&
+            caminho === "/esqueceu-senha"
+        ) {
+            try {
+
+                const dados = await lerFormulario(req);
+
+                const email = limparTexto(
+                    dados.get("email")
+                ).toLowerCase();
+
+                if (!email) {
+                    return enviarTexto(
+                        res,
+                        "Informe seu e-mail.",
+                        400
+                    );
+                }
+
+                const mensagem =
+                    "Se o e-mail estiver cadastrado, você receberá um link de recuperação.";
+
+                // Procura o usuário pelo e-mail
+                const [usuarios] = await pool.query(
+                    `SELECT id, email
+                     FROM usuario
+                     WHERE email = ?
+                     LIMIT 1`,
+                    [email]
+                );
+
+                // Não revela se o e-mail está cadastrado
+                if (usuarios.length === 0) {
+                    return enviarTexto(
+                        res,
+                        mensagem,
+                        200
+                    );
+                }
+
+                const usuario = usuarios[0];
+
+                // Verifica se APP_URL está configurado
+                if (!process.env.APP_URL) {
+                    throw new Error(
+                        "APP_URL não está configurado no arquivo .env."
+                    );
+                }
+
+                // Gera token aleatório
+                const token = randomBytes(32).toString("hex");
+
+                // Gera hash SHA-256 do token
+                const tokenHash = gerarHashToken(token);
+
+                // Remove tokens anteriores do usuário
+                await pool.query(
+                    `DELETE FROM tokens_recuperacao
+                     WHERE usuario_id = ?`,
+                    [usuario.id]
+                );
+
+                // Salva o hash do token no banco
+                await pool.query(
+                    `INSERT INTO tokens_recuperacao
+                     (usuario_id, token_hash, expiracao, utilizado)
+                     VALUES (
+                         ?,
+                         ?,
+                         DATE_ADD(NOW(), INTERVAL 15 MINUTE),
+                         FALSE
+                     )`,
+                    [
+                        usuario.id,
+                        tokenHash
+                    ]
+                );
+
+                // Monta o link de recuperação
+                const endereco = process.env.APP_URL.replace(/\/+$/, "");
+
+                const linkRecuperacao =
+                    `${endereco}/alterar-senha?token=${token}`;
+
+                // Envia o e-mail
+                try {
+
+                    await transporter.sendMail({
+
+                        from: `"GardenHub" <${process.env.GMAIL_USER}>`,
+
+                        to: usuario.email,
+
+                        subject: "Recuperação de senha - GardenHub",
+
+                        text: `
+Olá!
+
+Recebemos uma solicitação para redefinir sua senha no GardenHub.
+
+Acesse o link abaixo para criar uma nova senha:
+
+${linkRecuperacao}
+
+Este link é válido por 15 minutos e poderá ser utilizado apenas uma vez.
+
+Se você não solicitou essa alteração, ignore este e-mail.
+
+GardenHub
+                        `,
+
+                        html: `
+                            <div style="
+                                font-family: Arial, sans-serif;
+                                max-width: 600px;
+                                margin: auto;
+                                padding: 30px;
+                                text-align: center;
+                                background: #f5f5f5;
+                                border-radius: 12px;
+                            ">
+
+                                <h2 style="color: #376b45;">
+                                    Recuperação de senha
+                                </h2>
+
+                                <p>
+                                    Recebemos uma solicitação para redefinir
+                                    sua senha no GardenHub.
+                                </p>
+
+                                <p>
+                                    Clique no botão abaixo para criar
+                                    uma nova senha:
+                                </p>
+
+                                <a
+                                    href="${linkRecuperacao}"
+                                    style="
+                                        display: inline-block;
+                                        padding: 14px 25px;
+                                        background: #376b45;
+                                        color: white;
+                                        text-decoration: none;
+                                        border-radius: 8px;
+                                    "
+                                >
+                                    Criar nova senha
+                                </a>
+
+                                <p style="margin-top: 25px;">
+                                    Este link expira em 15 minutos e só
+                                    pode ser utilizado uma vez.
+                                </p>
+
+                                <p>
+                                    Se você não solicitou essa alteração,
+                                    ignore este e-mail.
+                                </p>
+
+                                <p style="color: #777;">
+                                    GardenHub
+                                </p>
+
+                            </div>
+                        `
+                    });
+
+                } catch (erroEmail) {
+
+                    console.error(
+                        "Erro ao enviar e-mail:",
+                        erroEmail
+                    );
+
+                    // Remove o token se o envio falhar
+                    await pool.query(
+                        `DELETE FROM tokens_recuperacao
+                         WHERE token_hash = ?`,
+                        [tokenHash]
+                    );
+
+                    return enviarTexto(
+                        res,
+                        "Não foi possível enviar o e-mail. Tente novamente mais tarde.",
+                        500
+                    );
+                }
+
+                return enviarTexto(
+                    res,
+                    mensagem,
+                    200
+                );
+
+            } catch (erro) {
+
+                console.error(
+                    "Erro na recuperação de senha:",
+                    erro
+                );
+
+                return enviarTexto(
+                    res,
+                    "Erro ao solicitar recuperação de senha.",
+                    500
+                );
+            }
+        }
+
+
+        // ==========================================
+        // ALTERAR SENHA - GET
+        // ==========================================
+
+        if (
+            metodo === "GET" &&
+            caminho === "/alterar-senha"
+        ) {
+            try {
+
+                const token = url.searchParams.get("token");
+
+                if (
+                    !token ||
+                    !/^[a-f0-9]{64}$/i.test(token)
+                ) {
+                    return enviarTexto(
+                        res,
+                        "Link de recuperação inválido.",
+                        400
+                    );
+                }
+
+                const tokenHash = gerarHashToken(token);
+
+                // Verifica se o token existe e está válido
+                const [tokens] = await pool.query(
+                    `SELECT id
+                     FROM tokens_recuperacao
+                     WHERE token_hash = ?
+                     AND expiracao > NOW()
+                     AND utilizado = FALSE
+                     LIMIT 1`,
+                    [tokenHash]
+                );
+
+                if (tokens.length === 0) {
+                    return enviarTexto(
+                        res,
+                        "Este link de recuperação é inválido, expirou ou já foi utilizado.",
+                        400
+                    );
+                }
+
+                // Exibe a tela de alteração de senha
+                return enviarHTML(
+                    res,
+                    view.novaSenha(token)
+                );
+
+            } catch (erro) {
+
+                console.error(
+                    "Erro ao validar token:",
+                    erro
+                );
+
+                return enviarTexto(
+                    res,
+                    "Erro ao verificar o link de recuperação.",
+                    500
+                );
+            }
+        }
+
+
+        // ==========================================
+        // ALTERAR SENHA - POST
+        // ==========================================
+
+        if (
+            metodo === "POST" &&
+            caminho === "/alterar-senha"
+        ) {
+            let conexao;
+
+            try {
+
+                const dados = await lerFormulario(req);
+
+                const token = String(
+                    dados.get("token") || ""
+                );
+
+                const novaSenha = String(
+                    dados.get("nova_senha") || ""
+                );
+
+                const confirmarSenha = String(
+                    dados.get("confirmar_senha") || ""
+                );
+
+                // Verifica campos
+                if (
+                    !token ||
+                    !novaSenha ||
+                    !confirmarSenha
+                ) {
+                    return enviarTexto(
+                        res,
+                        "Preencha todos os campos.",
+                        400
+                    );
+                }
+
+                // Verifica formato do token
+                if (!/^[a-f0-9]{64}$/i.test(token)) {
+                    return enviarTexto(
+                        res,
+                        "Token inválido.",
+                        400
+                    );
+                }
+
+                // Verifica tamanho da senha
+                if (novaSenha.length < 8) {
+                    return enviarTexto(
+                        res,
+                        "A senha deve possuir pelo menos 8 caracteres.",
+                        400
+                    );
+                }
+
+                // Confirma se as senhas são iguais
+                if (novaSenha !== confirmarSenha) {
+                    return enviarTexto(
+                        res,
+                        "As senhas não coincidem.",
+                        400
+                    );
+                }
+
+                const tokenHash = gerarHashToken(token);
+
+                // Inicia transação
+                conexao = await pool.getConnection();
+
+                await conexao.beginTransaction();
+
+                // Busca e bloqueia o token
+                const [tokens] = await conexao.query(
+                    `SELECT id, usuario_id
+                     FROM tokens_recuperacao
+                     WHERE token_hash = ?
+                     AND expiracao > NOW()
+                     AND utilizado = FALSE
+                     LIMIT 1
+                     FOR UPDATE`,
+                    [tokenHash]
+                );
+
+                if (tokens.length === 0) {
+
+                    await conexao.rollback();
+
+                    return enviarTexto(
+                        res,
+                        "Este link de recuperação é inválido, expirou ou já foi utilizado.",
+                        400
+                    );
+                }
+
+                const tokenBanco = tokens[0];
+
+                // Criptografa a nova senha
+                const senhaHash = await bcrypt.hash(
+                    novaSenha,
+                    10
+                );
+
+                // Atualiza a senha do usuário
+                await conexao.query(
+                    `UPDATE usuario
+                     SET senha = ?
+                     WHERE id = ?`,
+                    [
+                        senhaHash,
+                        tokenBanco.usuario_id
+                    ]
+                );
+
+                // Marca o token como utilizado
+                await conexao.query(
+                    `UPDATE tokens_recuperacao
+                     SET utilizado = TRUE
+                     WHERE id = ?`,
+                    [tokenBanco.id]
+                );
+
+                // Finaliza transação
+                await conexao.commit();
+
+                // Redireciona para a tela de sucesso
+                return redirecionar(
+                    res,
+                    "/senha-alterada"
+                );
+
+            } catch (erro) {
+
+                if (conexao) {
+                    await conexao.rollback();
+                }
+
+                console.error(
+                    "Erro ao alterar senha:",
+                    erro
+                );
+
+                return enviarTexto(
+                    res,
+                    "Erro ao atualizar senha.",
+                    500
+                );
+
+            } finally {
+
+                if (conexao) {
+                    conexao.release();
+                }
+            }
+        }
+
+
+        // ==========================================
+        // SENHA ALTERADA - GET
+        // ==========================================
+
+        if (
+            metodo === "GET" &&
+            caminho === "/senha-alterada"
+        ) {
+            return enviarHTML(
                 res,
-                "A senha deve possuir pelo menos 8 caracteres.",
-                400
+                view.senhaAlterada()
             );
         }
 
-        if (novaSenha !== confirmarSenha) {
-            return enviarTexto(
-                res,
-                "As senhas não coincidem.",
-                400
-            );
-        }
-
-        const [usuarios] = await pool.query(
-            `SELECT id
-             FROM usuario
-             WHERE email = ?`,
-            [email]
-        );
-
-        if (usuarios.length === 0) {
-            return enviarTexto(
-                res,
-                "Usuário não encontrado.",
-                404
-            );
-        }
-
-        const senhaHash = await bcrypt.hash(
-            novaSenha,
-            10
-        );
-
-        await pool.query(
-            `UPDATE usuario
-             SET senha = ?
-             WHERE id = ?`,
-            [
-                senhaHash,
-                usuarios[0].id
-            ]
-        );
-
-        res.writeHead(302, {
-            Location: "/senha-alterada"
-        });
-
-        return res.end();
-
-    } catch (erro) {
-
-        console.error(erro);
-
-        return enviarTexto(
-            res,
-            "Erro ao atualizar senha.",
-            500
-        );
-    }
-}
-if (
-    metodo === "GET" &&
-    caminho === "/senha-alterada"
-) {
-    return enviarHTML(
-        res,
-        view.senhaAlterada()
-    );
-}
 
 
 
@@ -1179,7 +1500,6 @@ if (
 
         sql += " ORDER BY explorePlanta ASC";
 
-        // Buscar plantas para a tabela principal
         const [plantas] = await pool.query(
             sql,
             params
@@ -1192,7 +1512,6 @@ if (
 
         if (mostrarRecomendacoes) {
 
-            // Buscar respostas do usuário
             const [pesquisas] = await pool.query(
                 `SELECT
                     resposta1,
@@ -1210,7 +1529,6 @@ if (
 
                 const pesquisa = pesquisas[0];
 
-                // Transformar tempo disponível em manutenção
                 let manutencao;
 
                 if (pesquisa.resposta3 === "Pouco tempo") {
@@ -1228,7 +1546,7 @@ if (
                     manutencao = "Alta";
                 }
 
-                // Buscar todas as plantas e suas características
+
                 const [todasPlantas] = await pool.query(
                     `SELECT
                         id,
@@ -1243,12 +1561,12 @@ if (
                      FROM explorar`
                 );
 
-                // Calcular compatibilidade
+
                 recomendadas = todasPlantas.map(planta => {
 
                     let pontuacao = 0;
 
-                    // Verificar ambiente
+
                     const ambientes = (planta.ambientes || "")
                         .split(",")
                         .map(item => item.trim());
@@ -1259,7 +1577,6 @@ if (
                         pontuacao += 1;
                     }
 
-                    // Verificar iluminação
                     const iluminacoes = (planta.iluminacoes || "")
                         .split(",")
                         .map(item => item.trim());
@@ -1270,14 +1587,14 @@ if (
                         pontuacao += 1;
                     }
 
-                    // Verificar manutenção
+
                     if (
                         planta.manutencao === manutencao
                     ) {
                         pontuacao += 1;
                     }
 
-                    // Verificar preferência
+
                     if (
                         planta.preferencia === pesquisa.resposta4
                     ) {
@@ -1291,13 +1608,11 @@ if (
 
                 })
 
-                // Manter apenas plantas compatíveis
+
                 .filter(planta => planta.pontuacao > 0)
 
-                // Ordenar da maior para a menor pontuação
                 .sort((a, b) => b.pontuacao - a.pontuacao)
 
-                // Mostrar no máximo 10 plantas
                 .slice(0, 10);
 
                 console.log(
@@ -1924,149 +2239,290 @@ if (
 
 
 
-        if (metodo === "GET" && caminho === "/perfil") {
-            if (!exigirLogin(res, usuario)) return;
 
-            const [[plantas]] = await pool.query(
-                `SELECT COUNT(*) AS total
-                 FROM plantas
-                 WHERE usuario_id = ?`,
-                [usuario.id]
-            );
 
-            const [[posts]] = await pool.query(
-                `SELECT COUNT(*) AS total
-                 FROM posts
-                 WHERE usuario_id = ?`,
-                [usuario.id]
-            );
+if (metodo === "GET" && caminho === "/perfil") {
 
-            const [[curtidas]] = await pool.query(
-                `SELECT COUNT(*) AS total
-                 FROM curtidas c
-                 INNER JOIN posts p
-                    ON p.id = c.post_id
-                 WHERE p.usuario_id = ?`,
-                [usuario.id]
-            );
+    if (!exigirLogin(res, usuario)) return;
 
-            return enviarHTML(
+    // =====================================
+    // 1. DADOS DO USUÁRIO
+    // =====================================
+
+    const [[dadosUsuario]] = await pool.query(
+        `SELECT
+            id,
+            nome,
+            email,
+            sobreMim
+         FROM usuario
+         WHERE id = ?`,
+        [usuario.id]
+    );
+
+    // =====================================
+    // 2. QUANTIDADE DE PLANTAS
+    // =====================================
+
+    const [[plantas]] = await pool.query(
+        `SELECT COUNT(*) AS total
+         FROM plantas
+         WHERE usuario_id = ?`,
+        [usuario.id]
+    );
+
+    // =====================================
+    // 3. QUANTIDADE DE POSTS
+    // =====================================
+
+    const [[posts]] = await pool.query(
+        `SELECT COUNT(*) AS total
+         FROM posts
+         WHERE usuario_id = ?`,
+        [usuario.id]
+    );
+
+    // =====================================
+    // 4. QUANTIDADE DE CURTIDAS
+    // =====================================
+
+    const [[curtidas]] = await pool.query(
+        `SELECT COUNT(*) AS total
+         FROM curtidas c
+         INNER JOIN posts p
+            ON p.id = c.post_id
+         WHERE p.usuario_id = ?`,
+        [usuario.id]
+    );
+
+    // =====================================
+    // 5. PLANTAS DO USUÁRIO
+    // =====================================
+
+    const [minhasPlantas] = await pool.query(
+        `SELECT
+            id,
+            nomePlanta,
+            apelidoPlanta,
+            tipo,
+            saude
+         FROM plantas
+         WHERE usuario_id = ?
+         ORDER BY id DESC`,
+        [usuario.id]
+    );
+
+    // =====================================
+    // 6. PUBLICAÇÕES DO USUÁRIO
+    // =====================================
+
+    const [minhasPublicacoes] = await pool.query(
+        `SELECT
+            p.id,
+            p.descricao,
+            p.dataPost,
+            p.planta_id,
+            pl.nomePlanta
+         FROM posts p
+         LEFT JOIN plantas pl
+            ON pl.id = p.planta_id
+         WHERE p.usuario_id = ?
+         ORDER BY p.id DESC`,
+        [usuario.id]
+    );
+
+    // =====================================
+    // 7. ENVIAR DADOS PARA O VIEWS.JS
+    // =====================================
+
+    if (!dadosUsuario) {
+        return enviarTexto(
+            res,
+            "Usuário não encontrado.",
+            404
+        );
+    }
+
+    return enviarHTML(
+        res,
+        view.perfil({
+
+            ...dadosUsuario,
+
+            totalPlantas: plantas.total,
+
+            totalPosts: posts.total,
+
+            totalCurtidas: curtidas.total,
+
+            minhasPlantas: minhasPlantas,
+
+            minhasPublicacoes: minhasPublicacoes
+
+        })
+    );
+
+}
+
+
+        
+
+if (metodo === "POST" && caminho === "/perfil/editar") {
+
+    if (!exigirLogin(res, usuario)) return;
+
+    const dados = await lerFormulario(req);
+
+    // =====================================
+    // 1. RECEBER OS DADOS
+    // =====================================
+
+    const nome = limparTexto(
+        dados.get("nome")
+    );
+
+    const email = limparTexto(
+        dados.get("email")
+    ).toLowerCase();
+
+    const sobreMim = limparTexto(
+        dados.get("sobreMim") || ""
+    );
+
+    const senha = dados.get("senha") || "";
+
+    // =====================================
+    // 2. VALIDAR NOME
+    // =====================================
+
+    if (!nome) {
+
+        return enviarTexto(
+            res,
+            "O nome é obrigatório.",
+            400
+        );
+
+    }
+
+    // =====================================
+    // 3. VALIDAR EMAIL
+    // =====================================
+
+    if (
+        !email ||
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+    ) {
+
+        return enviarTexto(
+            res,
+            "Informe um e-mail válido.",
+            400
+        );
+
+    }
+
+    // =====================================
+    // 4. VALIDAR TAMANHO DOS CAMPOS
+    // =====================================
+
+    if (
+        nome.length > 100 ||
+        email.length > 100 ||
+        sobreMim.length > 1000
+    ) {
+
+        return enviarTexto(
+            res,
+            "Um dos campos ultrapassou o limite permitido.",
+            400
+        );
+
+    }
+
+    // =====================================
+    // 5. VALIDAR SENHA
+    // =====================================
+
+    if (senha && senha.length < 6) {
+
+        return enviarTexto(
+            res,
+            "A senha deve ter pelo menos 6 caracteres.",
+            400
+        );
+
+    }
+
+    // =====================================
+    // 6. PREPARAR ATUALIZAÇÃO
+    // =====================================
+
+    const campos = [
+        "nome = ?",
+        "email = ?",
+        "sobreMim = ?"
+    ];
+
+    const valores = [
+        nome,
+        email,
+        sobreMim
+    ];
+
+    // =====================================
+    // 7. ATUALIZAR SENHA SE PREENCHIDA
+    // =====================================
+
+    if (senha) {
+
+        const senhaHash = await bcrypt.hash(senha, 10);
+
+        campos.push("senha = ?");
+
+        valores.push(senhaHash);
+
+    }
+
+    valores.push(usuario.id);
+
+    // =====================================
+    // 8. ATUALIZAR NO MYSQL
+    // =====================================
+
+    try {
+
+        await pool.query(
+            `UPDATE usuario
+             SET ${campos.join(", ")}
+             WHERE id = ?`,
+            valores
+        );
+
+    } catch (erro) {
+
+        if (erro.code === "ER_DUP_ENTRY") {
+
+            return enviarTexto(
                 res,
-                view.perfil({
-                    ...usuario,
-                    totalPlantas: plantas.total,
-                    totalPosts: posts.total,
-                    totalCurtidas: curtidas.total
-                })
-            );
-        }
-
-
-        if (
-            metodo === "GET" &&
-            caminho === "/perfil/configuracoes"
-        ) {
-            if (!exigirLogin(res, usuario)) return;
-
-            return enviarHTML(
-                res,
-                view.configuracoes(usuario)
-            );
-        }
-
-
-
-        if (
-            metodo === "POST" &&
-            caminho === "/perfil/configuracoes"
-        ) {
-            if (!exigirLogin(res, usuario)) return;
-
-            const dados = await lerFormulario(req);
-
-            const nome = limparTexto(
-                dados.get("nome")
+                "Este e-mail já está cadastrado.",
+                409
             );
 
-            const email = limparTexto(
-                dados.get("email")
-            ).toLowerCase();
-
-            const senha = dados.get("senha") || "";
-
-            if (!nome) {
-                return enviarTexto(
-                    res,
-                    "O nome é obrigatório.",
-                    400
-                );
-            }
-
-            if (nome.length > 100 || email.length > 100) {
-                return enviarTexto(
-                    res,
-                    "Nome ou e-mail ultrapassou o limite permitido.",
-                    400
-                );
-            }
-
-            if (
-                email &&
-                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-            ) {
-                return enviarTexto(
-                    res,
-                    "Informe um e-mail válido.",
-                    400
-                );
-            }
-
-            if (senha && senha.length < 6) {
-                return enviarTexto(
-                    res,
-                    "A senha deve ter pelo menos 6 caracteres.",
-                    400
-                );
-            }
-
-            const campos = ["nome = ?"];
-            const valores = [nome];
-
-            if (email) {
-                campos.push("email = ?");
-                valores.push(email);
-            }
-
-            if (senha) {
-                const senhaHash = await bcrypt.hash(senha, 10);
-
-                campos.push("senha = ?");
-                valores.push(senhaHash);
-            }
-
-            valores.push(usuario.id);
-
-            try {
-                await pool.query(
-                    `UPDATE usuario
-                     SET ${campos.join(", ")}
-                     WHERE id = ?`,
-                    valores
-                );
-            } catch (erro) {
-                if (erro.code === "ER_DUP_ENTRY") {
-                    return enviarTexto(
-                        res,
-                        "Este e-mail já está cadastrado.",
-                        409
-                    );
-                }
-
-                throw erro;
-            }
-
-            return redirecionar(res, "/perfil");
         }
+
+        throw erro;
+
+    }
+
+    // =====================================
+    // 9. VOLTAR PARA O PERFIL
+    // =====================================
+
+    return redirecionar(res, "/perfil");
+
+}
+
 
 
 

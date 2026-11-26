@@ -61,19 +61,19 @@ export function home() {
     <div class="carrossel-plantas">
         <div class="div-rotacao-cards">
             <div class="class-card">
-                <img src="/assets/images/Rectangle-438.png" alt="" class="img-card-plantas">
+                <img src="/assets/images/jiboia.png" alt="" class="img-card-plantas">
                 <p class="p-card-plantas">Jiboia</p>
             </div>
             <div class="class-card" id="card2">
-                <img src="/assets/images/Rectangle-438.png" alt=""class="img-card-plantas">
+                <img src="/assets/images/jiboia.png" alt=""class="img-card-plantas">
                 <p class="p-card-plantas">Jiboia</p>
             </div>
             <div class="class-card">
-                <img src="/assets/images/Rectangle-438.png" alt=""class="img-card-plantas">
+                <img src="/assets/images/jiboia.png" alt=""class="img-card-plantas">
                 <p class="p-card-plantas">Jiboia</p>
             </div>
             <div class="class-card">
-                <img src="/assets/images/Rectangle-438.png" alt=""class="img-card-plantas">
+                <img src="/assets/images/jiboia.png" alt=""class="img-card-plantas">
                 <p class="p-card-plantas">Jiboia</p>
             </div>
         </div>
@@ -101,6 +101,53 @@ export function home() {
                     <img src="/assets/images/Vector.svg" alt="" class="img-btn-conhecer">
                 </div>
                 <a href="" class="btn-jardim">Meu Jardim</a>
+            </div>
+        </div>
+    </section>
+    <section class="section-footer">
+        <div class="div-img-logo-footer">
+            <a href="../pages/home.html">
+                <img src="../assets/images/img-logo-footer.svg" alt="">
+            </a>
+        </div>
+
+        <div class="div-info-footer">
+            <div class="div-bloco-footer">
+                <h1>Explore</h1>
+                <a href="#redirect-meujardim" class="a-footer">Meu Jardim</a>
+                <a href="#redirect-questionario" class="a-footer">Encontre sua planta</a>
+                <a href="#redirect-lojas-proximas" class="a-footer">Lojas próximas</a>
+                <a href="#redirect-comunidade" class="a-footer">Comunidade</a>
+                <a href="" class="a-footer">Ver perfil</a>
+            </div>
+
+            <div class="div-bloco-footer">
+                <h1>Nossas Redes</h1>
+                <a href="" class="a-redes-footer">
+                    <p class="a-footer">Instagram</p>
+                    <img src="" alt="">
+                </a>
+                <a href="" class="a-redes-footer">
+                    <p class="a-footer">Facebook</p>
+                    <img src="" alt="">
+                </a>
+                <a href="" class="a-redes-footer">
+                    <p class="a-footer">WhatsApp</p>
+                    <img src="" alt="">
+                </a>
+                <a href="" class="a-redes-footer">
+                    <p class="a-footer">Twitter</p>
+                    <img src="" alt="">
+                </a>
+            </div>
+
+            <div class="div-bloco-footer">
+                <h1>Receba atualizações</h1>
+                <p>Cadastre seu email para receber notificações sobre suas plantas e atualizações sobre a nossa plataforma.</p>
+                <div class="div-btn-footer">
+                    <input type="text" name="" id="" placeholder="Seu melhor email" class="input-footer">
+                    <a href="" class="a-enviar-footer">Enviar</a>
+                </div>
             </div>
         </div>
     </section>
@@ -309,73 +356,180 @@ export function cadastro() {
 
 export function esqueceuSenha() {
     return render(`
-        <h1>Esqueci minha senha</h1>
+        <section class="section-login">
 
-        <p>
-            Informe seu e-mail cadastrado para continuar.
-        </p>
+            <link rel="stylesheet" href="/styles/login.css">
+            <link rel="stylesheet" href="/styles/reset.css">
 
-        <form method="POST" action="/esqueceu-senha">
-
-            <input
-                type="email"
-                name="email"
-                placeholder="Seu e-mail"
-                required
+            <img
+                src="/assets/images/Rectangle 514.svg"
+                alt=""
+                class="img-login"
             >
 
-            <button type="submit">
-                Continuar
-            </button>
+            <div class="div-info-login">
 
-        </form>
+                <img
+                    src="/assets/images/GardenHub.svg"
+                    alt="GardenHub"
+                    class="img-logo-login"
+                >
 
-        <p>
-            ${link("/login", "Voltar ao login")}
-        </p>
-    `);
+                <h2 class="h2-frase">
+                    Esqueceu sua senha?
+                </h2>
+
+                <p class="p-descricao-login">
+                    Informe seu e-mail cadastrado.
+                    Enviaremos um link para você criar uma nova senha.
+                </p>
+
+               <form method="POST" action="/esqueceu-senha">
+
+    <input
+        type="email"
+        name="email"
+        required
+    >
+
+    <button type="submit">
+        Enviar link de recuperação
+    </button>
+
+</form>
+
+                <div class="div-criar-conta">
+
+                    <a href="/login">
+                        Voltar para o login
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+    `, "Esqueci minha senha - GardenHub");
 }
-export function novaSenha(email = "") {
+export function novaSenha(token = "") {
+
+    const tokenSeguro = String(token)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
     return render(`
-        <h1>Atualizar senha</h1>
+        <section class="section-login">
 
-        <form method="POST" action="/alterar-senha">
+            <link rel="stylesheet" href="/styles/login.css">
+            <link rel="stylesheet" href="/styles/reset.css">
 
-            <input
-                type="hidden"
-                name="email"
-                value="${escapeHTML(email)}"
+            <img
+                src="/assets/images/Rectangle 514.svg"
+                alt=""
+                class="img-login"
             >
 
-            <input
-                type="password"
-                name="nova_senha"
-                placeholder="Nova senha"
-                minlength="8"
-                required
-            >
+            <div class="div-info-login">
 
-            <input
-                type="password"
-                name="confirmar_senha"
-                placeholder="Confirmar nova senha"
-                minlength="8"
-                required
-            >
+                <img
+                    src="/assets/images/GardenHub.svg"
+                    alt="GardenHub"
+                    class="img-logo-login"
+                >
 
-            <button type="submit">
-                Atualizar senha
-            </button>
+                <h2 class="h2-frase">
+                    Crie uma nova senha
+                </h2>
 
-        </form>
-    `);
+                <p class="p-descricao-login">
+                    Digite sua nova senha e confirme para continuar.
+                </p>
+
+                <form method="POST" action="/alterar-senha">
+
+    <input
+        type="hidden"
+        name="token"
+        value="${token}"
+    >
+
+    <input
+        type="password"
+        name="nova_senha"
+        required
+    >
+
+    <input
+        type="password"
+        name="confirmar_senha"
+        required
+    >
+
+    <button type="submit">
+        Alterar senha
+    </button>
+
+</form>
+
+                <div class="div-criar-conta">
+
+                    <a href="/login">
+                        Voltar para o login
+                    </a>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <script src="/login.js" defer></script>
+    `, "Alterar senha - GardenHub");
 }
 export function senhaAlterada() {
-    return messagePage(
-        "Senha alterada!",
-        "Sua senha foi atualizada com sucesso.",
-        "/login"
-    );
+    return render(`
+        <section class="section-login">
+
+            <link rel="stylesheet" href="/styles/login.css">
+            <link rel="stylesheet" href="/styles/reset.css">
+
+            <img
+                src="/assets/images/Rectangle 514.svg"
+                alt=""
+                class="img-login"
+            >
+
+            <div class="div-info-login">
+
+                <img
+                    src="/assets/images/GardenHub.svg"
+                    alt="GardenHub"
+                    class="img-logo-login"
+                >
+
+                <h2 class="h2-frase">
+                    Senha alterada!
+                </h2>
+
+                <p class="p-descricao-login">
+                    Sua senha foi atualizada com sucesso.
+                    Agora você já pode entrar na sua conta.
+                </p>
+
+                <a
+                    href="/login"
+                    class="a-btn-entrar-login"
+                    style="text-decoration: none;"
+                >
+                    <p>Voltar para o login</p>
+                </a>
+
+            </div>
+
+        </section>
+    `, "Senha alterada - GardenHub");
 }
 
 export function homePage() {
@@ -1287,39 +1441,529 @@ export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
 }
 
 
-export function perfil(dados) {
+
+
+export function perfil(dados = {}) {
+
+    // Escapar informações para evitar HTML indevido
+    const escapar = (valor = "") => String(valor).replace(/[&<>"']/g, caractere => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[caractere]);
+
+    // Dados do usuário
+    const nome = escapar(dados.nome || "Usuário");
+    const email = escapar(dados.email || "");
+    const sobreMim = escapar(dados.sobreMim || "");
+
+    // Estatísticas
+    const totalPlantas = Number(dados.totalPlantas) || 0;
+    const totalPosts = Number(dados.totalPosts) || 0;
+    const totalCurtidas = Number(dados.totalCurtidas) || 0;
+
+    // Listas
+    const minhasPlantas = dados.minhasPlantas || [];
+    const minhasPublicacoes = dados.minhasPublicacoes || [];
 
     return render(`
-        <h1>
-            Perfil de ${escapeHTML(dados.nome)}
-        </h1>
 
-        <table border="1" cellpadding="6">
+        <link rel="stylesheet" href="/styles/reset.css">
+        <link rel="stylesheet" href="/styles/perfil.css">
 
-            <tr>
-                <th>Plantas</th>
-                <th>Posts</th>
-                <th>Curtidas recebidas</th>
-            </tr>
+        <!-- CABEÇALHO -->
 
-            <tr>
-                <td>${escapeHTML(dados.totalPlantas)}</td>
-                <td>${escapeHTML(dados.totalPosts)}</td>
-                <td>${escapeHTML(dados.totalCurtidas)}</td>
-            </tr>
+        <section class="section-header-perfil">
 
-        </table>
+            <div class="div-navbar">
 
-        <p>
-            ${link("/perfil/configuracoes", "Configurações")}
-        </p>
+                <a href="/home">
+                    <img
+                        src="/assets/images/logo-branco.svg"
+                        alt="GardenHub"
+                    >
+                </a>
 
-        <p>
-            ${link("/home", "Voltar")}
-        </p>
+                <nav class="nav-btn-navbar">
+
+                    <a href="/meujardim/explorar" class="btn-navbar-x">
+                        Conhecer Plantas
+                    </a>
+
+                    <a href="/meujardim" class="btn-navbar">
+                        Meu Jardim
+                    </a>
+
+                    <a href="/perfil" class="btn-navbar-p">
+                        Perfil
+                    </a>
+
+                </nav>
+
+            </div>
+
+        </section>
+
+        <!-- DADOS DO PERFIL -->
+
+        <div class="div-dados-perfil">
+
+            <div class="div-img-perfil"></div>
+
+            <div class="div-separadora">
+
+                <div class="div-info-perfil">
+
+                    <p class="p-ola-perfil">Olá,</p>
+
+                    <p class="p-nome-perfil">
+                        ${nome}
+                    </p>
+
+                    <a
+                        href="#"
+                        class="btn-editar-perfil"
+                        id="abrir-modal"
+                    >
+
+                        <img
+                            src="/assets/icons/icon-edit.svg"
+                            alt=""
+                        >
+
+                        <p>Editar</p>
+
+                        </a>
+                        
+                        <form method="POST" action="/logout" class="form-logout">
+        <button type="submit" class="btn-editar-perfil">
+            Sair
+        </button>
+    </form>
+                </div>
+
+                <div class="div-social-info-perfil">
+
+                    <div class="div-stats-perfil">
+
+                        <div class="div-class-stat-perfil">
+                            <p>Plantas</p>
+                            <p>${totalPlantas}</p>
+                        </div>
+
+                        <div class="div-class-stat-perfil">
+                            <p>Posts</p>
+                            <p>${totalPosts}</p>
+                        </div>
+
+                        <div class="div-class-stat-perfil">
+                            <p>Likes</p>
+                            <p>${totalCurtidas}</p>
+                        </div>
+
+                    </div>
+
+                    <a
+                        href="/meujardim"
+                        class="btn-acessar-jardim"
+                    >
+
+                        <img
+                            src="/assets/icons/icon-flor-acessar-jardim.svg"
+                            alt=""
+                        >
+
+                        <p>Acessar Meu Jardim</p>
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- MODAL DE EDIÇÃO -->
+
+        <div class="modal-perfil" id="modal-perfil">
+
+            <div class="conteudo-modal-perfil">
+
+                <button
+                    type="button"
+                    class="btn-fechar-modal"
+                    id="fechar-modal"
+                    aria-label="Fechar"
+                >
+                    &times;
+                </button>
+
+                <h2>Editar perfil</h2>
+
+                <p>Atualize suas informações pessoais.</p>
+
+                <form
+                    method="POST"
+                    action="/perfil/editar"
+                >
+
+                    <div class="campo-modal-perfil">
+
+                        <label for="nome">Nome</label>
+
+                        <input
+                            type="text"
+                            name="nome"
+                            id="nome"
+                            value="${nome}"
+                            maxlength="100"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="campo-modal-perfil">
+
+                        <label for="email">E-mail</label>
+
+                        <input
+                            type="email"
+                            name="email"
+                            id="email"
+                            value="${email}"
+                            maxlength="100"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="campo-modal-perfil">
+
+    <label for="sobreMim">Sobre mim</label>
+
+    <textarea
+        name="sobreMim"
+        id="sobreMim"
+        rows="4"
+        placeholder="Compartilhe um pouco da sua história, seus interesses e sua relação com as plantas..."
+    >${sobreMim}</textarea>
+
+</div>
+
+                    <div class="campo-modal-perfil">
+
+                        <label for="senha">Nova senha</label>
+
+                        <input
+                            type="password"
+                            name="senha"
+                            id="senha"
+                            placeholder="Digite uma nova senha"
+                        >
+
+                        <small>
+                            Deixe em branco caso não queira alterar sua senha.
+                        </small>
+
+                    </div>
+
+                    <div class="botoes-modal-perfil">
+
+                        <button
+                            type="button"
+                            id="cancelar-modal"
+                        >
+                            Cancelar
+                        </button>
+
+                        <button type="submit">
+                            Salvar alterações
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+        <!-- SOBRE MIM -->
+
+        <section class="section-sobre-mim">
+
+            <div class="div-sobre-mim">
+
+                <h2>Sobre mim</h2>
+
+                <p class="texto-sobre-mim">
+                    ${sobreMim || "Este usuário ainda não adicionou uma biografia."}
+                </p>
+
+            </div>
+
+        </section>
+
+        <!-- PLANTAS ADICIONADAS -->
+
+        <section class="section-plantas-adicionadas">
+
+            <div class="div-plantas-adicionadas">
+
+                <h2>Minhas plantas</h2>
+
+                <div class="lista-plantas-perfil">
+
+                    ${
+                        minhasPlantas.length > 0
+
+                        ? minhasPlantas.map(planta => `
+
+                            <div class="card-planta-perfil">
+
+                                <h3>
+                                    ${escapar(planta.apelidoPlanta || planta.nomePlanta)}
+                                </h3>
+
+                                <p>
+                                    ${escapar(planta.nomePlanta)}
+                                </p>
+
+                                <p>
+                                    Tipo: ${escapar(planta.tipo || "Não informado")}
+                                </p>
+
+                                <p>
+                                    Saúde: ${Number(planta.saude) || 0}%
+                                </p>
+
+                            </div>
+
+                        `).join("")
+
+                        : `
+                            <p>
+                                Você ainda não adicionou nenhuma planta.
+                            </p>
+                        `
+                    }
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- PUBLICAÇÕES ADICIONADAS -->
+
+        <section class="section-publicacoes-adicionadas">
+
+            <div class="div-publicacoes-adicionadas">
+
+                <h2>Minhas publicações</h2>
+
+                <div class="lista-publicacoes-perfil">
+
+                    ${
+                        minhasPublicacoes.length > 0
+
+                        ? minhasPublicacoes.map(post => `
+
+                            <div class="card-publicacao-perfil">
+
+                                <p class="descricao-publicacao-perfil">
+                                    ${escapar(post.descricao || "")}
+                                </p>
+
+                                <p>
+                                    Planta:
+                                    ${escapar(post.nomePlanta || "Não informada")}
+                                </p>
+
+                                <small>
+                                    ${
+                                        post.dataPost
+                                            ? new Date(post.dataPost).toLocaleDateString("pt-BR")
+                                            : ""
+                                    }
+                                </small>
+
+                            </div>
+
+                        `).join("")
+
+                        : `
+                            <p>
+                                Você ainda não fez nenhuma publicação.
+                            </p>
+                        `
+                    }
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- FOOTER -->
+
+        <section class="section-footer">
+
+            <div class="div-img-logo-footer">
+
+                <a href="/home">
+
+                    <img
+                        src="/assets/images/img-logo-footer.svg"
+                        alt="GardenHub"
+                    >
+
+                </a>
+
+            </div>
+
+            <div class="div-info-footer">
+
+                <div class="div-bloco-footer">
+
+                    <h1>Explore</h1>
+
+                    <a href="/meujardim" class="a-footer">
+                        Meu Jardim
+                    </a>
+
+                    <a href="/meujardim/explorar" class="a-footer">
+                        Encontre sua planta
+                    </a>
+
+                    <a href="#redirect-lojas-proximas" class="a-footer">
+                        Lojas próximas
+                    </a>
+
+                    <a href="/feed" class="a-footer">
+                        Comunidade
+                    </a>
+
+                    <a href="/perfil" class="a-footer">
+                        Ver perfil
+                    </a>
+
+                </div>
+
+                <div class="div-bloco-footer">
+
+                    <h1>Nossas Redes</h1>
+
+                    <a href="" class="a-redes-footer">
+                        <p class="a-footer">Instagram</p>
+                        <img src="" alt="">
+                    </a>
+
+                    <a href="" class="a-redes-footer">
+                        <p class="a-footer">Facebook</p>
+                        <img src="" alt="">
+                    </a>
+
+                    <a href="" class="a-redes-footer">
+                        <p class="a-footer">WhatsApp</p>
+                        <img src="" alt="">
+                    </a>
+
+                    <a href="" class="a-redes-footer">
+                        <p class="a-footer">Twitter</p>
+                        <img src="" alt="">
+                    </a>
+
+                </div>
+
+                <div class="div-bloco-footer">
+
+                    <h1>Receba atualizações</h1>
+
+                    <p>
+                        Cadastre seu email para receber notificações
+                        sobre suas plantas e atualizações sobre a nossa plataforma.
+                    </p>
+
+                    <div class="div-btn-footer">
+
+                        <input
+                            type="email"
+                            placeholder="Seu melhor email"
+                            class="input-footer"
+                        >
+
+                        <a href="" class="a-enviar-footer">
+                            Enviar
+                        </a>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- JAVASCRIPT DO MODAL -->
+
+        <script>
+
+            const modalPerfil = document.getElementById("modal-perfil");
+
+            const abrirModalPerfil = document.getElementById("abrir-modal");
+
+            const fecharModalPerfil = document.getElementById("fechar-modal");
+
+            const cancelarModalPerfil = document.getElementById("cancelar-modal");
+
+            abrirModalPerfil.addEventListener("click", (evento) => {
+
+                evento.preventDefault();
+
+                modalPerfil.classList.add("ativo");
+
+            });
+
+            fecharModalPerfil.addEventListener("click", () => {
+
+                modalPerfil.classList.remove("ativo");
+
+            });
+
+            cancelarModalPerfil.addEventListener("click", () => {
+
+                modalPerfil.classList.remove("ativo");
+
+            });
+
+            modalPerfil.addEventListener("click", (evento) => {
+
+                if (evento.target === modalPerfil) {
+
+                    modalPerfil.classList.remove("ativo");
+
+                }
+
+            });
+
+            document.addEventListener("keydown", (evento) => {
+
+                if (evento.key === "Escape") {
+
+                    modalPerfil.classList.remove("ativo");
+
+                }
+
+            });
+
+        </script>
 
     `);
 }
+
 
 
 export function configuracoes(usuario) {
@@ -2324,11 +2968,20 @@ export function errorPage(titulo, mensagem) {
 export function notFound() {
 
     return render(`
-        <h1>404 - Página não encontrada</h1>
+        <link rel="stylesheet" href="./styles/404.css">
+        <section class="section-404">
+            <div class="div-erro-404">
+                <p class="p-erro-404-1">ERRO 404</p>
+            </div>
 
-        <p>
-            A página que você tentou acessar não existe.
-        </p>
+            <div class="div-img-404">
+                <img src="./assets/images/img-toalinha-404.svg" alt="">
+            </div>
+
+            <div class="div-erro-404">
+                <p class="p-erro-404-2">ERRO 404</p>
+            </div>
+    </section>
 
         <p>
             ${link("/", "Ir para o início")}
