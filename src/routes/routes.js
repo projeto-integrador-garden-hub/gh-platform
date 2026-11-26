@@ -1,618 +1,2903 @@
-import { pool } from "../database/db.js"
-import * as view from "../views/views.js"
 
-//perguntar por lucas = bcrypt
+import { pool } from "../database/db.js";
+import * as view from "../views/views.js";
+import bcrypt from "bcrypt";
+import { randomUUID } from "node:crypto";
 
-export async function routes(req, res) {
+//O que eu entendi, FORM = ação de troca de página (login, cadastro); FETCH() e JSON = Ação na mesma página, sem troca de página (explorar, suas plantas, admin, feed).
+export async function diminuirSaude(plantaId) {
+    try {
+        const [plantas] = await pool.query(
+            `SELECT saude, ultimaAtualizacao
+             FROM plantas
+             WHERE id = ?`,
+            [plantaId]
+        );
 
-    const url = new URL(
-        req.url,
-        `http://${req.headers.host}`
-    )
+        if (plantas.length === 0) {
+            throw new Error("Planta não encontrada.");
+        }
 
-    const chave = url.searchParams.get("chave")
-    const valor = url.searchParams.get("valor")
+        const planta = plantas[0];
 
-    if (url.pathname === "/") {
-            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
-            return view.home(res)
+        const agora = new Date();
+        const ultimaAtualizacao = new Date(planta.ultimaAtualizacao);
+
+        const intervalo = 60 * 60 * 1000;
+
+        const periodos = Math.floor(
+            (agora - ultimaAtualizacao) / intervalo
+        );
+
+        if (periodos <= 0) {
+            return Number(planta.saude);
+        }
+
+        const perda = periodos * 5;
+
+        const novaSaude = Math.max(
+            0,
+            Number(planta.saude) - perda
+        );
+
+        const novaAtualizacao = new Date(
+            ultimaAtualizacao.getTime() + periodos * intervalo
+        );
+
+        await pool.query(
+            `UPDATE plantas
+             SET saude = ?, ultimaAtualizacao = ?
+             WHERE id = ?`,
+            [novaSaude, novaAtualizacao, plantaId]
+        );
+
+        return novaSaude;
+
+    } catch (erro) {
+        console.error("Erro ao diminuir saúde:", erro);
+        throw erro;
+    }
+}
+
+
+
+export async function regarPlanta(plantaId) {
+    try {
+        await diminuirSaude(plantaId);
+
+        await pool.query(
+            `UPDATE plantas
+             SET saude = LEAST(saude + 15, 100),
+                 ultimaAtualizacao = NOW()
+             WHERE id = ?`,
+            [plantaId]
+        );
+
+        return true;
+
+    } catch (erro) {
+        console.error("Erro ao regar planta:", erro);
+        throw erro;
+    }
+}
+
+
+
+export async function podarPlanta(plantaId) {
+    try {
+        await diminuirSaude(plantaId);
+
+        await pool.query(
+            `UPDATE plantas
+             SET saude = LEAST(saude + 10, 100),
+                 ultimaAtualizacao = NOW()
+             WHERE id = ?`,
+            [plantaId]
+        );
+
+        return true;
+
+    } catch (erro) {
+        console.error("Erro ao podar planta:", erro);
+        throw erro;
+    }
+}
+
+export async function toggleCurtidas(usuario, postId) {
+
+    const conexao = await pool.getConnection();
+
+    try {
+
+        await conexao.beginTransaction();
+
+        // Verificar se o post existe
+        const [posts] = await conexao.query(
+            `SELECT id
+             FROM posts
+             WHERE id = ?
+             FOR UPDATE`,
+            [postId]
+        );
+
+        if (posts.length === 0) {
+            await conexao.rollback();
+
+            return {
+                sucesso: false,
+                mensagem: "Publicação não encontrada."
+            };
+        }
+
+        // Verificar se já existe curtida
+        const [curtida] = await conexao.query(
+            `SELECT id
+             FROM curtidas
+             WHERE usuario_id = ?
+             AND post_id = ?`,
+            [usuario.id, postId]
+        );
+
+        let curtiu;
+
+        if (curtida.length > 0) {
+
+            // Remover curtida
+            await conexao.query(
+                `DELETE FROM curtidas
+                 WHERE usuario_id = ?
+                 AND post_id = ?`,
+                [usuario.id, postId]
+            );
+
+            curtiu = false;
+
+        } else {
+
+            // Adicionar curtida
+            await conexao.query(
+                `INSERT INTO curtidas
+                 (usuario_id, post_id)
+                 VALUES (?, ?)`,
+                [usuario.id, postId]
+            );
+
+            curtiu = true;
+        }
+
+        // Consultar quantidade atualizada
+        const [resultado] = await conexao.query(
+            `SELECT COUNT(*) AS total
+             FROM curtidas
+             WHERE post_id = ?`,
+            [postId]
+        );
+
+        await conexao.commit();
+
+        return {
+            sucesso: true,
+            curtiu,
+            totalCurtidas: resultado[0].total
+        };
+
+    } catch (erro) {
+
+        await conexao.rollback();
+        throw erro;
+
+    } finally {
+
+        conexao.release();
+
+    }
+}
+
+const sessoes = new Map();
+
+const COOKIE_NAME = "gardenhub_session";
+
+function lerCookie(req, nome) {
+    const cookies = req.headers.cookie || "";
+
+    const cookie = cookies
+        .split(";")
+        .map(item => item.trim())
+        .find(item => item.startsWith(`${nome}=`));
+
+    if (!cookie) return null;
+
+    try {
+        return decodeURIComponent(cookie.slice(nome.length + 1));
+    } catch {
+        return null;
+    }
+}
+
+function criarSessao(res, usuarioId) {
+    const token = randomUUID();
+
+    sessoes.set(token, {
+        usuarioId,
+        expira: Date.now() + 86400000
+    });
+
+    res.setHeader(
+        "Set-Cookie",
+        `${COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; SameSite=Lax; Path=/; Max-Age=86400`
+    );
+}
+
+function encerrarSessao(req, res) {
+    const token = lerCookie(req, COOKIE_NAME);
+
+    if (token) {
+        sessoes.delete(token);
     }
 
-    if (req.method === "POST" && url.pathname === "/login") {
+    res.setHeader(
+        "Set-Cookie",
+        `${COOKIE_NAME}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`
+    );
+}
 
-    let body = ""
+function obterUsuarioId(req) {
+    const token = lerCookie(req, COOKIE_NAME);
 
-    req.on("data", chunk => {
-        body += chunk
-    })
+    if (!token) return null;
 
-    req.on("end", async () => {
+    const sessao = sessoes.get(token);
 
-        const dados =
-            new URLSearchParams(body)
+    if (!sessao) return null;
 
-        const email =
-            dados.get("email")
+    if (sessao.expira < Date.now()) {
+        sessoes.delete(token);
+        return null;
+    }
 
-        const senha =
-            dados.get("senha")
+    return sessao.usuarioId;
+}
 
-        const [usuarios] =
-            await pool.query(
-                `
-                SELECT *
-                FROM usuario
-                WHERE email = ?
-                `,
+
+
+function enviarHTML(res, html, status = 200) {
+    if (res.writableEnded) return;
+
+    res.writeHead(status, {
+        "Content-Type": "text/html; charset=UTF-8"
+    });
+
+    return res.end(html);
+}
+
+function enviarTexto(res, mensagem, status = 200) {
+    if (res.writableEnded) return;
+
+    res.writeHead(status, {
+        "Content-Type": "text/plain; charset=UTF-8"
+    });
+
+    return res.end(mensagem);
+}
+
+function redirecionar(res, destino, status = 303) {
+    if (res.writableEnded) return;
+
+    res.writeHead(status, {
+        Location: destino
+    });
+
+    return res.end();
+}
+
+
+function limparTexto(valor) {
+    return String(valor ?? "").trim();
+}
+
+function numeroValido(valor) {
+    const numero = Number(valor);
+
+    return Number.isInteger(numero) && numero > 0
+        ? numero
+        : null;
+}
+
+async function lerFormulario(req) {
+    let corpo = "";
+
+    for await (const parte of req) {
+        corpo += parte.toString();
+
+        if (corpo.length > 1000000) {
+            throw new Error(
+                "O formulário ultrapassou o limite permitido."
+            );
+        }
+    }
+
+    return new URLSearchParams(corpo);
+}
+
+async function obterUsuario(req) {
+    const usuarioId = obterUsuarioId(req);
+
+    if (!usuarioId) return null;
+
+    const [usuarios] = await pool.query(
+        `SELECT id, nome, email, senha, admin
+         FROM usuario
+         WHERE id = ?
+         LIMIT 1`,
+        [usuarioId]
+    );
+
+    return usuarios[0] ?? null;
+}
+
+
+function exigirLogin(res, usuario) {
+    if (!usuario) {
+        redirecionar(res, "/login");
+        return false;
+    }
+
+    return true;
+}
+
+function exigirAdmin(res, usuario) {
+    if (!exigirLogin(res, usuario)) {
+        return false;
+    }
+
+    if (Number(usuario.admin) !== 1) {
+        enviarHTML(
+            res,
+            view.errorPage(
+                "Acesso negado",
+                "Você não possui permissão para acessar esta área."
+            ),
+            403
+        );
+
+        return false;
+    }
+
+    return true;
+}
+
+
+
+function gerarCuidadosPlanta(nomePlanta) {
+    const nome = nomePlanta
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+
+    const catalogo = {
+        "costela de adao": `
+Iluminação: prefere luz indireta abundante.
+Rega: regue quando os primeiros centímetros do solo estiverem secos.
+Solo: utilize substrato rico em matéria orgânica e bem drenado.
+Temperatura: prefere ambientes quentes e úmidos.
+`,
+
+        "jiboia": `
+Iluminação: adapta-se à meia-sombra e à luz indireta.
+Rega: regue quando a superfície do solo começar a secar.
+Solo: utilize substrato leve e bem drenado.
+Temperatura: prefere ambientes amenos e quentes.
+`,
+
+        "cacto": `
+Iluminação: geralmente precisa de bastante luz solar.
+Rega: regue somente quando o substrato estiver completamente seco.
+Solo: utilize substrato arenoso e com excelente drenagem.
+Temperatura: geralmente prefere ambientes quentes.
+`,
+
+        "suculenta": `
+Iluminação: necessita de bastante luminosidade.
+Rega: regue quando o substrato estiver completamente seco.
+Solo: utilize substrato próprio para suculentas.
+Temperatura: prefere ambientes bem iluminados e ventilados.
+`,
+
+        "espada de sao jorge": `
+Iluminação: adapta-se à luz indireta e à meia-sombra.
+Rega: regue quando o solo estiver seco.
+Solo: utilize substrato bem drenado.
+Temperatura: adapta-se a diferentes temperaturas.
+`,
+
+        "samambaia": `
+Iluminação: prefere luz indireta e ambientes sombreados.
+Rega: mantenha o solo levemente úmido, sem encharcar.
+Solo: utilize substrato rico em matéria orgânica.
+Temperatura: prefere ambientes úmidos e ventilados.
+`,
+
+        "manjericao": `
+Iluminação: precisa de bastante luz solar.
+Rega: mantenha o solo levemente úmido.
+Solo: utilize substrato fértil e bem drenado.
+Temperatura: prefere ambientes quentes.
+`,
+
+        "rosa": `
+Iluminação: necessita de boa luminosidade e várias horas de sol.
+Rega: mantenha o solo úmido, sem encharcar.
+Solo: utilize solo fértil e bem drenado.
+Temperatura: desenvolve-se melhor em ambientes ventilados.
+`
+    };
+
+    return catalogo[nome] || `
+Iluminação: verifique a necessidade de luz específica dessa espécie.
+Rega: observe a umidade do solo antes de regar.
+Solo: utilize substrato adequado à espécie e com boa drenagem.
+Temperatura: consulte as condições ideais para essa planta.
+`;
+}
+
+
+
+export async function routes(req, res) {
+    try {
+        const url = new URL(
+            req.url,
+            `http://${req.headers.host || "localhost"}`
+        );
+
+        const caminho = url.pathname.replace(/\/+$/, "") || "/";
+        const metodo = req.method;
+
+        console.log("[GardenHub]", metodo, caminho);
+
+
+
+        if (metodo === "GET" && caminho === "/") {
+            return enviarHTML(res, view.home());
+        }
+
+
+
+        if (metodo === "GET" && caminho === "/cadastro") {
+            return enviarHTML(res, view.cadastro());
+        }
+
+        if (metodo === "POST" && caminho === "/cadastro") {
+            const dados = await lerFormulario(req);
+
+            const nome = limparTexto(dados.get("nome"));
+            const email = limparTexto(dados.get("email")).toLowerCase();
+            const senha = dados.get("senha") || "";
+            const confirmarSenha = dados.get("confirmarSenha") || "";
+
+            if (!nome || !email || !senha || !confirmarSenha) {
+                return enviarTexto(
+                    res,
+                    "Preencha todos os campos.",
+                    400
+                );
+            }
+            if (senha !== confirmarSenha) {
+                return enviarTexto(
+                res,
+                "As senhas não correspondem.",
+                400
+                );
+            }
+
+            if (nome.length > 100 || email.length > 100) {
+                return enviarTexto(
+                    res,
+                    "Nome ou e-mail ultrapassou o limite permitido.",
+                    400
+                );
+            }
+
+            if (senha.length < 6) {
+                return enviarTexto(
+                    res,
+                    "A senha precisa ter pelo menos 6 caracteres.",
+                    400
+                );
+            }
+
+            const [existentes] = await pool.query(
+                "SELECT id FROM usuario WHERE email = ? LIMIT 1",
                 [email]
+            );
+
+            if (existentes.length > 0) {
+                return enviarTexto(
+                    res,
+                    "Este e-mail já está cadastrado.",
+                    409
+                );
+            }
+
+            const senhaHash = await bcrypt.hash(senha, 10);
+
+            await pool.query(
+                `INSERT INTO usuario
+                 (nome, email, senha, admin)
+                 VALUES (?, ?, ?, FALSE)`,
+                [nome, email, senhaHash]
+            );
+
+            return redirecionar(res, "/login");
+        }
+
+
+
+        if (metodo === "GET" && caminho === "/login") {
+            return enviarHTML(res, view.login());
+        }
+
+        if (metodo === "POST" && caminho === "/login") {
+            const dados = await lerFormulario(req);
+
+            const email = limparTexto(
+                dados.get("email")
+            ).toLowerCase();
+
+            const senha = dados.get("senha") || "";
+
+            if (!email || !senha) {
+                return enviarTexto(
+                    res,
+                    "Preencha o e-mail e a senha.",
+                    400
+                );
+            }
+
+            const [usuarios] = await pool.query(
+                `SELECT id, nome, email, senha, admin
+                 FROM usuario
+                 WHERE email = ?
+                 LIMIT 1`,
+                [email]
+            );
+
+            if (usuarios.length === 0) {
+                return enviarTexto(
+                    res,
+                    "E-mail ou senha incorretos.",
+                    401
+                );
+            }
+
+            const usuario = usuarios[0];
+
+            let senhaCorreta = false;
+
+            if (
+                typeof usuario.senha === "string" &&
+                /^\$2[aby]\$/.test(usuario.senha)
+            ) {
+                senhaCorreta = await bcrypt.compare(
+                    senha,
+                    usuario.senha
+                );
+            } else {
+                senhaCorreta = senha === usuario.senha;
+
+                if (senhaCorreta) {
+                    const senhaHash = await bcrypt.hash(senha, 10);
+
+                    await pool.query(
+                        "UPDATE usuario SET senha = ? WHERE id = ?",
+                        [senhaHash, usuario.id]
+                    );
+                }
+            }
+
+            if (!senhaCorreta) {
+                return enviarTexto(
+                    res,
+                    "E-mail ou senha incorretos.",
+                    401
+                );
+            }
+
+            criarSessao(res, usuario.id);
+
+            if (Number(usuario.admin) === 1) {
+                return redirecionar(res, "/admin");
+            }
+
+            return redirecionar(res, "/home");
+        }
+
+
+
+        if (metodo === "POST" && caminho === "/logout") {
+            encerrarSessao(req, res);
+
+            return redirecionar(res, "/");
+        }
+
+
+
+        if (
+    metodo === "GET" &&
+    caminho === "/esqueceu-senha"
+) {
+    return enviarHTML(
+        res,
+        view.esqueceuSenha()
+    );
+}
+if (
+    metodo === "POST" &&
+    caminho === "/esqueceu-senha"
+) {
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const email = limparTexto(
+            dados.get("email")
+        ).toLowerCase();
+
+        if (!email) {
+            return enviarTexto(
+                res,
+                "Informe seu e-mail.",
+                400
+            );
+        }
+
+        const [usuarios] = await pool.query(
+            `SELECT id, email
+             FROM usuario
+             WHERE email = ?`,
+            [email]
+        );
+
+        if (usuarios.length === 0) {
+            return enviarTexto(
+                res,
+                "E-mail não cadastrado.",
+                404
+            );
+        }
+
+        return enviarHTML(
+            res,
+            view.novaSenha(email)
+        );
+
+    } catch (erro) {
+
+        console.error(erro);
+
+        return enviarTexto(
+            res,
+            "Erro ao verificar e-mail.",
+            500
+        );
+    }
+}
+if (
+    metodo === "POST" &&
+    caminho === "/alterar-senha"
+) {
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const email = limparTexto(
+            dados.get("email")
+        ).toLowerCase();
+
+        const novaSenha = dados.get("nova_senha");
+
+        const confirmarSenha = dados.get("confirmar_senha");
+
+        if (
+            !email ||
+            !novaSenha ||
+            !confirmarSenha
+        ) {
+            return enviarTexto(
+                res,
+                "Preencha todos os campos.",
+                400
+            );
+        }
+
+        if (novaSenha.length < 8) {
+            return enviarTexto(
+                res,
+                "A senha deve possuir pelo menos 8 caracteres.",
+                400
+            );
+        }
+
+        if (novaSenha !== confirmarSenha) {
+            return enviarTexto(
+                res,
+                "As senhas não coincidem.",
+                400
+            );
+        }
+
+        const [usuarios] = await pool.query(
+            `SELECT id
+             FROM usuario
+             WHERE email = ?`,
+            [email]
+        );
+
+        if (usuarios.length === 0) {
+            return enviarTexto(
+                res,
+                "Usuário não encontrado.",
+                404
+            );
+        }
+
+        const senhaHash = await bcrypt.hash(
+            novaSenha,
+            10
+        );
+
+        await pool.query(
+            `UPDATE usuario
+             SET senha = ?
+             WHERE id = ?`,
+            [
+                senhaHash,
+                usuarios[0].id
+            ]
+        );
+
+        res.writeHead(302, {
+            Location: "/senha-alterada"
+        });
+
+        return res.end();
+
+    } catch (erro) {
+
+        console.error(erro);
+
+        return enviarTexto(
+            res,
+            "Erro ao atualizar senha.",
+            500
+        );
+    }
+}
+if (
+    metodo === "GET" &&
+    caminho === "/senha-alterada"
+) {
+    return enviarHTML(
+        res,
+        view.senhaAlterada()
+    );
+}
+
+
+
+        const usuario = await obterUsuario(req);
+
+ 
+
+        if (metodo === "GET" && caminho === "/home") {
+            if (!exigirLogin(res, usuario)) return;
+
+            if (!usuario) {
+                return redirecionar(res, "/login");
+            }
+
+            return enviarHTML(
+                res,
+                view.homePage(usuario)
+            );
+        }
+
+
+if (
+    metodo === "GET" &&
+    caminho === "/meujardim/suasplantas"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        const chave = limparTexto(
+            url.searchParams.get("chave")
+        );
+
+        const valor = limparTexto(
+            url.searchParams.get("valor")
+        );
+
+        const filtrosPermitidos = [
+            "nomePlanta",
+            "apelidoPlanta",
+            "tipo",
+            "saude"
+        ];
+
+
+        const [todasPlantas] = await pool.query(
+            `SELECT id
+             FROM plantas
+             WHERE usuario_id = ?`,
+            [usuario.id]
+        );
+
+
+        for (const planta of todasPlantas) {
+            await diminuirSaude(planta.id);
+        }
+
+        let sql = `
+            SELECT
+                id,
+                nomePlanta,
+                apelidoPlanta,
+                tipo,
+                saude,
+                descricaoCuidados
+            FROM plantas
+            WHERE usuario_id = ?
+        `;
+
+        const params = [usuario.id];
+
+        if (chave && valor) {
+
+            if (!filtrosPermitidos.includes(chave)) {
+                return enviarTexto(
+                    res,
+                    "Campo de pesquisa inválido.",
+                    400
+                );
+            }
+
+            if (chave === "saude") {
+
+                const saude = Number(valor);
+
+                if (
+                    !Number.isInteger(saude) ||
+                    saude < 0 ||
+                    saude > 100
+                ) {
+                    return enviarTexto(
+                        res,
+                        "A saúde deve ser um número entre 0 e 100.",
+                        400
+                    );
+                }
+
+                sql += " AND saude = ?";
+                params.push(saude);
+
+            } else {
+
+                sql += ` AND ${chave} LIKE ?`;
+                params.push(`%${valor}%`);
+            }
+        }
+
+        sql += " ORDER BY id DESC";
+
+        const [plantas] = await pool.query(sql, params);
+
+        return enviarHTML(
+            res,
+            view.suasPlantas(
+                plantas,
+                chave,
+                valor
             )
+        );
+
+    } catch (erro) {
+
+        console.error(
+            "ERRO AO CARREGAR PLANTAS:",
+            erro
+        );
+
+        return enviarTexto(
+            res,
+            "Não foi possível carregar suas plantas.",
+            500
+        );
+    }
+}
+
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/meujardim/suasplantas"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    const dados = await lerFormulario(req);
+
+    const acao = limparTexto(dados.get("acao"));
+
+
+
+    if (acao === "cuidar") {
+
+        const plantaId = numeroValido(
+            dados.get("planta_id")
+        );
+
+        const tipoEvento = limparTexto(
+            dados.get("tipoEvento")
+        );
+
+        if (!plantaId) {
+            return enviarTexto(
+                res,
+                "Planta inválida.",
+                400
+            );
+        }
+
+        if (
+            tipoEvento !== "Regar" &&
+            tipoEvento !== "Cortar"
+        ) {
+            return enviarTexto(
+                res,
+                "Evento inválido.",
+                400
+            );
+        }
+
+        const [plantas] = await pool.query(
+            `SELECT id
+             FROM plantas
+             WHERE id = ?
+             AND usuario_id = ?
+             LIMIT 1`,
+            [plantaId, usuario.id]
+        );
+
+        if (plantas.length === 0) {
+            return enviarTexto(
+                res,
+                "Planta não encontrada.",
+                404
+            );
+        }
+
+ 
+        await pool.query(
+            `INSERT INTO eventosPlanta
+             (tipoEvento, dataEvento, planta_id)
+             VALUES (?, CURDATE(), ?)`,
+            [tipoEvento, plantaId]
+        );
+
+
+        if (tipoEvento === "Regar") {
+
+            await regarPlanta(plantaId);
+
+            console.log(
+                `PLANTA REGADA: ${plantaId}`
+            );
+        }
+
+
+        if (tipoEvento === "Cortar") {
+
+            await podarPlanta(plantaId);
+
+            console.log(
+                `PLANTA PODADA: ${plantaId}`
+            );
+        }
+
+        console.log(
+            `CUIDADO REGISTRADO: ${tipoEvento} - PLANTA: ${plantaId}`
+        );
+
+        return redirecionar(
+            res,
+            "/meujardim/suasplantas"
+        );
+    }
+
+
+    const nomePlanta = limparTexto(
+        dados.get("nomePlanta")
+    );
+
+    const apelidoPlanta = limparTexto(
+        dados.get("apelidoPlanta")
+    );
+
+    const tipo = limparTexto(
+        dados.get("tipo")
+    );
+
+    if (!nomePlanta || !tipo) {
+        return enviarTexto(
+            res,
+            "Informe o nome e o tipo da planta.",
+            400
+        );
+    }
+
+    if (
+        nomePlanta.length > 100 ||
+        apelidoPlanta.length > 100 ||
+        tipo.length > 50
+    ) {
+        return enviarTexto(
+            res,
+            "Um dos campos ultrapassou o limite de caracteres.",
+            400
+        );
+    }
+
+    const campos = [
+        "iluminacao",
+        "rega",
+        "folhas",
+        "pragas",
+        "solo"
+    ];
+
+    const valores = campos.map(
+        campo => dados.get(campo)
+    );
+
+    if (
+        valores.some(
+            valor =>
+                valor === null ||
+                String(valor).trim() === ""
+        )
+    ) {
+        return enviarTexto(
+            res,
+            "Responda todas as perguntas sobre a saúde da planta.",
+            400
+        );
+    }
+
+    const respostas = valores.map(Number);
+
+    const respostasValidas = respostas.every(
+        nota =>
+            Number.isInteger(nota) &&
+            nota >= 0 &&
+            nota <= 20 &&
+            nota % 5 === 0
+    );
+
+    if (!respostasValidas) {
+        return enviarTexto(
+            res,
+            "Responda corretamente todas as perguntas.",
+            400
+        );
+    }
+
+    const saude = respostas.reduce(
+        (total, nota) => total + nota,
+        0
+    );
+
+    const descricaoCuidados =
+        gerarCuidadosPlanta(nomePlanta);
+
+    await pool.query(
+        `INSERT INTO plantas
+         (
+            nomePlanta,
+            apelidoPlanta,
+            tipo,
+            saude,
+            descricaoCuidados,
+            usuario_id
+         )
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [
+            nomePlanta,
+            apelidoPlanta || null,
+            tipo,
+            saude,
+            descricaoCuidados,
+            usuario.id
+        ]
+    );
+
+    console.log("PLANTA CADASTRADA:", nomePlanta);
+    console.log("SAÚDE:", saude);
+
+    return redirecionar(
+        res,
+        "/meujardim/suasplantas"
+    );
+}
+
+
+
+
+        if (
+    metodo === "GET" &&
+    caminho === "/meujardim/explorar"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        const chave = limparTexto(
+            url.searchParams.get("chave")
+        );
+
+        const valor = limparTexto(
+            url.searchParams.get("valor")
+        );
+
+        const filtrosPermitidos = [
+            "explorePlantaReal",
+            "explorePlanta",
+            "exploreTipo"
+        ];
+
+        let sql = `
+            SELECT id, explorePlantaReal, explorePlanta, exploreTipo, ambientes, iluminacoes, manutencao, preferencia, imagem FROM explorar
+        `;
+
+        const params = [];
+
+        if (chave && valor) {
+
+            if (!filtrosPermitidos.includes(chave)) {
+                return enviarTexto(
+                    res,
+                    "Campo de pesquisa inválido.",
+                    400
+                );
+            }
+
+            sql += ` WHERE ${chave} LIKE ?`;
+
+            params.push(`%${valor}%`);
+        }
+
+        sql += " ORDER BY explorePlanta ASC";
+
+        // Buscar plantas para a tabela principal
+        const [plantas] = await pool.query(
+            sql,
+            params
+        );
+
+        let recomendadas = [];
+
+        const mostrarRecomendacoes =
+            url.searchParams.get("recomendacoes") === "1";
+
+        if (mostrarRecomendacoes) {
+
+            // Buscar respostas do usuário
+            const [pesquisas] = await pool.query(
+                `SELECT
+                    resposta1,
+                    resposta2,
+                    resposta3,
+                    resposta4
+                 FROM pesquisa
+                 WHERE usuario_id = ?
+                 ORDER BY id DESC
+                 LIMIT 1`,
+                [usuario.id]
+            );
+
+            if (pesquisas.length > 0) {
+
+                const pesquisa = pesquisas[0];
+
+                // Transformar tempo disponível em manutenção
+                let manutencao;
+
+                if (pesquisa.resposta3 === "Pouco tempo") {
+
+                    manutencao = "Baixa";
+
+                } else if (
+                    pesquisa.resposta3 === "Alguns dias na semana"
+                ) {
+
+                    manutencao = "Média";
+
+                } else {
+
+                    manutencao = "Alta";
+                }
+
+                // Buscar todas as plantas e suas características
+                const [todasPlantas] = await pool.query(
+                    `SELECT
+                        id,
+                        explorePlanta,
+                        explorePlantaReal,
+                        exploreTipo,
+                        ambientes,
+                        iluminacoes,
+                        manutencao,
+                        preferencia,
+                        imagem
+                     FROM explorar`
+                );
+
+                // Calcular compatibilidade
+                recomendadas = todasPlantas.map(planta => {
+
+                    let pontuacao = 0;
+
+                    // Verificar ambiente
+                    const ambientes = (planta.ambientes || "")
+                        .split(",")
+                        .map(item => item.trim());
+
+                    if (
+                        ambientes.includes(pesquisa.resposta1)
+                    ) {
+                        pontuacao += 1;
+                    }
+
+                    // Verificar iluminação
+                    const iluminacoes = (planta.iluminacoes || "")
+                        .split(",")
+                        .map(item => item.trim());
+
+                    if (
+                        iluminacoes.includes(pesquisa.resposta2)
+                    ) {
+                        pontuacao += 1;
+                    }
+
+                    // Verificar manutenção
+                    if (
+                        planta.manutencao === manutencao
+                    ) {
+                        pontuacao += 1;
+                    }
+
+                    // Verificar preferência
+                    if (
+                        planta.preferencia === pesquisa.resposta4
+                    ) {
+                        pontuacao += 2;
+                    }
+
+                    return {
+                        ...planta,
+                        pontuacao
+                    };
+
+                })
+
+                // Manter apenas plantas compatíveis
+                .filter(planta => planta.pontuacao > 0)
+
+                // Ordenar da maior para a menor pontuação
+                .sort((a, b) => b.pontuacao - a.pontuacao)
+
+                // Mostrar no máximo 10 plantas
+                .slice(0, 10);
+
+                console.log(
+                    "RESPOSTAS DO USUÁRIO:",
+                    pesquisa
+                );
+
+                console.log(
+                    "PLANTAS RECOMENDADAS:",
+                    recomendadas
+                );
+            }
+        }
+
+        return enviarHTML(
+            res,
+            view.explorar(
+                plantas,
+                chave,
+                valor,
+                recomendadas
+            )
+        );
+
+    } catch (erro) {
+
+        console.error(
+            "Erro ao carregar Explore:",
+            erro
+        );
+
+        return enviarTexto(
+            res,
+            "Erro ao carregar a página Explore.",
+            500
+        );
+    }
+}
+        if (
+    metodo === "POST" &&
+    caminho === "/meujardim/pesquisa"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const resposta1 = limparTexto(dados.get("resposta1"));
+        const resposta2 = limparTexto(dados.get("resposta2"));
+        const resposta3 = limparTexto(dados.get("resposta3"));
+        const resposta4 = limparTexto(dados.get("resposta4"));
+
+        const opcoes = {
+            resposta1: [
+                "Dentro de casa",
+                "No quintal ou jardim",
+                "Na varanda"
+            ],
+
+            resposta2: [
+                "Recebe sol direto",
+                "Recebe luz indireta",
+                "Tem pouca luz natural"
+            ],
+
+            resposta3: [
+                "Pouco tempo",
+                "Alguns dias na semana",
+                "Posso cuidar frequentemente"
+            ],
+
+            resposta4: [
+                "Plantas com flores",
+                "Plantas com folhagens",
+                "Plantas para temperos ou chás"
+            ]
+        };
+
+        if (
+            !opcoes.resposta1.includes(resposta1) ||
+            !opcoes.resposta2.includes(resposta2) ||
+            !opcoes.resposta3.includes(resposta3) ||
+            !opcoes.resposta4.includes(resposta4)
+        ) {
+            return enviarTexto(
+                res,
+                "Preencha todas as perguntas corretamente.",
+                400
+            );
+        }
+
+        await pool.query(
+            `INSERT INTO pesquisa (
+                resposta1,
+                resposta2,
+                resposta3,
+                resposta4,
+                usuario_id
+            ) VALUES (?, ?, ?, ?, ?)`,
+            [
+                resposta1,
+                resposta2,
+                resposta3,
+                resposta4,
+                usuario.id
+            ]
+        );
+
+        res.writeHead(302, {
+            Location: "/meujardim/explorar?recomendacoes=1"
+        });
+
+        return res.end();
+
+    } catch (erro) {
+
+        console.error(
+            "Erro ao salvar pesquisa:",
+            erro
+        );
+
+        return enviarTexto(
+            res,
+            "Erro ao salvar respostas.",
+            500
+        );
+    }
+}
+
+
+
+
+
+if (
+    metodo === "GET" &&
+    caminho === "/feed"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        
+const [posts] = await pool.query(
+    `SELECT
+        p.*,
+        u.nome AS autor,
+        'publicacao' AS tipo,
+        p.dataPost AS dataExibicao,
+
+        (
+            SELECT COUNT(*)
+            FROM curtidas c
+            WHERE c.post_id = p.id
+        ) AS totalCurtidas
+
+    FROM posts p
+
+    INNER JOIN usuario u
+        ON u.id = p.usuario_id
+
+    UNION ALL
+
+    SELECT
+        p.*,
+        u.nome AS autor,
+        'repost' AS tipo,
+        r.dataRepost AS dataExibicao,
+
+        (
+            SELECT COUNT(*)
+            FROM curtidas c
+            WHERE c.post_id = p.id
+        ) AS totalCurtidas
+
+    FROM reposts r
+
+    INNER JOIN posts p
+        ON p.id = r.post_id
+
+    INNER JOIN usuario u
+        ON u.id = p.usuario_id
+
+    WHERE r.usuario_id = ?
+
+    ORDER BY dataExibicao DESC`,
+
+    [usuario.id]
+);
+
+
+        // Buscar plantas do usuário
+        const [minhasPlantas] = await pool.query(
+            `SELECT id, nomePlanta
+             FROM plantas
+             WHERE usuario_id = ?`,
+            [usuario.id]
+        );
+
+        // Buscar comentários das publicações
+        const [comentarios] = await pool.query(
+            `SELECT
+                c.id,
+                c.texto,
+                c.dataComentario,
+                c.usuario_id,
+                c.post_id,
+                u.nome
+
+            FROM comentarios c
+
+            INNER JOIN usuario u
+                ON u.id = c.usuario_id
+
+            ORDER BY c.id ASC`
+        );
+
+        // Associar comentários a cada publicação
+        for (const post of posts) {
+
+            post.comentariosLista = comentarios.filter(
+                comentario =>
+                    Number(comentario.post_id) === Number(post.id)
+            );
+
+        }
+
+        return enviarHTML(
+            res,
+            view.feed(posts, minhasPlantas, usuario.id)
+        );
+
+    } catch (erro) {
+
+        console.error("Erro ao carregar feed:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível carregar o Feed.",
+            500
+        );
+    }
+}
+
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/feed/publicar"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const descricao = limparTexto(
+            dados.get("descricao")
+        );
+
+        const plantaInformada = limparTexto(
+            dados.get("planta_id")
+        );
+
+        const plantaId = plantaInformada
+            ? numeroValido(plantaInformada)
+            : null;
+
+        if (!descricao) {
+            return enviarTexto(
+                res,
+                "Escreva algo antes de publicar.",
+                400
+            );
+        }
+
+        if (descricao.length > 255) {
+            return enviarTexto(
+                res,
+                "A publicação deve ter no máximo 255 caracteres.",
+                400
+            );
+        }
+
+        if (plantaInformada && !plantaId) {
+            return enviarTexto(
+                res,
+                "Planta inválida.",
+                400
+            );
+        }
+
+        // Verificar se a planta pertence ao usuário
+        if (plantaId) {
+
+            const [plantas] = await pool.query(
+                `SELECT id
+                 FROM plantas
+                 WHERE id = ?
+                 AND usuario_id = ?
+                 LIMIT 1`,
+                [plantaId, usuario.id]
+            );
+
+            if (plantas.length === 0) {
+                return enviarTexto(
+                    res,
+                    "Você só pode associar uma planta sua à publicação.",
+                    403
+                );
+            }
+        }
+
+        // Salvar publicação no banco de dados
+        await pool.query(
+            `INSERT INTO posts
+            (dataPost, descricao, usuario_id, planta_id)
+            VALUES (CURDATE(), ?, ?, ?)`,
+            [
+                descricao,
+                usuario.id,
+                plantaId
+            ]
+        );
+
+        return redirecionar(res, "/feed");
+
+    } catch (erro) {
+
+        console.error("Erro ao publicar:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível publicar.",
+            500
+        );
+    }
+}
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/feed/curtir"
+) {
+
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const postId = numeroValido(
+            dados.get("post_id")
+        );
+
+        if (!postId) {
+            return enviarTexto(
+                res,
+                "Publicação inválida.",
+                400
+            );
+        }
+
+        const resultado = await toggleCurtidas(
+            usuario,
+            postId
+        );
+
+        if (!resultado.sucesso) {
+            return enviarTexto(
+                res,
+                resultado.mensagem,
+                404
+            );
+        }
+
+        return redirecionar(res, "/feed");
+
+    } catch (erro) {
+
+        console.error("Erro ao curtir:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível processar a curtida.",
+            500
+        );
+    }
+}
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/feed/comentar"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const postId = numeroValido(
+            dados.get("post_id")
+        );
+
+        const texto = limparTexto(
+            dados.get("texto")
+        );
+
+        if (!postId || !texto) {
+            return enviarTexto(
+                res,
+                "Informe a publicação e o comentário.",
+                400
+            );
+        }
+
+        if (texto.length > 255) {
+            return enviarTexto(
+                res,
+                "O comentário deve ter no máximo 255 caracteres.",
+                400
+            );
+        }
+
+        const [posts] = await pool.query(
+            "SELECT id FROM posts WHERE id = ? LIMIT 1",
+            [postId]
+        );
+
+        if (posts.length === 0) {
+            return enviarTexto(
+                res,
+                "Publicação não encontrada.",
+                404
+            );
+        }
+
+        await pool.query(
+    `INSERT INTO comentarios
+    (texto, usuario_id, post_id, dataComentario)
+    VALUES (?, ?, ?, NOW())`,
+    [texto, usuario.id, postId]
+);
+
+        return redirecionar(res, "/feed");
+
+    } catch (erro) {
+
+        console.error("Erro ao comentar:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível publicar o comentário.",
+            500
+        );
+    }
+}
+
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/feed/comentarios/excluir"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const comentarioId = numeroValido(
+            dados.get("comentario_id")
+        );
+
+        if (!comentarioId) {
+            return enviarTexto(
+                res,
+                "Comentário inválido.",
+                400
+            );
+        }
+
+        const [resultado] = await pool.query(
+            `DELETE FROM comentarios
+             WHERE id = ?
+             AND usuario_id = ?`,
+            [
+                comentarioId,
+                usuario.id
+            ]
+        );
+
+        if (resultado.affectedRows === 0) {
+            return enviarTexto(
+                res,
+                "Comentário não encontrado ou sem permissão.",
+                404
+            );
+        }
+
+        return redirecionar(res, "/feed");
+
+    } catch (erro) {
+
+        console.error("Erro ao excluir comentário:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível excluir o comentário.",
+            500
+        );
+    }
+}
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/feed/excluir"
+) {
+    if (!exigirLogin(res, usuario)) return;
+
+    let conexao;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const postId = numeroValido(
+            dados.get("post_id")
+        );
+
+        if (!postId) {
+            return enviarTexto(
+                res,
+                "Publicação inválida.",
+                400
+            );
+        }
+
+        conexao = await pool.getConnection();
+
+        await conexao.beginTransaction();
+
+        const [posts] = await conexao.query(
+            `SELECT id
+             FROM posts
+             WHERE id = ?
+             AND usuario_id = ?
+             FOR UPDATE`,
+            [postId, usuario.id]
+        );
+
+        if (posts.length === 0) {
+
+            await conexao.rollback();
+
+            return enviarTexto(
+                res,
+                "Publicação não encontrada ou sem permissão.",
+                404
+            );
+        }
+
+        // Excluir curtidas
+        await conexao.query(
+            "DELETE FROM curtidas WHERE post_id = ?",
+            [postId]
+        );
+
+        // Excluir comentários
+        await conexao.query(
+            "DELETE FROM comentarios WHERE post_id = ?",
+            [postId]
+        );
+
+        // Excluir repostagens da publicação
+        await conexao.query(
+            "DELETE FROM reposts WHERE post_id = ?",
+            [postId]
+        );
+
+        // Excluir publicação
+        await conexao.query(
+            `DELETE FROM posts
+             WHERE id = ?
+             AND usuario_id = ?`,
+            [postId, usuario.id]
+        );
+
+        await conexao.commit();
+
+        return redirecionar(res, "/feed");
+
+    } catch (erro) {
+
+        if (conexao) {
+            await conexao.rollback();
+        }
+
+        console.error("Erro ao excluir publicação:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível excluir a publicação.",
+            500
+        );
+
+    } finally {
+
+        if (conexao) {
+            conexao.release();
+        }
+    }
+}
+
+
+
+
+
+
+        if (metodo === "GET" && caminho === "/perfil") {
+            if (!exigirLogin(res, usuario)) return;
+
+            const [[plantas]] = await pool.query(
+                `SELECT COUNT(*) AS total
+                 FROM plantas
+                 WHERE usuario_id = ?`,
+                [usuario.id]
+            );
+
+            const [[posts]] = await pool.query(
+                `SELECT COUNT(*) AS total
+                 FROM posts
+                 WHERE usuario_id = ?`,
+                [usuario.id]
+            );
+
+            const [[curtidas]] = await pool.query(
+                `SELECT COUNT(*) AS total
+                 FROM curtidas c
+                 INNER JOIN posts p
+                    ON p.id = c.post_id
+                 WHERE p.usuario_id = ?`,
+                [usuario.id]
+            );
+
+            return enviarHTML(
+                res,
+                view.perfil({
+                    ...usuario,
+                    totalPlantas: plantas.total,
+                    totalPosts: posts.total,
+                    totalCurtidas: curtidas.total
+                })
+            );
+        }
+
+
+        if (
+            metodo === "GET" &&
+            caminho === "/perfil/configuracoes"
+        ) {
+            if (!exigirLogin(res, usuario)) return;
+
+            return enviarHTML(
+                res,
+                view.configuracoes(usuario)
+            );
+        }
+
+
+
+        if (
+            metodo === "POST" &&
+            caminho === "/perfil/configuracoes"
+        ) {
+            if (!exigirLogin(res, usuario)) return;
+
+            const dados = await lerFormulario(req);
+
+            const nome = limparTexto(
+                dados.get("nome")
+            );
+
+            const email = limparTexto(
+                dados.get("email")
+            ).toLowerCase();
+
+            const senha = dados.get("senha") || "";
+
+            if (!nome) {
+                return enviarTexto(
+                    res,
+                    "O nome é obrigatório.",
+                    400
+                );
+            }
+
+            if (nome.length > 100 || email.length > 100) {
+                return enviarTexto(
+                    res,
+                    "Nome ou e-mail ultrapassou o limite permitido.",
+                    400
+                );
+            }
+
+            if (
+                email &&
+                !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+            ) {
+                return enviarTexto(
+                    res,
+                    "Informe um e-mail válido.",
+                    400
+                );
+            }
+
+            if (senha && senha.length < 6) {
+                return enviarTexto(
+                    res,
+                    "A senha deve ter pelo menos 6 caracteres.",
+                    400
+                );
+            }
+
+            const campos = ["nome = ?"];
+            const valores = [nome];
+
+            if (email) {
+                campos.push("email = ?");
+                valores.push(email);
+            }
+
+            if (senha) {
+                const senhaHash = await bcrypt.hash(senha, 10);
+
+                campos.push("senha = ?");
+                valores.push(senhaHash);
+            }
+
+            valores.push(usuario.id);
+
+            try {
+                await pool.query(
+                    `UPDATE usuario
+                     SET ${campos.join(", ")}
+                     WHERE id = ?`,
+                    valores
+                );
+            } catch (erro) {
+                if (erro.code === "ER_DUP_ENTRY") {
+                    return enviarTexto(
+                        res,
+                        "Este e-mail já está cadastrado.",
+                        409
+                    );
+                }
+
+                throw erro;
+            }
+
+            return redirecionar(res, "/perfil");
+        }
+
+
+
+        if (metodo === "GET" && caminho === "/admin") {
+            if (!exigirAdmin(res, usuario)) return;
+
+            return enviarHTML(
+                res,
+                view.admin()
+            );
+        }
+
+
+
+       if (
+    metodo === "GET" &&
+    caminho === "/admin/dashboard"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    try {
+
+        // Buscar total de usuários
+        const [[usuarios]] = await pool.query(
+            `SELECT COUNT(*) AS total FROM usuario`
+        );
+
+        // Buscar total de plantas
+        const [[plantas]] = await pool.query(
+            `SELECT COUNT(*) AS total FROM plantas`
+        );
+
+        // Buscar total de publicações
+        const [[posts]] = await pool.query(
+            `SELECT COUNT(*) AS total FROM posts`
+        );
+
+        // Buscar total de comentários
+        const [[comentarios]] = await pool.query(
+            `SELECT COUNT(*) AS total FROM comentarios`
+        );
+
+        // Buscar total de curtidas
+        const [[curtidas]] = await pool.query(
+            `SELECT COUNT(*) AS total FROM curtidas`
+        );
+
+        // Capturar termo de pesquisa
+        const termo = limparTexto(
+            url.searchParams.get("nome")
+        );
+
+        let usuariosEncontrados = [];
+
+        // Pesquisar usuários pelo nome
+        if (termo) {
+
+            const [resultado] = await pool.query(
+                `SELECT id, nome, email, admin
+                 FROM usuario
+                 WHERE nome LIKE ?
+                 ORDER BY nome ASC`,
+                [`%${termo}%`]
+            );
+
+            usuariosEncontrados = resultado;
+        }
+
+        // Enviar dados para o dashboard
+        return enviarHTML(
+            res,
+            view.dashboard(
+                {
+                    usuarios: usuarios.total,
+                    plantas: plantas.total,
+                    posts: posts.total,
+                    comentarios: comentarios.total,
+                    curtidas: curtidas.total
+                },
+                usuariosEncontrados,
+                termo
+            )
+        );
+
+    } catch (erro) {
+
+        console.error(
+            "Erro ao carregar dashboard:",
+            erro
+        );
+
+        return enviarTexto(
+            res,
+            "Não foi possível carregar o dashboard.",
+            500
+        );
+    }
+}
+
+
+        if (
+    metodo === "GET" &&
+    caminho === "/admin/configuracoes"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    try {
+
+
+        const [usuarios] = await pool.query(
+            `SELECT id, nome, email, admin
+             FROM usuario
+             ORDER BY id DESC`
+        );
+
+
+        const [posts] = await pool.query(
+            `SELECT
+                p.id,
+                p.descricao,
+                p.dataPost,
+                u.nome AS autor
+             FROM posts p
+             INNER JOIN usuario u
+                ON u.id = p.usuario_id
+             ORDER BY p.id DESC`
+        );
+
+
+        const [comentarios] = await pool.query(
+            `SELECT
+                c.id,
+                c.texto,
+                c.dataComentario,
+                u.nome AS autor
+             FROM comentarios c
+             INNER JOIN usuario u
+                ON u.id = c.usuario_id
+             ORDER BY c.id DESC`
+        );
+
+
+        const [plantas] = await pool.query(
+            `SELECT
+                id,
+                nomePlanta,
+                apelidoPlanta,
+                tipo,
+                saude,
+                usuario_id
+             FROM plantas
+             ORDER BY id DESC`
+        );
+
+
+        return enviarHTML(
+            res,
+            view.adminConfiguracoes({
+                usuarios,
+                posts,
+                comentarios,
+                plantas
+            })
+        );
+
+    } catch (erro) {
+
+        console.error(
+            "Erro ao carregar configurações administrativas:",
+            erro
+        );
+
+        return enviarTexto(
+            res,
+            "Não foi possível carregar o painel de controle.",
+            500
+        );
+    }
+}
+
+
+
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/admin/posts/excluir"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    let conexao;
+    let transacaoIniciada = false;
+
+    try {
+
+        const dados = await lerFormulario(req);
+        const id = numeroValido(dados.get("id"));
+
+        if (!id) {
+            return enviarTexto(
+                res,
+                "Publicação inválida.",
+                400
+            );
+        }
+
+        conexao = await pool.getConnection();
+
+        await conexao.beginTransaction();
+        transacaoIniciada = true;
+
+        // Verificar se a publicação existe
+        const [posts] = await conexao.query(
+            `SELECT id FROM posts WHERE id = ?`,
+            [id]
+        );
+
+        if (posts.length === 0) {
+
+            await conexao.rollback();
+            transacaoIniciada = false;
+
+            return enviarTexto(
+                res,
+                "Publicação não encontrada.",
+                404
+            );
+        }
+
+        // Excluir comentários
+        await conexao.query(
+            `DELETE FROM comentarios
+             WHERE post_id = ?`,
+            [id]
+        );
+
+        // Excluir curtidas
+        await conexao.query(
+            `DELETE FROM curtidas
+             WHERE post_id = ?`,
+            [id]
+        );
+
+        // Excluir reposts
+        await conexao.query(
+            `DELETE FROM reposts
+             WHERE post_id = ?`,
+            [id]
+        );
+
+        // Excluir publicação
+        await conexao.query(
+            `DELETE FROM posts
+             WHERE id = ?`,
+            [id]
+        );
+
+        await conexao.commit();
+        transacaoIniciada = false;
+
+        return redirecionar(
+            res,
+            "/admin/configuracoes"
+        );
+
+    } catch (erro) {
+
+        if (conexao && transacaoIniciada) {
+            await conexao.rollback();
+        }
+
+        console.error(
+            "Erro ao excluir publicação:",
+            erro
+        );
+
+        return enviarTexto(
+            res,
+            "Não foi possível excluir a publicação.",
+            500
+        );
+
+    } finally {
+
+        if (conexao) {
+            conexao.release();
+        }
+
+    }
+}
+
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/admin/comentarios/excluir"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const id = numeroValido(dados.get("id"));
+
+        if (!id) {
+            return enviarTexto(res, "Comentário inválido.", 400);
+        }
+
+        const [resultado] = await pool.query(
+            `DELETE FROM comentarios WHERE id = ?`,
+            [id]
+        );
+
+        if (resultado.affectedRows === 0) {
+            return enviarTexto(
+                res,
+                "Comentário não encontrado.",
+                404
+            );
+        }
+
+        return redirecionar(res, "/admin/configuracoes");
+
+    } catch (erro) {
+
+        console.error("Erro ao excluir comentário:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível excluir o comentário.",
+            500
+        );
+    }
+}
+
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/admin/plantas/excluir"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    let conexao;
+    let transacaoIniciada = false;
+
+    try {
+
+        const dados = await lerFormulario(req);
+        const id = numeroValido(dados.get("id"));
+
+        if (!id) {
+            return enviarTexto(
+                res,
+                "Planta inválida.",
+                400
+            );
+        }
+
+        conexao = await pool.getConnection();
+
+        await conexao.beginTransaction();
+        transacaoIniciada = true;
+
+        // Verificar se a planta existe
+        const [plantas] = await conexao.query(
+            `SELECT id FROM plantas WHERE id = ?`,
+            [id]
+        );
+
+        if (plantas.length === 0) {
+
+            await conexao.rollback();
+            transacaoIniciada = false;
+
+            return enviarTexto(
+                res,
+                "Planta não encontrada.",
+                404
+            );
+        }
+
+        // 1. Excluir comentários dos posts da planta
+        await conexao.query(
+            `DELETE FROM comentarios
+             WHERE post_id IN (
+                 SELECT id FROM posts
+                 WHERE planta_id = ?
+             )`,
+            [id]
+        );
+
+        // 2. Excluir curtidas dos posts da planta
+        await conexao.query(
+            `DELETE FROM curtidas
+             WHERE post_id IN (
+                 SELECT id FROM posts
+                 WHERE planta_id = ?
+             )`,
+            [id]
+        );
+
+        // 3. Excluir reposts dos posts da planta
+        await conexao.query(
+            `DELETE FROM reposts
+             WHERE post_id IN (
+                 SELECT id FROM posts
+                 WHERE planta_id = ?
+             )`,
+            [id]
+        );
+
+        // 4. Excluir posts associados à planta
+        await conexao.query(
+            `DELETE FROM posts
+             WHERE planta_id = ?`,
+            [id]
+        );
+
+        // 5. Excluir eventos da planta
+        await conexao.query(
+            `DELETE FROM eventosPlanta
+             WHERE planta_id = ?`,
+            [id]
+        );
+
+        // 6. Excluir planta
+        await conexao.query(
+            `DELETE FROM plantas
+             WHERE id = ?`,
+            [id]
+        );
+
+        await conexao.commit();
+        transacaoIniciada = false;
+
+        return redirecionar(
+            res,
+            "/admin/configuracoes"
+        );
+
+    } catch (erro) {
+
+        if (conexao && transacaoIniciada) {
+            await conexao.rollback();
+        }
+
+        console.error(
+            "Erro ao excluir planta:",
+            erro
+        );
+
+        return enviarTexto(
+            res,
+            "Não foi possível excluir a planta.",
+            500
+        );
+
+    } finally {
+
+        if (conexao) {
+            conexao.release();
+        }
+
+    }
+}
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/admin/usuarios/excluir"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    let conexao;
+    let transacaoIniciada = false;
+
+    try {
+
+        const dados = await lerFormulario(req);
+        const id = numeroValido(dados.get("id"));
+
+        if (!id) {
+            return enviarTexto(res, "Usuário inválido.", 400);
+        }
+
+        // Impedir a exclusão da própria conta
+        if (Number(id) === Number(usuario.id)) {
+            return enviarTexto(
+                res,
+                "Você não pode excluir sua própria conta.",
+                403
+            );
+        }
+
+        conexao = await pool.getConnection();
+
+        await conexao.beginTransaction();
+        transacaoIniciada = true;
+
+        // Verificar se o usuário existe
+        const [usuarios] = await conexao.query(
+            `SELECT id FROM usuario WHERE id = ?`,
+            [id]
+        );
 
         if (usuarios.length === 0) {
 
-            res.end(
-                "Usuário não encontrado"
-            )
+            await conexao.rollback();
+            transacaoIniciada = false;
 
-            return
-        }
-
-        const usuario = usuarios[0]
-
-        if (usuario.senha !== senha) {
-
-            res.end(
-                "Senha incorreta"
-            )
-
-            return
-        }
-
-        res.writeHead(302, {
-            Location: "/home"
-        })
-
-        res.end()
-
-    })
-
-    return
-    } 
-
-    if (req.method === "POST" && url.pathname === "/cadastro") {
-
-    let body = ""
-
-    req.on("data", chunk => {
-        body += chunk
-    })
-
-    req.on("end", async () => {
-
-        const dados =
-            new URLSearchParams(body)
-
-        const nome =
-            dados.get("nome")
-
-        const email =
-            dados.get("email")
-
-        const senha =
-            dados.get("senha")
-
-        await pool.query(
-            `
-            INSERT INTO usuario
-            (
-                nome,
-                email,
-                senha
-            )
-            VALUES (?, ?, ?)
-            `,
-            [
-                nome,
-                email,
-                senha
-            ]
-        )
-
-        res.writeHead(302, {
-            Location: "/login"
-        })
-
-        res.end()
-    })
-
-    return
-    }
-
-    if (url.pathname === "/esqueceu-senha") {
-            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
-            return view.esqueceuSenha(res)
-    }
-
-    if (req.method === "POST" && url.pathname === "/nova-senha") {
-
-    let body = ""
-
-    req.on("data", chunk => {
-        body += chunk
-    })
-
-    req.on("end", async () => {
-
-        const dados =
-            new URLSearchParams(body)
-
-        const novaSenha =
-            dados.get("novaSenha")
-
-        const confirmarSenha =
-            dados.get("confirmarSenha")
-
-        if (
-            novaSenha !== confirmarSenha
-        ) {
-
-            res.end(
-                "As senhas não coincidem"
-            )
-
-            return
-        }
-
-        await pool.query(
-            `
-            UPDATE usuario
-            SET senha = ?
-            WHERE id = ?
-            `,
-            [
-                novaSenha,
-                1
-            ]
-        )
-
-        res.writeHead(302, {
-            Location:
-                "/senha-alterada"
-        })
-
-        res.end()
-
-    })
-
-    return
-    }    
-
-    if (url.pathname === "/senha-alterada") {
-            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
-            return view.senhaAlterada(res)
-    }
-
-    if (url.pathname === "/home") {
-
-    const [[usuario]] =
-        await pool.query(
-            `
-            SELECT *
-            FROM usuario
-            WHERE id = 1
-            `
-        )
-
-    res.writeHead(200, {
-        "content-type":
-        "text/html; charset=UTF-8"
-    })
-
-    return view.homePage(
-        res,
-        usuario
-    )
-    }
-
-    if (url.pathname === "/meujardim") {
-            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
-            return view.meuJardim(res)
-    }
-
-    if(url.pathname=== '/meujardim/explorar'){
-            let sql = 'SELECT * FROM explorar'
-            let params = []
-
-            const filtrosPermitidos = [
-                'explorePlantaReal',
-                'explorePlanta',
-                'exploreTipo'
-        ]
-
-            if (
-                chave &&
-                valor &&
-                valor.trim() !== '' &&
-                filtrosPermitidos.includes(chave)
-            ) {
-                sql += ` WHERE ${chave} LIKE ?`;
-                params.push(`%${valor.trim()}%`);
-            }
-
-            const [rows] = await pool.query(sql, params)
-
-            const lines = rows.map((ex) => `
-                <tr>
-                    <td>${ex.explorePlanta}</td>
-                    <td>${ex.explorePlantaReal}</td>
-                    <td>${ex.exploreTipo}</td>
-                </tr>
-            `).join("")
-
-        const html = /*html*/ `
-        <!DOCTYPE html>
-        <html lang="pt-br">
-        <head>
-            <meta charset="UTF-8">
-            <title>Explore</title>
-        </head>
-        <body>
-
-            <h1>Procure sua próxima planta</h1>
-
-            <form method="GET" action="/meujardim/explorar">
-
-                <label>Pesquisar por:</label>
-
-                <select name="chave">
-                    <option value="explorePlanta">Nome popular</option>
-                    <option value="explorePlantaReal">Nome fictício</option>
-                    <option value="exploreTipo">Tipo</option>
-                </select>
-
-                <input
-                    type="text"
-                    name="valor"
-                    placeholder="Digite a pesquisa"
-                >
-
-                <button type="submit">
-                    Pesquisar
-                </button>
-
-            </form>
-
-            <br>
-
-            <table border="1">
-
-                <tr>
-                    <th>Nome popular</th>
-                    <th>Nome fictício</th>
-                    <th>Tipo</th>
-                </tr>
-
-                ${lines}
-
-            </table>
-
-            <br>
-
-            <nav>
-                <a href="/home">
-                    <button>Voltar</button>
-                </a>
-            </nav>
-            <nav>
-                <a href="/meujardim/explore">
-                    <button>Limpar filtro</button>
-                </a>
-            </nav>
-
-        </body>
-        </html>
-        `
-
-        resposta.writeHead(200, {
-            "content-type": "text/html"
-        })
-
-        resposta.end(html)
-        return 
-    }
-
-    if (url.pathname === '/meujardim/suasplantas'){
-        let sql = 'SELECT * FROM plantas'
-    let params = []
-
-    const filtrosPermitidos = [
-        'nomePlanta',
-        'apelidoPlanta',
-        'tipo',
-        'saude'
-    ]
-
-    if (
-        chave &&
-        valor &&
-        filtrosPermitidos.includes(chave)
-    ) {
-        sql += ` WHERE ${chave} LIKE ?`
-        params.push(`%${valor}%`)
-    }
-
-    const [rows] = await pool.query(sql, params)
-
-    const lines = rows.map((pl) => `
-        <tr>
-            <td>${pl.nomePlanta}</td>
-            <td>${pl.apelidoPlanta}</td>
-            <td>${pl.tipo}</td>
-            <td>${pl.saude}</td>
-        </tr>
-    `).join("")
-
-    const html = /*html*/ `
-    <!DOCTYPE html>
-    <html lang="pt-br">
-    <head>
-        <meta charset="UTF-8">
-        <title>Suas Plantas</title>
-    </head>
-    <body>
-
-        <h1>Suas Plantas</h1>
-
-        <form method="GET" action="/meujardim/suasplantas">
-
-            <label>Pesquisar por:</label>
-
-            <select name="chave">
-                <option value="nomePlanta">Nome</option>
-                <option value="apelidoPlanta">Apelido</option>
-                <option value="tipo">Tipo</option>
-                <option value="saude">Saúde</option>
-            </select>
-
-            <input
-                type="text"
-                name="valor"
-                placeholder="Digite a pesquisa"
-            >
-
-            <button type="submit">
-                Pesquisar
-            </button>
-
-        </form>
-
-        <br>
-
-        <table border="1">
-
-            <tr>
-                <th>Nome</th>
-                <th>Apelido</th>
-                <th>Tipo</th>
-                <th>Saúde</th>
-            </tr>
-
-            ${lines}
-
-        </table>
-
-        <br>
-
-        <nav>
-            <a href="/home">
-                <button>Voltar</button>
-            </a>
-        </nav>
-        <nav>
-            <a href="/meujardim/suasplantas">
-                <button>Limpar filtro</button>
-            </a>
-        </nav>
-
-    </body>
-    </html>
-    `
-
-    resposta.writeHead(200, {
-        "content-type": "text/html"
-    })
-
-    resposta.end(html)
-    return
-    }
-
-    if (url.pathname === "/feed") {
-
-        const [posts] =
-                await pool.query(
-                    `
-                    SELECT
-                        p.id,
-                        p.descricao,
-                        p.dataPost,
-                        p.reposts,
-                        u.nome
-
-                    FROM posts p
-
-                    JOIN usuario u
-                    ON u.id = p.usuario_id
-
-                    ORDER BY p.dataPost DESC
-                    `
-                )
-
-            return view.feed(
+            return enviarTexto(
                 res,
-                posts
-            )
+                "Usuário não encontrado.",
+                404
+            );
+        }
 
-    }
+        // 1. Excluir comentários feitos pelo usuário
+        // e comentários dos posts que serão excluídos
+        await conexao.query(
+            `DELETE FROM comentarios
+             WHERE usuario_id = ?
+             OR post_id IN (
+                 SELECT id FROM posts
+                 WHERE usuario_id = ?
+                 OR planta_id IN (
+                     SELECT id FROM plantas
+                     WHERE usuario_id = ?
+                 )
+             )`,
+            [id, id, id]
+        );
 
-    if (url.pathname === "/perfil") {
+        // 2. Excluir curtidas feitas pelo usuário
+        // e curtidas dos posts que serão excluídos
+        await conexao.query(
+            `DELETE FROM curtidas
+             WHERE usuario_id = ?
+             OR post_id IN (
+                 SELECT id FROM posts
+                 WHERE usuario_id = ?
+                 OR planta_id IN (
+                     SELECT id FROM plantas
+                     WHERE usuario_id = ?
+                 )
+             )`,
+            [id, id, id]
+        );
 
-        const usuarioId = 1
+        // 3. Excluir reposts feitos pelo usuário
+        // e reposts dos posts que serão excluídos
+        await conexao.query(
+            `DELETE FROM reposts
+             WHERE usuario_id = ?
+             OR post_id IN (
+                 SELECT id FROM posts
+                 WHERE usuario_id = ?
+                 OR planta_id IN (
+                     SELECT id FROM plantas
+                     WHERE usuario_id = ?
+                 )
+             )`,
+            [id, id, id]
+        );
 
-        const [[plantas]] =
-            await pool.query(
-            `
-            SELECT COUNT(*) total
-            FROM plantas
-            WHERE usuario_id = ?
-            `,
-            [usuarioId]
-        )
+        // 4. Excluir posts do usuário
+        // e posts associados às plantas dele
+        await conexao.query(
+            `DELETE FROM posts
+             WHERE usuario_id = ?
+             OR planta_id IN (
+                 SELECT id FROM plantas
+                 WHERE usuario_id = ?
+             )`,
+            [id, id]
+        );
 
-        const [[posts]] =
-            await pool.query(
-            `
-            SELECT COUNT(*) total
-            FROM posts
-            WHERE usuario_id = ?
-            `,
-            [usuarioId]
-        )
+        // 5. Excluir eventos das plantas do usuário
+        await conexao.query(
+            `DELETE FROM eventosPlanta
+             WHERE planta_id IN (
+                 SELECT id FROM plantas
+                 WHERE usuario_id = ?
+             )`,
+            [id]
+        );
 
-        const [[curtidas]] =
-            await pool.query(
-                `
-                SELECT COUNT(*) total
+        // 6. Excluir pesquisas do usuário
+        await conexao.query(
+            `DELETE FROM pesquisa
+             WHERE usuario_id = ?`,
+            [id]
+        );
 
-                FROM curtidas c
+        // 7. Excluir plantas do usuário
+        await conexao.query(
+            `DELETE FROM plantas
+             WHERE usuario_id = ?`,
+            [id]
+        );
 
-                JOIN posts p
-                ON p.id = c.post_id
+        // 8. Garantir que não existam curtidas do usuário
+await conexao.query(
+    `DELETE FROM curtidas
+     WHERE usuario_id = ?`,
+    [id]
+);
 
-                WHERE p.usuario_id = ?
-                `,
-                [usuarioId]
-            )
+// Conferir se ainda existem curtidas
+const [curtidasRestantes] = await conexao.query(
+    `SELECT COUNT(*) AS total
+     FROM curtidas
+     WHERE usuario_id = ?`,
+    [id]
+);
 
-        return view.perfil(
+console.log(
+    "ID DO USUÁRIO:", id
+);
+
+console.log(
+    "CURTIDAS RESTANTES:",
+    curtidasRestantes[0].total
+);
+
+// Impedir exclusão caso ainda existam curtidas
+if (Number(curtidasRestantes[0].total) > 0) {
+
+    throw new Error(
+        "Ainda existem curtidas vinculadas ao usuário."
+    );
+
+}
+
+// Finalmente excluir o usuário
+await conexao.query(
+    `DELETE FROM usuario
+     WHERE id = ?`,
+    [id]
+);
+
+        await conexao.commit();
+        transacaoIniciada = false;
+
+        return redirecionar(
             res,
-            {
-                totalPlantas:
-                    plantas.total,
+            "/admin/configuracoes"
+        );
 
-                totalPosts:
-                    posts.total,
+    } catch (erro) {
 
-                totalCurtidas:
-                    curtidas.total
-            }
-        )   
+        if (conexao && transacaoIniciada) {
+            await conexao.rollback();
+        }
+
+        console.error(
+            "Erro ao excluir usuário:",
+            erro
+        );
+
+        return enviarTexto(
+            res,
+            "Não foi possível excluir o usuário. Verifique o terminal para identificar o erro.",
+            500
+        );
+
+    } finally {
+
+        if (conexao) {
+            conexao.release();
+        }
 
     }
+}
 
-    if (url.pathname === "/perfil/configuracoes") {
-            res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
-            return view.configuracoes(res)
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/admin/posts/editar"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const id = numeroValido(dados.get("id"));
+        const descricao = dados.get("descricao")?.trim();
+
+        if (!id || !descricao) {
+            return enviarTexto(res, "Dados da publicação inválidos.", 400);
+        }
+
+        await pool.query(
+            `UPDATE posts
+             SET descricao = ?
+             WHERE id = ?`,
+            [descricao, id]
+        );
+
+        return redirecionar(res, "/admin/configuracoes");
+
+    } catch (erro) {
+
+        console.error("Erro ao editar publicação:", erro);
+
+        return enviarTexto(res, "Não foi possível editar a publicação.", 500);
     }
+}
 
-    if (url.pathname === "/admin") {
-            const [[usuario]] =
-                await pool.query(
-                `
-                SELECT *
-                FROM usuario
-                WHERE id = 1
-                `
-        )
-            
-            if (!usuario.admin) {
-                res.writeHead(403)
-                return res.end("Acesso negado")
-            }else{
-                res.writeHead(200, {"content-type": "text/html; charset=UTF-8"})
-                return view.admin(res)
-            }
+
+
+
+if (
+    metodo === "POST" &&
+    caminho === "/admin/comentarios/editar"
+) {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    try {
+
+        const dados = await lerFormulario(req);
+
+        const id = numeroValido(dados.get("id"));
+        const texto = dados.get("texto")?.trim();
+
+        if (!id || !texto) {
+            return enviarTexto(res, "Dados do comentário inválidos.", 400);
+        }
+
+        await pool.query(
+            `UPDATE comentarios
+             SET texto = ?
+             WHERE id = ?`,
+            [texto, id]
+        );
+
+        return redirecionar(res, "/admin/configuracoes");
+
+    } catch (erro) {
+
+        console.error("Erro ao editar comentário:", erro);
+
+        return enviarTexto(res, "Não foi possível editar o comentário.", 500);
     }
+}
 
-    if ( url.pathname === "/admin/dashboard") {
 
-            const [[usuarios]] =
-                await pool.query(
-                    `
-                    SELECT COUNT(*) total
-                    FROM usuario
-                    `
-                )
 
-            const [[plantas]] =
-                await pool.query(
-                    `
-                    SELECT COUNT(*) total
-                    FROM plantas
-                    `
-                )
 
-            const [[posts]] =
-                await pool.query(
-                    `
-                    SELECT COUNT(*) total
-                    FROM posts
-                    `
-                )
+if (
+    metodo === "POST" &&
+    caminho === "/admin/plantas/editar"
+) {
 
-            const [[comentarios]] =
-                await pool.query(
-                    `
-                    SELECT COUNT(*) total
-                    FROM comentarios
-                    `
-                )
+    if (!exigirAdmin(res, usuario)) return;
 
-            const [[curtidas]] =
-                await pool.query(
-                    `
-                    SELECT COUNT(*) total
-                    FROM curtidas
-                    `
-                )
+    try {
 
-            return view.dashboard(
+        const dados = await lerFormulario(req);
+
+        const id = numeroValido(dados.get("id"));
+        const nomePlanta = dados.get("nomePlanta")?.trim();
+        const apelidoPlanta = dados.get("apelidoPlanta")?.trim() || null;
+        const tipo = dados.get("tipo")?.trim();
+
+        if (!id || !nomePlanta || !tipo) {
+            return enviarTexto(res, "Dados da planta inválidos.", 400);
+        }
+
+        await pool.query(
+            `UPDATE plantas
+             SET nomePlanta = ?,
+                 apelidoPlanta = ?,
+                 tipo = ?
+             WHERE id = ?`,
+            [nomePlanta, apelidoPlanta, tipo, id]
+        );
+
+        return redirecionar(res, "/admin/configuracoes");
+
+    } catch (erro) {
+
+        console.error("Erro ao editar planta:", erro);
+
+        return enviarTexto(res, "Não foi possível editar a planta.", 500);
+    }
+}
+
+
+
+        return enviarHTML(
+            res,
+            view.notFound(),
+            404
+        );
+
+    } catch (erro) {
+        console.error(
+            "ERRO NO SERVIDOR GARDENHUB:"
+        );
+
+        console.error(erro);
+
+        if (!res.headersSent) {
+            return enviarHTML(
                 res,
-                {
-                    usuarios:
-                        usuarios.total,
+                view.errorPage(
+                    "Erro interno",
+                    "Ocorreu um erro ao processar sua solicitação."
+                ),
+                500
+            );
+        }
 
-                    plantas:
-                        plantas.total,
-
-                    posts:
-                        posts.total,
-
-                    comentarios:
-                        comentarios.total,
-
-                    curtidas:
-                        curtidas.total
-                }
-            )
-
+        if (!res.writableEnded) {
+            res.end();
+        }
     }
-
-    if (url.pathname === "/admin/relatorio") {
-
-            const [relatorios] =
-                await pool.query(
-                    `
-                    SELECT *
-                    FROM relatorio
-                    ORDER BY dataRelatorio DESC
-                    `
-                )
-
-            return view.relatorio(
-                res,
-                relatorios
-            )
-
-    }
-    res.writeHead(404, {"content-type": "text/html"})
-    return view.notFound(res)
 }
