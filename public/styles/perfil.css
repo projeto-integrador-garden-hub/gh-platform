@@ -345,3 +345,500 @@ body{
     color: #042a12;
 }
 
+
+/* Fundo do modal */
+.modal-perfil {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 9999;
+
+    justify-content: center;
+    align-items: center;
+
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+/* Modal aberto */
+.modal-perfil.ativo {
+    display: flex;
+}
+
+/* Conteúdo */
+.conteudo-modal-perfil {
+    position: relative;
+    background: #fff;
+    width: 100%;
+    max-width: 450px;
+    padding: 35px;
+    border-radius: 15px;
+    box-sizing: border-box;
+
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.conteudo-modal-perfil h2 {
+    color: #315c3b;
+    font-size: 26px;
+}
+
+.conteudo-modal-perfil > p {
+    color: #777;
+    margin-bottom: 10px;
+}
+
+/* Botão fechar */
+.btn-fechar-modal {
+    position: absolute;
+    top: 12px;
+    right: 18px;
+
+    background: none;
+    border: none;
+    font-size: 30px;
+    cursor: pointer;
+    color: #555;
+}
+
+/* Campos */
+.campo-modal-perfil {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 15px;
+}
+
+.campo-modal-perfil label {
+    color: #315c3b;
+    font-weight: bold;
+}
+
+.campo-modal-perfil input {
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    outline: none;
+    font-size: 15px;
+}
+
+.campo-modal-perfil input:focus {
+    border-color: #548b5c;
+}
+
+.campo-modal-perfil small {
+    color: #888;
+    font-size: 12px;
+}
+
+/* Botões */
+.botoes-modal-perfil {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.botoes-modal-perfil button {
+    padding: 11px 16px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+#cancelar-modal {
+    background: #e8e8e8;
+    color: #444;
+}
+
+.botoes-modal-perfil button[type="submit"] {
+    background: #315c3b;
+    color: white;
+}
+
+.botoes-modal-perfil button:hover {
+    opacity: 0.85;
+}
+
+@media (max-width: 480px) {
+    .conteudo-modal-perfil {
+        padding: 25px 20px;
+    }
+
+    .botoes-modal-perfil {
+        flex-direction: column;
+    }
+}
+
+
+/* =====================================
+   MODAL DE EDIÇÃO DO PERFIL
+===================================== */
+
+.modal-perfil {
+    display: none;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+
+    background: rgba(0, 0, 0, 0.6);
+
+    z-index: 9999;
+
+    justify-content: center;
+    align-items: center;
+
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.modal-perfil.ativo {
+    display: flex;
+}
+
+.conteudo-modal-perfil {
+    position: relative;
+
+    background: #fff;
+
+    width: 100%;
+    max-width: 450px;
+
+    max-height: 90vh;
+    overflow-y: auto;
+
+    padding: 35px;
+
+    border-radius: 15px;
+
+    box-sizing: border-box;
+
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.conteudo-modal-perfil h2 {
+    color: #315c3b;
+    font-size: 26px;
+}
+
+.conteudo-modal-perfil > p {
+    color: #777;
+    margin-bottom: 10px;
+}
+
+/* Botão fechar */
+
+.btn-fechar-modal {
+    position: absolute;
+
+    top: 12px;
+    right: 18px;
+
+    background: none;
+    border: none;
+
+    font-size: 30px;
+
+    cursor: pointer;
+
+    color: #555;
+}
+
+/* Campos do formulário */
+
+.campo-modal-perfil {
+    display: flex;
+    flex-direction: column;
+
+    gap: 8px;
+
+    margin-bottom: 15px;
+}
+
+.campo-modal-perfil label {
+    color: #315c3b;
+    font-weight: bold;
+}
+
+.campo-modal-perfil input,
+.campo-modal-perfil textarea {
+    padding: 12px;
+
+    border: 1px solid #ccc;
+    border-radius: 8px;
+
+    outline: none;
+
+    font-size: 15px;
+
+    font-family: inherit;
+}
+
+.campo-modal-perfil textarea {
+    resize: vertical;
+    min-height: 90px;
+}
+
+.campo-modal-perfil input:focus,
+.campo-modal-perfil textarea:focus {
+    border-color: #548b5c;
+}
+
+.campo-modal-perfil small {
+    color: #888;
+    font-size: 12px;
+}
+
+/* Botões do modal */
+
+.botoes-modal-perfil {
+    display: flex;
+    justify-content: flex-end;
+
+    gap: 10px;
+
+    margin-top: 10px;
+}
+
+.botoes-modal-perfil button {
+    padding: 11px 16px;
+
+    border: none;
+    border-radius: 8px;
+
+    cursor: pointer;
+
+    font-weight: bold;
+}
+
+#cancelar-modal {
+    background: #e8e8e8;
+    color: #444;
+}
+
+.botoes-modal-perfil button[type="submit"] {
+    background: #315c3b;
+    color: white;
+}
+
+.botoes-modal-perfil button:hover {
+    opacity: 0.85;
+}
+
+
+/* =====================================
+   SOBRE MIM
+===================================== */
+
+.section-sobre-mim {
+    width: 100%;
+    padding: 40px 8%;
+    box-sizing: border-box;
+}
+
+.div-sobre-mim {
+    display: flex;
+    flex-direction: column;
+
+    gap: 15px;
+
+    padding: 25px;
+
+    background: #f5f8f3;
+
+    border-radius: 12px;
+}
+
+.div-sobre-mim h2 {
+    color: #315c3b;
+    font-size: 24px;
+}
+
+.texto-sobre-mim {
+    color: #555;
+
+    font-size: 15px;
+    line-height: 1.7;
+
+    white-space: pre-wrap;
+
+    overflow-wrap: anywhere;
+}
+
+
+/* =====================================
+   PLANTAS ADICIONADAS
+===================================== */
+
+.section-plantas-adicionadas {
+    width: 100%;
+    padding: 40px 8%;
+    box-sizing: border-box;
+}
+
+.div-plantas-adicionadas h2 {
+    color: #315c3b;
+    font-size: 24px;
+
+    margin-bottom: 25px;
+}
+
+.lista-plantas-perfil {
+    display: grid;
+
+    grid-template-columns: repeat(
+        auto-fill,
+        minmax(200px, 1fr)
+    );
+
+    gap: 20px;
+}
+
+.card-planta-perfil {
+    background: #f5f8f3;
+
+    padding: 20px;
+
+    border-radius: 12px;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 10px;
+
+    transition: transform 0.2s;
+}
+
+.card-planta-perfil:hover {
+    transform: translateY(-4px);
+}
+
+.card-planta-perfil h3 {
+    color: #315c3b;
+    font-size: 19px;
+}
+
+.card-planta-perfil p {
+    color: #666;
+    font-size: 14px;
+}
+
+
+/* =====================================
+   PUBLICAÇÕES ADICIONADAS
+===================================== */
+
+.section-publicacoes-adicionadas {
+    width: 100%;
+    padding: 40px 8%;
+    box-sizing: border-box;
+}
+
+.div-publicacoes-adicionadas h2 {
+    color: #315c3b;
+    font-size: 24px;
+
+    margin-bottom: 25px;
+}
+
+.lista-publicacoes-perfil {
+    display: flex;
+    flex-direction: column;
+
+    gap: 20px;
+}
+
+.card-publicacao-perfil {
+    background: #f5f8f3;
+
+    padding: 25px;
+
+    border-radius: 12px;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: 12px;
+}
+
+.descricao-publicacao-perfil {
+    color: #444;
+
+    font-size: 15px;
+    line-height: 1.7;
+
+    overflow-wrap: anywhere;
+}
+
+.card-publicacao-perfil p {
+    color: #555;
+}
+
+.card-publicacao-perfil small {
+    color: #888;
+    font-size: 12px;
+}
+
+
+/* =====================================
+   RESPONSIVIDADE
+===================================== */
+
+@media (max-width: 600px) {
+
+    .section-sobre-mim,
+    .section-plantas-adicionadas,
+    .section-publicacoes-adicionadas {
+        padding: 25px 5%;
+    }
+
+    .conteudo-modal-perfil {
+        padding: 25px 20px;
+    }
+
+    .botoes-modal-perfil {
+        flex-direction: column;
+    }
+
+    .botoes-modal-perfil button {
+        width: 100%;
+    }
+
+    .lista-plantas-perfil {
+        grid-template-columns: 1fr;
+    }
+
+}
+.botoes-perfil {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.form-logout {
+    margin: 0;
+}
+
+.btn-logout {
+    padding: 10px 22px;
+    border: none;
+    border-radius: 8px;
+    background-color: #d9534f;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.btn-logout:hover {
+    background-color: #b52b27;
+}
