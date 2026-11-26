@@ -15,9 +15,9 @@ body{
 }
 
 .section-landing-top{
-    width: 100%;
-    height: 858px;
-    background-image: url("../assets/images/bg-header-landing-page.svg");
+    width: 100vw;
+    height: 100vh;
+    background-image: url("../assets/images/image\ 98.svg");
     background-repeat: no-repeat;
     background-size: cover;
     display: flex;
@@ -42,20 +42,28 @@ body{
 .div-a-navbar{
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 20px;
     background-color: transparent;
 }
 
 .a-btn-entre-navbar{
+    width: 100px;
+    height: 40px;
     color: white;
     font-size: 20px;
     text-decoration: none;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 30px;
 }
 
 .a-btn-entre-navbar:hover{
     color: #042a12;
     font-size: 20px;
     text-decoration: none;
+    color: #042a12;
+    background-color: white;
 }
 
 .a-btn-cadastrar-navbar{
@@ -103,7 +111,7 @@ body{
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 30px;
+    font-size: 50px;
     color: white;
 }
 
@@ -116,7 +124,7 @@ body{
 }
 
 .fonte-destacada{
-    color: #1fa716;
+    color: #5F8237;
 }
 
 .carrossel-plantas{
@@ -150,6 +158,7 @@ body{
     box-sizing: border-box;
     flex-shrink: 0;
     scroll-snap-align: center;
+    border-radius: 35px;
 }
 
 .div-btn-carrossel{
@@ -159,6 +168,7 @@ body{
     align-items: center;
     justify-content: space-between;
     padding: 50px 500px;
+    border-bottom: 1px solid white;
 }
 
 .btn-carrossel{
@@ -196,6 +206,8 @@ body{
     width: 100%;
     height: 1087px;
     display: flex;
+    padding-right: 100px;
+    justify-content: space-between;
 }
 
 .div-img-planta2{
@@ -208,7 +220,7 @@ body{
     height: 100%;
     display: flex;
     flex-direction: column;
-    padding: 200px 100px 200px 0px;
+    padding: 200px 50px 200px 0px;
     color: white;
     text-align: end;
 }
@@ -263,16 +275,137 @@ body{
 }
 
 .p-frase1{
-    font-size: 32px;
+    font-size: 50px;
     text-decoration: underline;
     margin-top: 50px;
 }
 
 .p-frase2{
-    font-size: 26px;
+    font-size: 30px;
     margin-top: 50px;
 }
 
+<<<<<<< HEAD
+=======
+.p-toda{
+    font-size: 38px;
+}
+
+.section-questionario{
+    width: 100vw;
+    height: 750px;
+    display: flex;
+    flex-direction: column;
+    background-image: url("../assets/images/img-bg-branco-landing.svg");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
+.div-info1-questionario{
+    width: 100%;
+    height: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 70px;
+    color: #042a12;
+}
+
+.div-info2-questionario{
+    width: 100%;
+    height: 50%;
+    display: flex;
+    align-items: center;
+    padding: 0px 100px;
+    justify-content: space-between;
+}
+
+.div-pesquisar-info2{
+    width: 40%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 50px;
+    padding-bottom: 60px;
+}
+
+.div-sugestoes-info2{
+    width: 40%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 50px;
+    padding-bottom: 60px;
+}
+
+.p-pesquisar-info2{
+    font-size: 30px;
+    color: #042a12;
+}
+
+.p-sugestoes-info2{
+    font-size: 30px;
+    color: #042a12;
+}
+
+.a-pesquisar-info2{
+    width: 300px;
+    height: 100px;
+    background-color: transparent;
+    border: 1px solid #042a12;
+    color: #042a12;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    text-decoration: none;
+}
+
+.a-sugestoes-info2{
+    width: 300px;
+    height: 100px;
+    background-color: #042a12;
+    color: white;
+    border-radius: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 30px;
+    text-decoration: none;
+}
+
+.a-pesquisar-info2:hover{
+    background-color: #042a12;
+    color: white;
+    transform: translate(0px ,-10px);
+
+}
+
+.a-sugestoes-info2:hover{
+    background-color: white;
+    color: #042a12;
+    border: 1px solid #042a12;
+    transform: translate(0px ,-10px);
+}
+
+.section-footer{
+    width: 100%;
+    height: 700px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background-color: #042a12;
+    color: white;
+}
+
+>>>>>>> 7ab77955bd2ca1fac5f2cbccd6ad043dcb6186aa
 .div-img-logo-footer{
     width: 100%;
     height: 50%;
