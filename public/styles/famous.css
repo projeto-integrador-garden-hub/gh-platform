@@ -11,13 +11,14 @@ body{
     box-sizing: border-box;
     overflow-x: hidden;
     scrollbar-width: none;
-    width: 100%;
+    width: 100vw;
+    height: 100vh;
     background-color: white;
   }
 
   .section-famous-top{
     width: 100%;
-    height: 894px;
+    height: 100%;
     background-image: url("../assets/images/bg-header-famous.svg");
     background-position: center;
     background-repeat: no-repeat;
@@ -54,6 +55,7 @@ body{
 .nav-btn-navbar{
     display: flex;
     gap: 30px;
+    box-sizing: border-box;
 }
 
 .btn-navbar{
@@ -67,6 +69,7 @@ body{
     color: white;
     background-color: none;
     border-radius: 80px;
+    box-sizing: border-box;
 }
 
 .btn-navbar-x{
@@ -80,6 +83,7 @@ body{
     color: white;
     background-color: none;
     border-radius: 80px;
+    box-sizing: border-box;
 }
 
 .btn-navbar-p{
@@ -93,6 +97,7 @@ body{
     color: white;
     background-color: none;
     border-radius: 80px;
+    box-sizing: border-box;
 }
 
 .btn-navbar:hover{
