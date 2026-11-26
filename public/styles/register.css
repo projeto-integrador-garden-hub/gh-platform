@@ -125,7 +125,7 @@ body{
 }
 
 .btn-view-senhas{
-    background-image: url("../assets/icons/Vector.png");
+    background-image: url("../assets/icons/Vector.png") !important;
 }
 
 .class-input::placeholder{
