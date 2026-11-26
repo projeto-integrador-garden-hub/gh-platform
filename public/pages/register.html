@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Braah+One&display=swap" rel="stylesheet">
+    <script src="../pages/register.js" defer></script>
 </head>
 <body>
     <section class="section-register">
@@ -20,12 +21,12 @@
                 <input type="text" placeholder="Nome" class="class-input">
                 <input type="email" placeholder="Seu melhor email" class="class-input">
                 <div class="div-senha-register">
-                    <input type="text" placeholder="Senha" class="class-input-senha">
-                    <button class="btn-view-senha"></button>
+                    <input type="password" placeholder="Senha" class="class-input-senha" id="btn-senha">
+                    <button class="btn-view-senha" id="botao-view-senha" onclick="confirmSenha()"></button>
                 </div>
                 <div class="div-conf-senha-register">
-                    <input type="text" placeholder="Confirme sua senha" class="class-input-conf-senha">
-                    <button class="btn-view-senha"></button>
+                    <input type="password" placeholder="Confirme sua senha" class="class-input-conf-senha" id="btn-conf-senha">
+                    <button class="btn-view-senha" id="botao-view-conf-senha" onclick="confirmSenha2()"></button>
                 </div>
             </div>
         <a href="" class="a-btn-criar">

@@ -49,6 +49,7 @@ body{
     flex-direction: row;
     align-items: center;
     box-sizing: border-box;
+    border: 1px solid black;
 }
 
 .div-conf-senha-register{
@@ -64,10 +65,11 @@ body{
 .class-input{
     width: 380px;
     height: 50px;
-    border: 1px solid black;
     box-sizing: border-box;
     padding-left: 12px;
     font-size: 20px;
+    background-color: transparent;
+    border: 1px solid black;
 }
 
 .class-input-senha{
@@ -76,6 +78,9 @@ body{
     padding-left: 12px;
     box-sizing: border-box;
     font-size: 20px;
+    background-color: transparent;
+    border: none;
+
 }
 
 .class-input-conf-senha{
@@ -84,15 +89,19 @@ body{
     box-sizing: border-box;
     padding-left: 12px;
     font-size: 20px;
+    background-color: transparent;
+    border: none;
 }
 
 .btn-view-senha{
     width: 50px;
     height: 50px;
-    background-image: url("../assets/icons/Vector.png");
+    background-image: url("../assets/icons/icon-btn-view-aberto.svg");
     background-position: center;
     background-repeat: no-repeat;
     box-sizing: border-box;
+    background-color: transparent;
+    border: none;
 }
 
 .a-btn-criar{
@@ -110,4 +119,26 @@ body{
 .a-btn-criar > p{
     color: white;
     font-size: 20px;
+}
+
+.btn-view-senhas{
+    background-image: url("../assets/icons/Vector.png");
+}
+
+.class-input::placeholder{
+    font-family: "Braah One", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.class-input-senha::placeholder{
+    font-family: "Braah One", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.class-input-conf-senha::placeholder{
+    font-family: "Braah One", sans-serif;
+    font-weight: 400;
+    font-style: normal;
 }
