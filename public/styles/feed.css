@@ -1,0 +1,432 @@
+/* CONFIGURAÇÕES GERAIS */
+* {
+    box-sizing: border-box;
+    margin: 0;
+}
+
+body {
+    font-family: "Braah One", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+    background-color: white;
+    overflow-x: hidden;
+    scrollbar-width: none;
+    width: 100%;
+    min-height: 100vh;
+}
+
+.section-home-top {
+    width: 100%;
+    min-height: 94vh;
+
+    background-image: url("../assets/images/feed.svg");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    padding: 50px 20px;
+}
+
+
+.div-navbar {
+    width: 1300px;
+    max-width: 100%;
+    height: 70px;
+
+    background-color: rgba(255, 242, 209, 0.2);
+    border-radius: 16px;
+
+    padding: 0px 110px;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    box-shadow: 4px 4px 4px;
+}
+
+.nav-btn-navbar {
+    display: flex;
+    gap: 30px;
+}
+
+.btn-navbar {
+    width: 150px;
+    height: 40px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 20px;
+    text-decoration: none;
+    color: white;
+    background-color: none;
+    border-radius: 80px;
+}
+
+.btn-navbar-x {
+    width: 200px;
+    height: 40px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 20px;
+    text-decoration: none;
+    color: white;
+    background-color: none;
+    border-radius: 80px;
+}
+
+.btn-navbar-p {
+    width: 100px;
+    height: 40px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    font-size: 20px;
+    text-decoration: none;
+    color: white;
+    background-color: none;
+    border-radius: 80px;
+}
+
+.btn-navbar:hover {
+    color: #042a12;
+    background-color: white;
+}
+
+.btn-navbar-x:hover {
+    color: #042a12;
+    background-color: white;
+}
+
+.btn-navbar-p:hover {
+    color: #042a12;
+    background-color: white;
+}
+
+.section-feed {
+    background-color: #D9D9D9;
+    border-radius: 22px;
+
+    width: 1122px;
+    max-width: 100%;
+    min-height: 421px;
+
+    margin: 50px auto;
+    padding: 30px;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    position: relative;
+
+    box-shadow: 4px 4px 4px;
+}
+
+.feed-mgs {
+    font-size: 40px;
+    text-align: center;
+
+    margin: 0 0 30px 0;
+    padding: 0;
+}
+
+
+.btn-feed-publicar {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+
+    background-color: #042a12;
+    color: white;
+
+    border: none;
+    border-radius: 50px;
+
+    width: 179px;
+    height: 74px;
+
+    font-size: 24px;
+    cursor: pointer;
+}
+
+
+.div-container-feed {
+    display: flex;
+    flex-direction: row;
+
+    justify-content: center;
+    align-items: stretch;
+
+    gap: 20px;
+    width: 100%;
+}
+
+.div-ideas {
+    border: 1px solid black;
+    border-radius: 10px;
+
+    width: 65%;
+    height: 167px;
+
+    padding: 15px;
+}
+
+.div-ideas h3 {
+    color: #7D7D7D;
+}
+
+
+.div-feed-image {
+    border: 1px solid black;
+    border-radius: 10px;
+
+    width: 35%;
+    height: 167px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+}
+
+.div-feed-image h3 {
+    color: #7D7D7D;
+}
+
+
+.div-plant-association {
+    display: flex;
+    flex-direction: column;
+
+    width: 100%;
+    gap: 8px;
+
+    margin-top: 20px;
+}
+
+.div-plant-association label {
+    font-size: 18px;
+}
+
+.div-plant-association select {
+    width: 100%;
+    padding: 12px;
+
+    border-radius: 8px;
+    border: 1px solid #999;
+
+    font-family: inherit;
+    font-size: 16px;
+}
+
+
+.feed-posts {
+    font-size: 48px;
+    text-align: center;
+    margin: 40px 0;
+}
+
+
+.feed-all-posts {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    gap: 30px;
+    width: 100%;
+}
+
+
+.feed-post-1 {
+    display: flex;
+    flex-direction: column;
+
+    background-color: #D9D9D9;
+
+    width: 861px;
+    max-width: 100%;
+    min-height: 550px;
+
+    padding: 25px;
+
+    box-shadow: 4px 4px 4px;
+    border-radius: 22px;
+}
+
+
+.post-user {
+    display: flex;
+    align-items: center;
+
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+
+.dono-post {
+    width: 41px;
+    height: 41px;
+
+    object-fit: cover;
+}
+
+
+.post-content {
+    display: flex;
+    flex-direction: row;
+
+    align-items: flex-start;
+    gap: 30px;
+
+    width: 100%;
+}
+
+
+.img-post-1 {
+    width: 332px;
+    height: 494px;
+
+    border-radius: 10px;
+    object-fit: cover;
+}
+
+
+.post-info {
+    display: flex;
+    flex-direction: column;
+
+    justify-content: space-between;
+
+    flex: 1;
+    min-height: 494px;
+    min-width: 0;
+}
+
+
+.msg-user-post {
+    font-size: 30px;
+    margin: 0;
+}
+
+
+.posts-icons {
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+    margin-top: auto;
+
+    flex-wrap: wrap;
+}
+
+
+.post-like-icon,
+.post-comment-icon {
+    width: 28px;
+    height: 28px;
+
+    object-fit: contain;
+}
+
+
+.post-date {
+    margin-left: auto;
+    font-size: 16px;
+}
+
+
+@media (max-width: 768px) {
+
+    /* NAVBAR */
+    .div-navbar {
+        padding: 0 15px;
+        width: 100%;
+    }
+
+    .nav-btn-navbar {
+        gap: 5px;
+    }
+
+    .btn-navbar,
+    .btn-navbar-x,
+    .btn-navbar-p {
+        width: auto;
+        padding: 5px;
+        font-size: 14px;
+    }
+
+
+    .section-feed {
+        width: 100%;
+        padding: 20px;
+    }
+
+    .feed-mgs {
+        font-size: 28px;
+        margin-bottom: 25px;
+    }
+
+    .btn-feed-publicar {
+        position: static;
+        align-self: flex-end;
+
+        width: 120px;
+        height: 50px;
+
+        font-size: 18px;
+        margin-bottom: 20px;
+    }
+
+    .div-container-feed {
+        flex-direction: column;
+    }
+
+    .div-ideas,
+    .div-feed-image {
+        width: 100%;
+    }
+
+    .feed-post-1 {
+        width: 100%;
+        padding: 15px;
+    }
+
+    .post-content {
+        flex-direction: column;
+    }
+
+    .img-post-1 {
+        width: 100%;
+        height: auto;
+        max-height: 494px;
+    }
+
+    .post-info {
+        min-height: 180px;
+        width: 100%;
+    }
+
+    .msg-user-post {
+        font-size: 24px;
+    }
+
+    .post-date {
+        margin-left: 0;
+    }
+
+    .feed-posts {
+        font-size: 36px;
+    }
+}
