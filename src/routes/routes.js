@@ -5,8 +5,7 @@ import bcrypt from "bcrypt";
 import { randomUUID } from "node:crypto";
 
 
-//Verificar esqueceu a senha
-//Páginas que falta -> Fedd, Meu Jardim Suas Plantas e Admin
+//Páginas que falta -> Feed, Meu Jardim Suas Plantas e Admin
 
 async function receberDados(req) {
     let corpo = "";
@@ -1537,9 +1536,6 @@ const [posts] = await pool.query(
     }
 }
 
-
-
-
 if (
     metodo === "POST" &&
     caminho === "/feed/publicar"
@@ -1633,8 +1629,6 @@ if (
     }
 }
 
-
-
 if (
     metodo === "POST" &&
     caminho === "/feed/curtir"
@@ -1684,8 +1678,6 @@ if (
         );
     }
 }
-
-
 
 if (
     metodo === "POST" &&
@@ -1755,9 +1747,6 @@ if (
     }
 }
 
-
-
-
 if (
     metodo === "POST" &&
     caminho === "/feed/comentarios/excluir"
@@ -1811,8 +1800,6 @@ if (
         );
     }
 }
-
-
 
 if (
     metodo === "POST" &&

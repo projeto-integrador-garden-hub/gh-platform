@@ -519,3 +519,15 @@ UPDATE explorar SET imagem = '/assets/images/zamioculca.jpg' WHERE id = 6;
 ALTER TABLE usuario
 ADD COLUMN sobreMim TEXT NULL;
 
+CREATE TABLE imagensPost (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    caminhoImagem VARCHAR(255) NOT NULL,
+    post_id INT NOT NULL,
+
+    FOREIGN KEY (post_id)
+    REFERENCES posts(id)
+    ON DELETE CASCADE
+);
+
+ALTER TABLE posts
+ADD COLUMN imagem VARCHAR(255) NULL;
