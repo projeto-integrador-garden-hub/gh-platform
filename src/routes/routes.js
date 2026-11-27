@@ -3,9 +3,362 @@ import { pool } from "../database/db.js";
 import * as view from "../views/views.js";
 import bcrypt from "bcrypt";
 import { randomUUID } from "node:crypto";
+import Busboy from "busboy";
+import path from "node:path";
+import { mkdir, unlink, readFile } from "node:fs/promises";
+import { createWriteStream } from "node:fs";
+import { pipeline } from "node:stream/promises";
+
 
 
 //Páginas que falta -> Feed, Meu Jardim Suas Plantas e Admin
+
+
+const PASTA_IMAGENS_POSTS = path.resolve(
+    process.cwd(),
+    "public",
+    "assets",
+    "images",
+    "posts"
+);
+
+const TIPOS_IMAGEM = {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp",
+    "image/gif": ".gif"
+};
+
+const LIMITE_IMAGEM = 5 * 1024 * 1024;
+const LIMITE_IMAGENS = 5;
+
+async function removerArquivos(arquivos = []) {
+    for (const arquivo of arquivos) {
+        try {
+            await unlink(arquivo.caminhoCompleto);
+        } catch (erro) {
+            if (erro.code !== "ENOENT") {
+                console.error("Erro ao remover imagem:", erro);
+            }
+        }
+    }
+}
+
+async function verificarAssinaturaImagem(caminho, mimeType) {
+    const arquivo = await readFile(caminho);
+
+    if (mimeType === "image/jpeg") {
+        return (
+            arquivo.length >= 3 &&
+            arquivo[0] === 0xFF &&
+            arquivo[1] === 0xD8 &&
+            arquivo[2] === 0xFF
+        );
+    }
+
+    if (mimeType === "image/png") {
+        return arquivo.subarray(0, 8).equals(
+            Buffer.from([
+                0x89, 0x50, 0x4E, 0x47,
+                0x0D, 0x0A, 0x1A, 0x0A
+            ])
+        );
+    }
+
+    if (mimeType === "image/gif") {
+        const assinatura = arquivo.subarray(0, 6).toString();
+
+        return (
+            assinatura === "GIF87a" ||
+            assinatura === "GIF89a"
+        );
+    }
+
+    if (mimeType === "image/webp") {
+        return (
+            arquivo.length >= 12 &&
+            arquivo.subarray(0, 4).toString() === "RIFF" &&
+            arquivo.subarray(8, 12).toString() === "WEBP"
+        );
+    }
+
+    return false;
+}
+
+async function receberMultipart(req) {
+
+    await mkdir(PASTA_IMAGENS_POSTS, {
+        recursive: true
+    });
+
+    return new Promise((resolve, reject) => {
+
+        const campos = {};
+        const arquivos = [];
+        const tarefas = [];
+
+        let erroRecebimento = null;
+        let finalizado = false;
+
+
+        const busboy = Busboy({
+            headers: req.headers,
+
+            limits: {
+                files: LIMITE_IMAGENS,
+                fileSize: LIMITE_IMAGEM,
+                fields: 10,
+                parts: 15
+            }
+        });
+
+
+        function registrarErro(erro) {
+
+            if (!erroRecebimento) {
+                erroRecebimento = erro;
+            }
+
+        }
+
+
+        // =====================================
+        // CAMPOS DO FORMULÁRIO
+        // =====================================
+
+        busboy.on("field", (nome, valor) => {
+
+            campos[nome] = valor;
+
+        });
+
+
+        // =====================================
+        // ARQUIVOS ENVIADOS
+        // =====================================
+
+        busboy.on("file", (nomeCampo, arquivo, informacoes) => {
+
+            // Ignora campos de arquivo diferentes de imagens.
+
+            if (nomeCampo !== "imagens") {
+
+                arquivo.resume();
+
+                return;
+
+            }
+
+
+            // Ignora campo vazio quando nenhuma imagem foi selecionada.
+
+            if (!informacoes.filename) {
+
+                arquivo.resume();
+
+                return;
+
+            }
+
+
+            const mimeType = informacoes.mimeType;
+
+            const extensao = TIPOS_IMAGEM[mimeType];
+
+
+            // Valida formato.
+
+            if (!extensao) {
+
+                registrarErro(
+                    new Error(
+                        "Formato de imagem não permitido. Utilize JPG, PNG, WebP ou GIF."
+                    )
+                );
+
+                arquivo.resume();
+
+                return;
+
+            }
+
+
+            const nomeArquivo = `${randomUUID()}${extensao}`;
+
+            const caminhoCompleto = path.join(
+                PASTA_IMAGENS_POSTS,
+                nomeArquivo
+            );
+
+            const caminhoBanco =
+                `/assets/images/posts/${nomeArquivo}`;
+
+
+            let excedeuLimite = false;
+
+
+            // Verifica limite de tamanho.
+
+            arquivo.on("limit", () => {
+
+                excedeuLimite = true;
+
+                registrarErro(
+                    new Error(
+                        "Cada imagem deve ter no máximo 5 MB."
+                    )
+                );
+
+            });
+
+
+            // Salva e valida a imagem.
+
+            const tarefa = (async () => {
+
+                try {
+
+                    await pipeline(
+                        arquivo,
+                        createWriteStream(caminhoCompleto, {
+                            flags: "wx"
+                        })
+                    );
+
+
+                    if (excedeuLimite || arquivo.truncated) {
+
+                        throw new Error(
+                            "Uma imagem ultrapassou o limite de 5 MB."
+                        );
+
+                    }
+
+
+                    const imagemValida =
+                        await verificarAssinaturaImagem(
+                            caminhoCompleto,
+                            mimeType
+                        );
+
+
+                    if (!imagemValida) {
+
+                        throw new Error(
+                            "O arquivo enviado não é uma imagem válida."
+                        );
+
+                    }
+
+
+                    arquivos.push({
+                        caminhoImagem: caminhoBanco,
+                        caminhoCompleto
+                    });
+
+
+                } catch (erro) {
+
+                    await unlink(caminhoCompleto).catch(() => {});
+
+                    registrarErro(erro);
+
+                }
+
+            })();
+
+
+            tarefas.push(tarefa);
+
+        });
+
+
+        // =====================================
+        // LIMITES DO BUSBOY
+        // =====================================
+
+        busboy.on("filesLimit", () => {
+
+            registrarErro(
+                new Error(
+                    "Você pode enviar no máximo 5 imagens por publicação."
+                )
+            );
+
+        });
+
+
+        busboy.on("fieldsLimit", () => {
+
+            registrarErro(
+                new Error(
+                    "Quantidade de campos ultrapassou o limite."
+                )
+            );
+
+        });
+
+
+        busboy.on("partsLimit", () => {
+
+            registrarErro(
+                new Error(
+                    "O formulário ultrapassou o limite permitido."
+                )
+            );
+
+        });
+
+
+        busboy.on("error", erro => {
+
+            registrarErro(erro);
+
+        });
+
+
+        // =====================================
+        // FINALIZAÇÃO DO RECEBIMENTO
+        // =====================================
+
+        busboy.on("close", async () => {
+
+            if (finalizado) return;
+
+            finalizado = true;
+
+
+            // Aguarda todas as imagens terminarem de ser gravadas.
+
+            await Promise.all(tarefas);
+
+
+            // Se ocorreu erro, remove os arquivos já recebidos.
+
+            if (erroRecebimento) {
+
+                await removerArquivos(arquivos);
+
+                return reject(erroRecebimento);
+
+            }
+
+
+            resolve({
+                campos,
+                arquivos
+            });
+
+        });
+
+
+        // Inicia leitura do formulário.
+
+        req.pipe(busboy);
+
+    });
+
+}
 
 async function receberDados(req) {
     let corpo = "";
@@ -1426,64 +1779,57 @@ if (
 
 
 
-if (
-    metodo === "GET" &&
-    caminho === "/feed"
-) {
+
+
+// =============================================
+// GET /feed
+// =============================================
+
+if (metodo === "GET" && caminho === "/feed") {
+
     if (!exigirLogin(res, usuario)) return;
 
     try {
 
-        
-const [posts] = await pool.query(
-    `SELECT
-        p.*,
-        u.nome AS autor,
-        'publicacao' AS tipo,
-        p.dataPost AS dataExibicao,
+        const [posts] = await pool.query(
+            `SELECT
+                p.*,
+                u.nome AS autor,
+                pl.nomePlanta,
+                p.dataPost AS dataExibicao,
 
-        (
-            SELECT COUNT(*)
-            FROM curtidas c
-            WHERE c.post_id = p.id
-        ) AS totalCurtidas
+                (
+                    SELECT COUNT(*)
+                    FROM curtidas c
+                    WHERE c.post_id = p.id
+                ) AS totalCurtidas,
 
-    FROM posts p
+                (
+                    SELECT COUNT(*)
+                    FROM comentarios c
+                    WHERE c.post_id = p.id
+                ) AS totalComentarios,
 
-    INNER JOIN usuario u
-        ON u.id = p.usuario_id
+                (
+                    SELECT COUNT(*)
+                    FROM curtidas c
+                    WHERE c.post_id = p.id
+                    AND c.usuario_id = ?
+                ) AS usuarioCurtiu
 
-    UNION ALL
+            FROM posts p
 
-    SELECT
-        p.*,
-        u.nome AS autor,
-        'repost' AS tipo,
-        r.dataRepost AS dataExibicao,
+            INNER JOIN usuario u
+                ON u.id = p.usuario_id
 
-        (
-            SELECT COUNT(*)
-            FROM curtidas c
-            WHERE c.post_id = p.id
-        ) AS totalCurtidas
+            LEFT JOIN plantas pl
+                ON pl.id = p.planta_id
 
-    FROM reposts r
-
-    INNER JOIN posts p
-        ON p.id = r.post_id
-
-    INNER JOIN usuario u
-        ON u.id = p.usuario_id
-
-    WHERE r.usuario_id = ?
-
-    ORDER BY dataExibicao DESC`,
-
-    [usuario.id]
-);
+            ORDER BY p.dataPost DESC, p.id DESC`,
+            [usuario.id]
+        );
 
 
-        // Buscar plantas do usuário
         const [minhasPlantas] = await pool.query(
             `SELECT id, nomePlanta
              FROM plantas
@@ -1491,7 +1837,7 @@ const [posts] = await pool.query(
             [usuario.id]
         );
 
-        // Buscar comentários das publicações
+
         const [comentarios] = await pool.query(
             `SELECT
                 c.id,
@@ -1509,7 +1855,19 @@ const [posts] = await pool.query(
             ORDER BY c.id ASC`
         );
 
-        // Associar comentários a cada publicação
+
+        const [imagens] = await pool.query(
+            `SELECT
+                id,
+                caminhoImagem,
+                post_id
+             FROM imagensPost
+             ORDER BY id ASC`
+        );
+
+
+        // Associa comentários e imagens a cada publicação.
+
         for (const post of posts) {
 
             post.comentariosLista = comentarios.filter(
@@ -1517,12 +1875,19 @@ const [posts] = await pool.query(
                     Number(comentario.post_id) === Number(post.id)
             );
 
+            post.imagensLista = imagens.filter(
+                imagem =>
+                    Number(imagem.post_id) === Number(post.id)
+            );
+
         }
+
 
         return enviarHTML(
             res,
             view.feed(posts, minhasPlantas, usuario.id)
         );
+
 
     } catch (erro) {
 
@@ -1533,56 +1898,84 @@ const [posts] = await pool.query(
             "Não foi possível carregar o Feed.",
             500
         );
+
     }
+
 }
 
-if (
-    metodo === "POST" &&
-    caminho === "/feed/publicar"
-) {
+
+
+// =============================================
+// POST /feed/publicar
+// =============================================
+
+if (metodo === "POST" && caminho === "/feed/publicar") {
+
     if (!exigirLogin(res, usuario)) return;
+
+    let conexao;
+    let arquivos = [];
+    let publicacaoSalva = false;
+    let transacaoIniciada = false;
 
     try {
 
-        const dados = await lerFormulario(req);
+        const {
+            campos,
+            arquivos: imagensRecebidas
+        } = await receberMultipart(req);
 
-        const descricao = limparTexto(
-            dados.get("descricao")
-        );
+        arquivos = imagensRecebidas;
 
-        const plantaInformada = limparTexto(
-            dados.get("planta_id")
-        );
+
+        const descricao = limparTexto(campos.descricao);
+
+        const plantaInformada = limparTexto(campos.planta_id);
 
         const plantaId = plantaInformada
             ? numeroValido(plantaInformada)
             : null;
 
+
+        // Valida descrição.
+
         if (!descricao) {
+
             return enviarTexto(
                 res,
                 "Escreva algo antes de publicar.",
                 400
             );
+
         }
 
+
         if (descricao.length > 255) {
+
             return enviarTexto(
                 res,
                 "A publicação deve ter no máximo 255 caracteres.",
                 400
             );
+
         }
 
+
+        // Valida planta informada.
+
         if (plantaInformada && !plantaId) {
+
             return enviarTexto(
                 res,
                 "Planta inválida.",
                 400
             );
+
         }
 
-        // Verificar se a planta pertence ao usuário
+
+        // Confirma que a planta pertence ao usuário.
+
         if (plantaId) {
 
             const [plantas] = await pool.query(
@@ -1595,19 +1988,33 @@ if (
             );
 
             if (plantas.length === 0) {
+
                 return enviarTexto(
                     res,
                     "Você só pode associar uma planta sua à publicação.",
                     403
                 );
+
             }
+
         }
 
-        // Salvar publicação no banco de dados
-        await pool.query(
+
+        // Inicia transação.
+
+        conexao = await pool.getConnection();
+
+        await conexao.beginTransaction();
+
+        transacaoIniciada = true;
+
+
+        // Insere publicação.
+
+        const [resultadoPost] = await conexao.query(
             `INSERT INTO posts
-            (dataPost, descricao, usuario_id, planta_id)
-            VALUES (CURDATE(), ?, ?, ?)`,
+                (dataPost, descricao, usuario_id, planta_id)
+             VALUES (NOW(), ?, ?, ?)`,
             [
                 descricao,
                 usuario.id,
@@ -1615,24 +2022,79 @@ if (
             ]
         );
 
+        const postId = resultadoPost.insertId;
+
+
+        // Insere imagens associadas à publicação.
+
+        for (const imagem of arquivos) {
+
+            await conexao.query(
+                `INSERT INTO imagensPost
+                    (caminhoImagem, post_id)
+                 VALUES (?, ?)`,
+                [
+                    imagem.caminhoImagem,
+                    postId
+                ]
+            );
+
+        }
+
+
+        // Confirma a publicação.
+
+        await conexao.commit();
+
+        transacaoIniciada = false;
+        publicacaoSalva = true;
+
+
         return redirecionar(res, "/feed");
 
+
     } catch (erro) {
+
+        if (conexao && transacaoIniciada) {
+
+            await conexao.rollback();
+
+            transacaoIniciada = false;
+
+        }
 
         console.error("Erro ao publicar:", erro);
 
         return enviarTexto(
             res,
-            "Não foi possível publicar.",
-            500
+            erro.message || "Não foi possível publicar.",
+            erro.status || 400
         );
+
+
+    } finally {
+
+        if (conexao) {
+            conexao.release();
+        }
+
+        // Remove imagens caso a publicação não tenha sido salva.
+
+        if (!publicacaoSalva) {
+            await removerArquivos(arquivos);
+        }
+
     }
+
 }
 
-if (
-    metodo === "POST" &&
-    caminho === "/feed/curtir"
-) {
+
+
+// =============================================
+// POST /feed/curtir
+// =============================================
+
+if (metodo === "POST" && caminho === "/feed/curtir") {
 
     if (!exigirLogin(res, usuario)) return;
 
@@ -1644,28 +2106,37 @@ if (
             dados.get("post_id")
         );
 
+
         if (!postId) {
+
             return enviarTexto(
                 res,
                 "Publicação inválida.",
                 400
             );
+
         }
+
 
         const resultado = await toggleCurtidas(
             usuario,
             postId
         );
 
+
         if (!resultado.sucesso) {
+
             return enviarTexto(
                 res,
                 resultado.mensagem,
                 404
             );
+
         }
 
+
         return redirecionar(res, "/feed");
+
 
     } catch (erro) {
 
@@ -1676,13 +2147,19 @@ if (
             "Não foi possível processar a curtida.",
             500
         );
+
     }
+
 }
 
-if (
-    metodo === "POST" &&
-    caminho === "/feed/comentar"
-) {
+
+
+// =============================================
+// POST /feed/comentar
+// =============================================
+
+if (metodo === "POST" && caminho === "/feed/comentar") {
+
     if (!exigirLogin(res, usuario)) return;
 
     try {
@@ -1697,43 +2174,60 @@ if (
             dados.get("texto")
         );
 
+
         if (!postId || !texto) {
+
             return enviarTexto(
                 res,
                 "Informe a publicação e o comentário.",
                 400
             );
+
         }
 
+
         if (texto.length > 255) {
+
             return enviarTexto(
                 res,
                 "O comentário deve ter no máximo 255 caracteres.",
                 400
             );
+
         }
+
 
         const [posts] = await pool.query(
             "SELECT id FROM posts WHERE id = ? LIMIT 1",
             [postId]
         );
 
+
         if (posts.length === 0) {
+
             return enviarTexto(
                 res,
                 "Publicação não encontrada.",
                 404
             );
+
         }
 
+
         await pool.query(
-    `INSERT INTO comentarios
-    (texto, usuario_id, post_id, dataComentario)
-    VALUES (?, ?, ?, NOW())`,
-    [texto, usuario.id, postId]
-);
+            `INSERT INTO comentarios
+                (texto, usuario_id, post_id, dataComentario)
+             VALUES (?, ?, ?, NOW())`,
+            [
+                texto,
+                usuario.id,
+                postId
+            ]
+        );
+
 
         return redirecionar(res, "/feed");
+
 
     } catch (erro) {
 
@@ -1744,13 +2238,22 @@ if (
             "Não foi possível publicar o comentário.",
             500
         );
+
     }
+
 }
+
+
+
+// =============================================
+// POST /feed/comentarios/excluir
+// =============================================
 
 if (
     metodo === "POST" &&
     caminho === "/feed/comentarios/excluir"
 ) {
+
     if (!exigirLogin(res, usuario)) return;
 
     try {
@@ -1761,13 +2264,17 @@ if (
             dados.get("comentario_id")
         );
 
+
         if (!comentarioId) {
+
             return enviarTexto(
                 res,
                 "Comentário inválido.",
                 400
             );
+
         }
+
 
         const [resultado] = await pool.query(
             `DELETE FROM comentarios
@@ -1779,15 +2286,20 @@ if (
             ]
         );
 
+
         if (resultado.affectedRows === 0) {
+
             return enviarTexto(
                 res,
                 "Comentário não encontrado ou sem permissão.",
                 404
             );
+
         }
 
+
         return redirecionar(res, "/feed");
+
 
     } catch (erro) {
 
@@ -1798,13 +2310,19 @@ if (
             "Não foi possível excluir o comentário.",
             500
         );
+
     }
+
 }
 
-if (
-    metodo === "POST" &&
-    caminho === "/feed/excluir"
-) {
+
+
+// =============================================
+// POST /feed/excluir
+// =============================================
+
+if (metodo === "POST" && caminho === "/feed/excluir") {
+
     if (!exigirLogin(res, usuario)) return;
 
     let conexao;
@@ -1817,17 +2335,24 @@ if (
             dados.get("post_id")
         );
 
+
         if (!postId) {
+
             return enviarTexto(
                 res,
                 "Publicação inválida.",
                 400
             );
+
         }
+
 
         conexao = await pool.getConnection();
 
         await conexao.beginTransaction();
+
+
+        // Confirma que a publicação pertence ao usuário.
 
         const [posts] = await conexao.query(
             `SELECT id
@@ -1835,8 +2360,12 @@ if (
              WHERE id = ?
              AND usuario_id = ?
              FOR UPDATE`,
-            [postId, usuario.id]
+            [
+                postId,
+                usuario.id
+            ]
         );
+
 
         if (posts.length === 0) {
 
@@ -1847,37 +2376,52 @@ if (
                 "Publicação não encontrada ou sem permissão.",
                 404
             );
+
         }
 
-        // Excluir curtidas
+
+        // Exclui curtidas.
+
         await conexao.query(
             "DELETE FROM curtidas WHERE post_id = ?",
             [postId]
         );
 
-        // Excluir comentários
+
+        // Exclui comentários.
+
         await conexao.query(
             "DELETE FROM comentarios WHERE post_id = ?",
             [postId]
         );
 
-        // Excluir repostagens da publicação
+
+        // Exclui registros das imagens.
+
         await conexao.query(
-            "DELETE FROM reposts WHERE post_id = ?",
+            "DELETE FROM imagensPost WHERE post_id = ?",
             [postId]
         );
 
-        // Excluir publicação
+
+        // Exclui publicação.
+
         await conexao.query(
             `DELETE FROM posts
              WHERE id = ?
              AND usuario_id = ?`,
-            [postId, usuario.id]
+            [
+                postId,
+                usuario.id
+            ]
         );
+
 
         await conexao.commit();
 
+
         return redirecionar(res, "/feed");
+
 
     } catch (erro) {
 
@@ -1893,12 +2437,15 @@ if (
             500
         );
 
+
     } finally {
 
         if (conexao) {
             conexao.release();
         }
+
     }
+
 }
 
 
@@ -2437,12 +2984,7 @@ if (
             [id]
         );
 
-        // Excluir reposts
-        await conexao.query(
-            `DELETE FROM reposts
-             WHERE post_id = ?`,
-            [id]
-        );
+
 
         // Excluir publicação
         await conexao.query(
@@ -2601,15 +3143,7 @@ if (
             [id]
         );
 
-        // 3. Excluir reposts dos posts da planta
-        await conexao.query(
-            `DELETE FROM reposts
-             WHERE post_id IN (
-                 SELECT id FROM posts
-                 WHERE planta_id = ?
-             )`,
-            [id]
-        );
+
 
         // 4. Excluir posts associados à planta
         await conexao.query(
@@ -2750,21 +3284,7 @@ if (
             [id, id, id]
         );
 
-        // 3. Excluir reposts feitos pelo usuário
-        // e reposts dos posts que serão excluídos
-        await conexao.query(
-            `DELETE FROM reposts
-             WHERE usuario_id = ?
-             OR post_id IN (
-                 SELECT id FROM posts
-                 WHERE usuario_id = ?
-                 OR planta_id IN (
-                     SELECT id FROM plantas
-                     WHERE usuario_id = ?
-                 )
-             )`,
-            [id, id, id]
-        );
+
 
         // 4. Excluir posts do usuário
         // e posts associados às plantas dele

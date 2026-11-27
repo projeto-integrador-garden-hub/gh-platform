@@ -86,17 +86,6 @@ CREATE TABLE curtidas(
     UNIQUE(usuario_id, post_id)
 );
 
-CREATE TABLE reposts (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    usuario_id INT NOT NULL,
-    post_id INT NOT NULL,
-    dataRepost DATETIME DEFAULT CURRENT_TIMESTAMP,
-
-    FOREIGN KEY (usuario_id) REFERENCES usuario(id),
-    FOREIGN KEY (post_id) REFERENCES posts(id),
-
-    UNIQUE (usuario_id, post_id)
-);
 
 CREATE TABLE pesquisa(
     id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -531,3 +520,6 @@ CREATE TABLE imagensPost (
 
 ALTER TABLE posts
 ADD COLUMN imagem VARCHAR(255) NULL;
+
+ALTER TABLE comentarios
+MODIFY dataComentario DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP;
