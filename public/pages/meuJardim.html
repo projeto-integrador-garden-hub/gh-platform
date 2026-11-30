@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GardenHub - Meu Jardim</title>
+
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f7f9f5;
+    color: #243a2b;
+}
+
+header {
+    background: white;
+    padding: 22px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e8eee6;
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: bold;
+    color: #477b52;
+}
+
+nav {
+    display: flex;
+    gap: 35px;
+}
+
+nav a {
+    text-decoration: none;
+    color: #718174;
+    font-weight: bold;
+}
+
+nav a.active {
+    color: #477b52;
+}
+
+main {
+    width: 90%;
+    max-width: 1256px;
+    margin: 55px auto;
+}
+
+.tag {
+    color: #477b52;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 2px;
+}
+
+h1 {
+    font-size: 36px;
+    margin: 15px 0 10px;
+}
+
+.subtitle {
+    color: #718174;
+    margin-bottom: 30px;
+}
+
+.banner {
+    background: linear-gradient(120deg, #eaf4e8, #dcebdd);
+    padding: 40px;
+    border-radius: 20px;
+    margin-bottom: 55px;
+}
+
+.banner h2 {
+    font-size: 25px;
+    margin-bottom: 12px;
+}
+
+.banner p {
+    color: #607763;
+    margin-bottom: 22px;
+}
+
+button {
+    background: #477b52;
+    color: white;
+    border: none;
+    border-radius: 9px;
+    padding: 14px 22px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.section-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+    gap: 20px;
+}
+
+.section-top h2 {
+    margin-bottom: 8px;
+}
+
+.section-top p {
+    color: #718174;
+    font-size: 14px;
+}
+
+input {
+    padding: 13px;
+    border: 1px solid #dce5d9;
+    border-radius: 9px;
+    outline: none;
+}
+
+.plantas {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+.planta {
+    background: white;
+    padding: 15px;
+    border-radius: 15px;
+    border: 1px solid #e8eee6;
+    box-shadow: 0 5px 18px rgba(41,75,50,.06);
+}
+
+.foto {
+    height: 140px;
+    background: #eaf4e8;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 65px;
+}
+
+.planta h3 {
+    margin-top: 15px;
+    font-size: 16px;
+}
+
+.nome-cientifico {
+    color: #718174;
+    font-size: 12px;
+    margin-top: 5px;
+    font-style: italic;
+}
+
+.rega {
+    color: #477b52;
+    font-size: 12px;
+    font-weight: bold;
+    margin-top: 20px;
+}
+
+.recomendacoes {
+    margin-top: 55px;
+}
+
+.recomendacoes p {
+    color: #718174;
+    margin-top: 10px;
+}
+
+.recomendacao-card {
+    background: white;
+    border: 1px solid #e8eee6;
+    border-radius: 14px;
+    padding: 25px;
+    margin-top: 20px;
+}
+
+@media(max-width: 900px) {
+    .plantas {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media(max-width: 600px) {
+    header {
+        flex-wrap: wrap;
+        gap: 20px;
+    }
+
+    nav {
+        gap: 15px;
+    }
+
+    .section-top {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    input {
+        width: 100%;
+    }
+
+    .plantas {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">GardenHub</div>
+
+    <nav>
+        <a href="#">Conhecer Plantas</a>
+        <a href="#" class="active">Meu Jardim</a>
+        <a href="#">Perfil</a>
+    </nav>
+
+    <strong>Olá, Kauê</strong>
+</header>
+
+<main>
+
+    <span class="tag">SEU ESPAÇO VERDE</span>
+
+    <h1>Meu jardim</h1>
+
+    <p class="subtitle">
+        Cultive, registre e acompanhe suas plantas no seu mundo virtual.
+    </p>
+
+    <section class="banner">
+        <h2>Um cantinho mais verde começa aqui.</h2>
+
+        <p>
+            Organize suas plantas, acompanhe os cuidados
+            e descubra novas espécies.
+        </p>
+
+        <button onclick="adicionarPlanta()">
+            + Adicionar planta
+        </button>
+    </section>
+
+    <section>
+
+        <div class="section-top">
+            <div>
+                <h2>Minhas plantas</h2>
+                <p>Suas plantas cadastradas e os cuidados do dia a dia.</p>
+            </div>
+
+            <input
+                type="text"
+                id="pesquisa"
+                placeholder="Buscar minhas plantas..."
+                oninput="buscarPlantas()"
+            >
+        </div>
+
+        <div class="plantas" id="listaPlantas">
+
+            <article class="planta">
+                <div class="foto">🪴</div>
+                <h3>Lírio-da-paz</h3>
+                <p class="nome-cientifico">Spathiphyllum wallisii</p>
+                <p class="rega">● Regar em 2 dias</p>
+            </article>
+
+            <article class="planta">
+                <div class="foto">🌿</div>
+                <h3>Samambaia</h3>
+                <p class="nome-cientifico">Nephrolepis exaltata</p>
+                <p class="rega">● Regar amanhã</p>
+            </article>
+
+            <article class="planta">
+                <div class="foto">🌱</div>
+                <h3>Espada-de-são-jorge</h3>
+                <p class="nome-cientifico">Dracaena trifasciata</p>
+                <p class="rega">● Regar em 5 dias</p>
+            </article>
+
+            <article class="planta">
+                <div class="foto">🍃</div>
+                <h3>Costela-de-adão</h3>
+                <p class="nome-cientifico">Monstera deliciosa</p>
+                <p class="rega">● Regar em 3 dias</p>
+            </article>
+
+        </div>
+
+        <p id="semResultado" style="display:none; margin-top:20px;">
+            Nenhuma planta encontrada.
+        </p>
+
+    </section>
+
+    <section class="recomendacoes">
+
+        <h2>Para você</h2>
+
+        <p>
+            Ideias de plantas fáceis de cuidar para ampliar seu jardim.
+        </p>
+
+        <div class="recomendacao-card">
+            <h3>🌱 Descubra novas espécies</h3>
+            <p>
+                Encontre uma planta que combine com seu espaço e sua rotina.
+            </p>
+        </div>
+
+    </section>
+
+</main>
+
+<script>
+function buscarPlantas() {
+    const pesquisa = document
+        .getElementById("pesquisa")
+        .value.toLowerCase();
+
+    const plantas = document.querySelectorAll(".planta");
+    let encontradas = 0;
+
+    plantas.forEach(planta => {
+        const nome = planta.innerText.toLowerCase();
+
+        if (nome.includes(pesquisa)) {
+            planta.style.display = "";
+            encontradas++;
+        } else {
+            planta.style.display = "none";
+        }
+    });
+
+    document.getElementById("semResultado").style.display =
+        encontradas === 0 ? "block" : "none";
+}
+
+function adicionarPlanta() {
+    alert("O cadastro de plantas será conectado ao banco de dados na próxima etapa.");
+}
+</script>
+
+</body>
+</html>
