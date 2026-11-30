@@ -107,8 +107,8 @@ body{
 .section-info-admin{
     width: 100%;
     height: 82%;
-    background-color: #042a12;
-    color: white;
+    background-color: white;
+    color: #042a12;
     display: flex;
     align-items: center;
 }
@@ -118,6 +118,7 @@ body{
     height: 100%;
     display: flex;
     flex-direction: column;
+    border-right: 1px solid #042a12;
 }
 
 .div-right-dados-admin{
@@ -135,7 +136,7 @@ body{
     display: flex;
     align-items: center;
     justify-content: center;
-    border-bottom: 1px solid white;
+    border-bottom: 1px solid #042a12;
 }
 
 .img-perdil-admin{
@@ -169,25 +170,25 @@ body{
 }
 
 .div-pages-admin:hover{
-    background-color: white;
-    color: #042a12;
+    background-color: #042a12;
+    color: white;
     border: 1px solid #042a12;
 }
 
 .div-pages-admin:hover .icon-dashboard{
-    content: url(../assets/icons/icon-dashboard-verde.svg);
+    content: url(../assets/icons/icon-dashboard.svg);
 }
 
 .div-pages-admin:hover .icon-plantas{
-    content: url(../assets/icons/icon-plantas-verde.svg);
+    content: url(../assets/icons/icon-plantas.svg);
 }
 
 .div-pages-admin:hover .icon-users{
-    content: url(../assets/icons/icon-users-verde.svg);
+    content: url(../assets/icons/icon-users.svg);
 }
 
 .div-pages-admin:hover .icon-posts{
-    content: url(../assets/icons/icon-posts-verde.svg);
+    content: url(../assets/icons/icon-posts.svg);
 }
 
 .div-dashboard{
@@ -207,6 +208,9 @@ body{
     inset 0px 4px 4px rgba(4, 42, 18, 0.25);
     border-radius: 20px;
     padding: 40px 40px 20px 20px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 }
 
 .p-frase-admin{
@@ -254,4 +258,27 @@ body{
 
 #x{
     border: none !important;
+}
+
+.div-infotop-menu-dashboard{
+    width: 100%;
+    height: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 40px;
+}
+
+.div-infobottom-menu-dashboard{
+    font-size: 24px;
+}
+
+#prioritario{
+    color: #042a12 !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    display: flex;
+    align-items: center !important;
+    justify-content: center !important;
+    font-size: 32px !important;
 }
