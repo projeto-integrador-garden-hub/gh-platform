@@ -823,304 +823,2028 @@ export function homePage() {
     `, "Início - GardenHub");
 }
 
+
 export function suasPlantas(
     plantas,
     chave = "",
     valor = ""
 ) {
-
-    // Percorre todas as plantas e monta a tabela
     const linhas = plantas.map(planta => {
-
         const descricaoCuidados =
-    planta.descricaoCuidados ||
-    "Nenhuma orientação disponível.";
+            planta.descricaoCuidados ||
+            "Nenhuma orientação disponível.";
 
-        const saude = Number(planta.saude);
+        const saude = Math.max(0, Math.min(100, Number(planta.saude) || 0));
 
-console.log("DADOS DA PLANTA:", planta);
-console.log("VALOR DA SAÚDE:", planta.saude);
-console.log("VALOR CONVERTIDO:", saude);
+        let classificacao = "Crítica";
+        if (saude >= 80) classificacao = "Excelente";
+        else if (saude >= 60) classificacao = "Boa";
+        else if (saude >= 40) classificacao = "Regular";
 
-let classificacao = "Crítica";
-
-if (saude >= 80) {
-    classificacao = "Excelente";
-} else if (saude >= 60) {
-    classificacao = "Boa";
-} else if (saude >= 40) {
-    classificacao = "Regular";
-}
-
-console.log("CLASSIFICAÇÃO FINAL:", classificacao);
+        const imagemPlanta = planta.imagemPlanta
+            ? `
+                <img
+                    src="${escapeHTML(planta.imagemPlanta)}"
+                    alt="${escapeHTML(planta.nomePlanta)}"
+                    class="gh-plant-image"
+                    loading="lazy"
+                >
+            `
+            : `
+                <span class="gh-no-image">Sem imagem</span>
+            `;
 
         return `
             <tr>
+                <td>${imagemPlanta}</td>
                 <td>${escapeHTML(planta.nomePlanta)}</td>
-                <td>${escapeHTML(planta.apelidoPlanta)}</td>
+                <td>${escapeHTML(planta.apelidoPlanta || "-")}</td>
                 <td>${escapeHTML(planta.tipo)}</td>
                 <td>${saude}%</td>
                 <td>${classificacao}</td>
                 <td>
-        <details>
-        <summary>Ver cuidados </summary>
-
-        <p>
-            ${escapeHTML(descricaoCuidados).replace(/\n/g, "<br>")}
-            </p>
-            </details>
-        </td>
+                    <details>
+                        <summary>Ver cuidados</summary>
+                        <p>${escapeHTML(descricaoCuidados).replace(/\n/g, "<br>")}</p>
+                    </details>
+                </td>
                 <td>
-
-    
-<!-- BOTÃO REGAR -->
-<form action="/meujardim/suasplantas" method="POST">
-
-    <input
-        type="hidden"
-        name="acao"
-        value="cuidar"
+    <form
+        action="/meujardim/suasplantas"
+        method="POST"
+        class="gh-care-form"
+        data-tipo-evento="Regar"
+        data-nome-planta="${escapeHTML(planta.nomePlanta)}"
+        data-saude-atual="${saude}"
+        data-saude-final="${Math.min(100, saude + 15)}"
     >
+        <input type="hidden" name="acao" value="cuidar">
+        <input type="hidden" name="planta_id" value="${Number(planta.id)}">
+        <input type="hidden" name="tipoEvento" value="Regar">
 
-    <input
-        type="hidden"
-        name="planta_id"
-        value="${planta.id}"
+        <button type="submit" class="gh-btn-water">
+            💧 Regar
+        </button>
+    </form>
+
+    <form
+        action="/meujardim/suasplantas"
+        method="POST"
+        class="gh-care-form"
+        data-tipo-evento="Cortar"
+        data-nome-planta="${escapeHTML(planta.nomePlanta)}"
+        data-saude-atual="${saude}"
+        data-saude-final="${Math.min(100, saude + 10)}"
     >
+        <input type="hidden" name="acao" value="cuidar">
+        <input type="hidden" name="planta_id" value="${Number(planta.id)}">
+        <input type="hidden" name="tipoEvento" value="Cortar">
 
-    <input
-        type="hidden"
-        name="tipoEvento"
-        value="Regar"
-    >
-
-    <button type="submit">
-         Regar
-    </button>
-
-</form>
-
-
-<!-- BOTÃO PODAR -->
-<form action="/meujardim/suasplantas" method="POST">
-
-    <input
-        type="hidden"
-        name="acao"
-        value="cuidar"
-    >
-
-    <input
-        type="hidden"
-        name="planta_id"
-        value="${planta.id}"
-    >
-
-    <input
-        type="hidden"
-        name="tipoEvento"
-        value="Cortar"
-    >
-
-    <button type="submit">
-         Podar
-    </button>
-
-</form>
-
-
+        <button type="submit" class="gh-btn-prune">
+            ✂️ Podar
+        </button>
+    </form>
 </td>
             </tr>
         `;
-
     }).join("");
 
     return render(`
-        <h1>Suas Plantas</h1>
+        <link rel="stylesheet" href="/styles/reset.css">
 
-        <h2>Adicionar planta</h2>
+        <style>
+            /* ========================================
+               1. CONFIGURAÇÕES GERAIS
+            ======================================== */
 
-        <form method="POST" action="/meujardim/suasplantas">
+            .gh-page {
+                max-width: 1100px;
+                margin: 0 auto;
+                padding: 32px 20px;
 
-            <h3>Informações da planta</h3>
+                font-family: Arial, sans-serif;
+                color: #24352a;
+                box-sizing: border-box;
+            }
 
-            <input name="nomePlanta"
-                placeholder="Nome da planta"
-                maxlength="100"
-                required>
+            .gh-page h1,
+            .gh-page h2,
+            .gh-page h3 {
+                margin: 0 0 16px;
+            }
 
-            <input name="apelidoPlanta"
-                placeholder="Apelido (opcional)"
-                maxlength="100">
+            .gh-panel {
+                padding: 22px;
+                margin: 22px 0;
 
-            <input name="tipo"
-                placeholder="Tipo: ornamental, medicinal..."
-                maxlength="50"
-                required>
+                background: #fff;
+                border: 1px solid #dce7dd;
+                border-radius: 14px;
+            }
 
-            <hr>
 
-            <h2>Questionário de saúde da planta</h2>
+            /* ========================================
+               2. NAVBAR
+            ======================================== */
 
-            <p>
-                Responda às perguntas para calcular
-                automaticamente a saúde da sua planta.
-            </p>
+            .section-famous-navbar {
+                width: 100%;
+                min-height: 100px;
 
-            <label>1. Como está a iluminação da planta?</label>
-            <p>Iluminação: Cada planta tem seu gosto para iluminação, <br> mas boa parte prefere iluminação indireta forte (perto da janela),<br> sol forte e direto queima as plantas e na sombra total deixa ela sem crescer. <br> Exceção: Cactos, Suculenta e Majericão gostam de sol da manhã.</p>
-            <select name="iluminacao" required>
-                <option value="">Selecione uma opção</option>
-                <option value="20">Recebe iluminação adequada</option>
-                <option value="15">Recebe boa iluminação, mas poderia melhorar</option>
-                <option value="10">Recebe pouca iluminação</option>
-                <option value="5">Quase não recebe iluminação</option>
-                <option value="0">Não recebe iluminação adequada</option>
-            </select>
+                display: flex;
+                justify-content: center;
+                align-items: center;
 
-            <br><br>
+                padding: 15px 0;
+                box-sizing: border-box;
+            }
 
-            <label>2. Como está a frequência de rega?</label>
-            <p>Rega: Cada planta tem seu tempo de rega específico, <br>Regra de ouro é: coloque o dedo na terra, se estiver seco 2 cm para baixo, depois você rega. <br> Planta afogada apodrece a raiz, lanta com sede fica murcha e com folha seca na ponta.</p>
-            <select name="rega" required>
-                <option value="">Selecione uma opção</option>
-                <option value="20">Recebe água na quantidade adequada</option>
-                <option value="15">Às vezes recebe água em excesso ou em falta</option>
-                <option value="10">A rega é irregular</option>
-                <option value="5">Frequentemente recebe água em excesso ou em falta</option>
-                <option value="0">Está muito seca ou encharcada</option>
-            </select>
+            .div-navbar {
+                width: 100%;
+                max-width: 1300px;
+                min-height: 70px;
 
-            <br><br>
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
 
-            <label>3. Como estão as folhas da planta?</label>
-            <p>Estado das folhas: A folha é como se fosse o termômetro da planta, <br> onde, se a folha estiver verde, firme e brilhante indica que a mplanta está em perfeito estado,<br> Folha amarelada indica que ela está precisando de aguá ou tem um excesso de água<br> Marrom seca na ponta indica que a planta falta urgente de água ou sol forte, <br> Manchada indica presença de fungo ou queimadura</p>
-            <select name="folhas" required>
-                <option value="">Selecione uma opção</option>
-                <option value="20">Verdes e saudáveis</option>
-                <option value="15">Apresentam pequenas alterações</option>
-                <option value="10">Algumas folhas estão amareladas</option>
-                <option value="5">Muitas folhas estão secas ou amareladas</option>
-                <option value="0">A maioria das folhas está deteriorada</option>
-            </select>
+                padding: 8px 50px;
 
-            <br><br>
+                background-color: #285b3b;
+                border-radius: 16px;
+                box-shadow: 4px 4px 4px #0003;
 
-            <label>4. A planta apresenta sinais de pragas?</label>
-            <p>Sinal de praga: São pequenos insetos e pragas que se alimentam das folhas das plantas Os mais comuns = <br> Pulgão (bicho verde); Cocholinha (pontinho branco que parece algodão); Ácaro (teia fina).</p>
-            <select name="pragas" required>
-                <option value="">Selecione uma opção</option>
-                <option value="20">Não apresenta sinais de pragas</option>
-                <option value="15">Apresenta pequenos sinais suspeitos</option>
-                <option value="10">Existem alguns insetos ou manchas suspeitas</option>
-                <option value="5">Apresenta infestação visível</option>
-                <option value="0">Está bastante afetada por pragas</option>
-            </select>
+                box-sizing: border-box;
+            }
 
-            <br><br>
+            .div-navbar img {
+                width: 150px;
+                max-height: 55px;
+                object-fit: contain;
+            }
 
-            <label>5. Como está a condição do solo?</label>
-            <p>Condição do solo: O solo para estar bom, tem que estar fofo, úmido na medida e bem drenado. <br>Recomendação: compre vaso com furo embaixo, pois, sem os furos, a água fica parada e apodrece tudo. <br>Terra muito compacta sufoca a raiz e terra muito seca não deixa a planta se hidratar.</p>
-            <select name="solo" required>
-                <option value="">Selecione uma opção</option>
-                <option value="20">Solo saudável e bem drenado</option>
-                <option value="15">Solo em boas condições, com pequenas alterações</option>
-                <option value="10">Solo compactado ou com drenagem irregular</option>
-                <option value="5">Solo muito seco ou encharcado</option>
-                <option value="0">Solo em péssimas condições</option>
-            </select>
+            .nav-btn-navbar {
+                display: flex;
+                align-items: center;
+                gap: 30px;
+            }
 
-            <br><br>
+            .btn-navbar,
+            .btn-navbar-x,
+            .btn-navbar-p {
+                height: 40px;
 
-            <button type="submit">
-                Cadastrar e calcular saúde
-            </button>
+                display: flex;
+                align-items: center;
+                justify-content: center;
 
-        </form>
+                color: #fff;
+                font-size: 18px;
+                text-decoration: none;
 
-        <hr>
+                border-radius: 80px;
+                transition: 0.2s ease;
+                box-sizing: border-box;
+            }
 
-        <h2>Pesquisar plantas</h2>
+            .btn-navbar {
+                width: 150px;
+            }
 
-        <form method="GET" action="/meujardim/suasplantas">
+            .btn-navbar-x {
+                width: 200px;
+            }
 
-            <label>Pesquisar por:</label>
+            .btn-navbar-p {
+                width: 100px;
+            }
 
-            <select name="chave">
+            .btn-navbar:hover,
+            .btn-navbar-x:hover,
+            .btn-navbar-p:hover {
+                color: #042a12;
+                background-color: #fff;
+            }
 
-                <option value="nomePlanta"
-                    ${chave === "nomePlanta" ? "selected" : ""}>
-                    Nome
-                </option>
 
-                <option value="apelidoPlanta"
-                    ${chave === "apelidoPlanta" ? "selected" : ""}>
-                    Apelido
-                </option>
+            /* ========================================
+               3. FORMULÁRIO DE CADASTRO
+            ======================================== */
 
-                <option value="tipo"
-                    ${chave === "tipo" ? "selected" : ""}>
-                    Tipo
-                </option>
+            .gh-form-grid {
+                display: grid;
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+                gap: 15px;
 
-                <option value="saude"
-                    ${chave === "saude" ? "selected" : ""}>
-                    Saúde exata
-                </option>
+                width: 100%;
+            }
 
-            </select>
+            .gh-page input,
+            .gh-page select {
+                width: 100%;
+                min-height: 48px;
 
-            <input
-                type="text"
-                name="valor"
-                value="${escapeHTML(valor)}"
-                placeholder="Digite sua pesquisa"
-                required
-            >
+                padding: 10px 14px;
 
-            <button type="submit">Pesquisar</button>
+                background-color: #fff;
+                border: 1px solid #b9cbbd;
+                border-radius: 9px;
 
-            <a href="/meujardim/suasplantas">
-                <button type="button">Limpar filtro</button>
-            </a>
+                font-size: 15px;
+                box-sizing: border-box;
+                outline: none;
+            }
 
-        </form>
+            .gh-page input:focus,
+            .gh-page select:focus {
+                border-color: #238447;
+                box-shadow: 0 0 0 2px #23844720;
+            }
 
-        <h2>Plantas cadastradas</h2>
+            .gh-page input::placeholder {
+                color: #89958c;
+            }
 
-        <table border="1" cellpadding="6">
+            .gh-page button {
+                min-height: 42px;
 
-        <thead>
-            <tr>
-                <th>Nome</th>
-                <th>Apelido</th>
-                <th>Tipo</th>
-                <th>Saúde</th>
-                <th>Classificação</th>
-                <th>Cuidados com a planta</th>
-                <th>Ações</th>
-            </tr>
-        </thead>
+                padding: 10px 18px;
 
-            <tbody>
-                ${
-                    linhas ||
-                    `<tr>
-                        <td colspan="6">
-                            Nenhuma planta encontrada.
-                        </td>
-                    </tr>`
+                border: none;
+                border-radius: 8px;
+
+                background-color: #238447;
+                color: #fff;
+
+                font-size: 15px;
+                font-weight: 600;
+
+                cursor: pointer;
+                transition: 0.2s ease;
+            }
+
+            .gh-page button:hover {
+                background-color: #1b6b38;
+            }
+
+            .gh-page button:disabled {
+                opacity: 0.45;
+                cursor: not-allowed;
+            }
+
+            .gh-primary {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+
+                width: fit-content;
+                min-width: 160px;
+                min-height: 45px;
+
+                margin-top: 16px;
+                padding: 10px 22px;
+            }
+
+            #status-questionario {
+                margin-top: 12px;
+                color: #607366;
+                font-size: 14px;
+            }
+
+
+            /* ========================================
+               4. ADICIONAR IMAGEM
+            ======================================== */
+
+            .gh-upload {
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 15px;
+
+                margin-top: 18px;
+            }
+
+            .gh-upload input[type="file"] {
+                display: none;
+            }
+
+            .gh-upload-button {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 8px;
+
+                min-height: 42px;
+                padding: 10px 18px;
+
+                background-color: #e8f2e9;
+                color: #285b3b;
+
+                border: 1px solid #b9cbbd;
+                border-radius: 8px;
+
+                font-size: 14px;
+                font-weight: 600;
+
+                cursor: pointer;
+                transition: 0.2s ease;
+            }
+
+            .gh-upload-button:hover {
+                background-color: #d7e9d9;
+            }
+
+            .gh-upload-button span {
+                font-size: 20px;
+            }
+
+            #nome-imagem-planta {
+                color: #607366;
+                font-size: 14px;
+                overflow-wrap: anywhere;
+            }
+
+
+            /* ========================================
+               5. FORMULÁRIO DE PESQUISA
+            ======================================== */
+
+            .gh-search {
+                display: flex;
+                align-items: center;
+                flex-wrap: wrap;
+                gap: 10px;
+
+                width: 100%;
+            }
+
+            .gh-search select {
+                width: 190px;
+                max-width: 100%;
+            }
+
+            .gh-search input {
+                flex: 1;
+                min-width: 180px;
+            }
+
+            .gh-search button {
+                min-width: 100px;
+            }
+
+            .gh-search a {
+                text-decoration: none;
+            }
+
+
+            /* ========================================
+               6. TABELA DE PLANTAS
+            ======================================== */
+
+            .gh-table-wrap {
+                width: 100%;
+                overflow-x: auto;
+            }
+
+            .gh-page table {
+                width: 100%;
+                margin-top: 14px;
+
+                border-collapse: collapse;
+            }
+
+            .gh-page th,
+            .gh-page td {
+                padding: 12px;
+
+                border: 1px solid #dce7dd;
+
+                text-align: left;
+                vertical-align: middle;
+            }
+
+            .gh-page th {
+                background-color: #edf5ee;
+                font-weight: 700;
+            }
+
+            .gh-page td form {
+                margin: 0 0 7px;
+            }
+
+            .gh-page td form button {
+                min-height: 35px;
+                padding: 7px 11px;
+                font-size: 13px;
+            }
+
+            /* Imagens das plantas */
+
+            .gh-plant-image {
+                width: 85px;
+                height: 85px;
+
+                display: block;
+
+                object-fit: cover;
+                border-radius: 12px;
+
+                border: 1px solid #dce7dd;
+            }
+
+            .gh-no-image {
+                display: inline-block;
+
+                padding: 8px;
+
+                color: #89958c;
+                font-size: 12px;
+                white-space: nowrap;
+            }
+
+
+            /* ========================================
+               7. MODAL DO QUESTIONÁRIO
+            ======================================== */
+
+            .gh-modal {
+                width: min(620px, calc(100% - 28px));
+
+                margin: auto;
+                padding: 0;
+
+                border: none;
+                border-radius: 18px;
+
+                box-shadow: 0 18px 60px #0003;
+            }
+
+            .gh-modal::backdrop {
+                background-color: #10201699;
+            }
+
+            .gh-modal-content {
+                padding: 26px;
+            }
+
+            .gh-modal-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+            }
+
+            .gh-modal-header h2 {
+                margin: 0;
+            }
+
+            .gh-close {
+                min-width: 38px;
+                min-height: 38px;
+
+                padding: 7px 12px !important;
+
+                background-color: #e8eee9 !important;
+                color: #24352a !important;
+            }
+
+            .gh-close:hover {
+                background-color: #dce7dd !important;
+            }
+
+
+            /* ========================================
+               8. BARRA DE PROGRESSO
+            ======================================== */
+
+            .gh-progress-track {
+                height: 9px;
+                margin: 18px 0 8px;
+
+                overflow: hidden;
+
+                background-color: #e5eee7;
+                border-radius: 20px;
+            }
+
+            .gh-progress-fill {
+                width: 0;
+                height: 100%;
+
+                background-color: #238447;
+
+                transition: width 0.2s ease;
+            }
+
+            .gh-progress-label {
+                color: #607366;
+                font-size: 14px;
+            }
+
+
+            /* ========================================
+               9. PERGUNTAS E ALTERNATIVAS
+            ======================================== */
+
+            .gh-question {
+                margin: 22px 0 14px;
+
+                font-size: 20px;
+                font-weight: 700;
+            }
+
+            .gh-description {
+                margin-bottom: 16px;
+
+                color: #607366;
+                line-height: 1.5;
+            }
+
+            .gh-options {
+                display: grid;
+                gap: 10px;
+            }
+
+            .gh-option {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+
+                padding: 12px;
+
+                border: 1px solid #dce7dd;
+                border-radius: 10px;
+
+                cursor: pointer;
+                transition: 0.2s ease;
+            }
+
+            .gh-option:hover {
+                background-color: #f5faf5;
+            }
+
+            .gh-option:has(input:checked) {
+                border-color: #238447;
+                background-color: #eff8f0;
+            }
+
+            .gh-option input {
+                width: auto;
+                min-height: auto;
+                margin: 0;
+                padding: 0;
+            }
+
+
+            /* ========================================
+               10. BOTÕES DO MODAL
+            ======================================== */
+
+            .gh-modal-actions {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+
+                margin-top: 24px;
+            }
+
+            .gh-secondary {
+                background-color: #e8eee9 !important;
+                color: #24352a !important;
+            }
+
+            .gh-secondary:hover {
+                background-color: #dce7dd !important;
+            }
+
+
+            /* ========================================
+               11. RESULTADO DA AVALIAÇÃO
+            ======================================== */
+
+            .gh-result {
+                padding: 18px 0 6px;
+                text-align: center;
+            }
+
+            .gh-score {
+                margin: 12px 0;
+
+                color: #238447;
+                font-size: 48px;
+                font-weight: 800;
+            }
+
+            .gh-error {
+                min-height: 20px;
+                margin-top: 10px;
+
+                color: #b42318;
+            }
+
+
+            /* ========================================
+               12. RESPONSIVIDADE
+            ======================================== */
+
+            @media (max-width: 768px) {
+
+                .gh-page {
+                    padding: 22px 14px;
                 }
-            </tbody>
 
-        </table>
+                .div-navbar {
+                    flex-direction: column;
+                    gap: 15px;
 
-        <p>
-            ${link("/home", "Início")}
+                    padding: 14px 18px;
+                }
+
+                .nav-btn-navbar {
+                    flex-wrap: wrap;
+                    justify-content: center;
+                    gap: 8px;
+                }
+
+                .btn-navbar,
+                .btn-navbar-x,
+                .btn-navbar-p {
+                    width: auto;
+                    padding: 0 12px;
+                    font-size: 14px;
+                }
+
+                .gh-form-grid {
+                    grid-template-columns: 1fr;
+                    gap: 10px;
+                }
+
+                .gh-search {
+                    flex-direction: column;
+                    align-items: stretch;
+                }
+
+                .gh-search select,
+                .gh-search input,
+                .gh-search button {
+                    width: 100%;
+                    max-width: 100%;
+                }
+            }
+
+            @media (max-width: 520px) {
+
+                .gh-panel {
+                    padding: 16px;
+                }
+
+                .gh-modal-content {
+                    padding: 20px;
+                }
+
+                .gh-modal-actions {
+                    flex-direction: column;
+                }
+
+                .gh-modal-actions button {
+                    width: 100%;
+                }
+
+                .gh-score {
+                    font-size: 40px;
+                }
+
+                .gh-upload {
+                    align-items: flex-start;
+                    flex-direction: column;
+                }
+            }
+
+            /* ========================================
+   13. ANIMAÇÃO DE CUIDADOS
+======================================== */
+
+.gh-care-form button {
+    min-width: 100px;
+    transition: 0.2s ease;
+}
+
+.gh-care-form button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.gh-btn-water {
+    background-color: #318acb !important;
+}
+
+.gh-btn-water:hover {
+    background-color: #206da7 !important;
+}
+
+.gh-btn-prune {
+    background-color: #7b6848 !important;
+}
+
+.gh-btn-prune:hover {
+    background-color: #5e4d32 !important;
+}
+
+
+/* MODAL */
+
+.gh-care-modal {
+    width: min(420px, calc(100% - 30px));
+    margin: auto;
+    padding: 0;
+
+    border: none;
+    border-radius: 20px;
+
+    background-color: #fff;
+    box-shadow: 0 15px 50px #0004;
+}
+
+.gh-care-modal::backdrop {
+    background-color: #102016a8;
+}
+
+.gh-care-content {
+    padding: 28px 22px;
+    text-align: center;
+}
+
+.gh-care-title {
+    margin-bottom: 8px;
+    color: #285b3b;
+    font-size: 23px;
+}
+
+.gh-care-description {
+    color: #607366;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.gh-care-scene {
+    position: relative;
+
+    height: 170px;
+    margin: 20px 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    overflow: hidden;
+
+    background: linear-gradient(
+        to bottom,
+        #eaf6ff,
+        #f5faf5
+    );
+
+    border-radius: 16px;
+}
+
+.gh-care-plant {
+    position: relative;
+    z-index: 2;
+
+    font-size: 75px;
+
+    animation: gh-plant-move 1.5s ease-in-out infinite;
+}
+
+
+/* GOTAS DE ÁGUA */
+
+.gh-water-drop {
+    position: absolute;
+    top: -20px;
+
+    color: #258bd0;
+    font-size: 25px;
+
+    opacity: 0;
+
+    animation: gh-water-fall 1.1s linear infinite;
+}
+
+.gh-water-drop:nth-child(2) {
+    left: 30%;
+    animation-delay: 0s;
+}
+
+.gh-water-drop:nth-child(3) {
+    left: 50%;
+    animation-delay: 0.35s;
+}
+
+.gh-water-drop:nth-child(4) {
+    left: 70%;
+    animation-delay: 0.7s;
+}
+
+
+/* PODA */
+
+.gh-scissors {
+    position: absolute;
+    top: 25px;
+    right: 35px;
+
+    z-index: 3;
+
+    font-size: 38px;
+
+    transform-origin: center;
+
+    animation: gh-scissors-move 0.8s ease-in-out infinite;
+}
+
+.gh-falling-leaf {
+    position: absolute;
+    top: 45px;
+
+    font-size: 25px;
+    opacity: 0;
+
+    animation: gh-leaf-fall 1.8s ease-in infinite;
+}
+
+.gh-falling-leaf:nth-child(3) {
+    left: 25%;
+    animation-delay: 0.2s;
+}
+
+.gh-falling-leaf:nth-child(4) {
+    left: 55%;
+    animation-delay: 0.8s;
+}
+
+.gh-falling-leaf:nth-child(5) {
+    left: 75%;
+    animation-delay: 1.2s;
+}
+
+
+/* PROGRESSO */
+
+.gh-care-percentage {
+    margin: 15px 0 5px;
+
+    color: #238447;
+    font-size: 42px;
+    font-weight: 800;
+}
+
+.gh-care-progress {
+    height: 12px;
+    margin: 12px 0;
+
+    overflow: hidden;
+
+    background-color: #e5eee7;
+    border-radius: 20px;
+}
+
+.gh-care-progress-fill {
+    width: 0;
+    height: 100%;
+
+    background-color: #238447;
+    border-radius: 20px;
+
+    transition: width 0.05s linear;
+}
+
+.gh-care-status {
+    color: #607366;
+    font-size: 14px;
+}
+
+
+/* ANIMAÇÕES */
+
+@keyframes gh-water-fall {
+    0% {
+        transform: translateY(0);
+        opacity: 0;
+    }
+
+    20% {
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(190px);
+        opacity: 0;
+    }
+}
+
+@keyframes gh-plant-move {
+    0%, 100% {
+        transform: rotate(-3deg);
+    }
+
+    50% {
+        transform: rotate(3deg);
+    }
+}
+
+@keyframes gh-scissors-move {
+    0%, 100% {
+        transform: rotate(-15deg) scale(1);
+    }
+
+    50% {
+        transform: rotate(15deg) scale(1.15);
+    }
+}
+
+@keyframes gh-leaf-fall {
+    0% {
+        transform: translateY(0) rotate(0deg);
+        opacity: 0;
+    }
+
+    20% {
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(130px) rotate(220deg);
+        opacity: 0;
+    }
+}
+        </style>
+
+
+        <main class="gh-page">
+
+            <!-- NAVBAR -->
+
+            <div class="section-famous-navbar">
+                <div class="div-navbar">
+
+                    <a href="/home">
+                        <img src="/assets/images/logo-branco.svg" alt="GardenHub">
+                    </a>
+
+                    <nav class="nav-btn-navbar">
+
+                        <a href="/meujardim/explorar" class="btn-navbar-x">
+                            Conhecer Plantas
+                        </a>
+
+                        <a href="/meujardim/suasplantas" class="btn-navbar">
+                            Meu Jardim
+                        </a>
+
+                        <a href="/perfil" class="btn-navbar-p">
+                            Perfil
+                        </a>
+
+                    </nav>
+                </div>
+            </div>
+
+
+            <h1>Meu Jardim</h1>
+
+
+            <!-- CADASTRAR PLANTA -->
+
+            <section class="gh-panel">
+
+                <h2>Adicionar planta</h2>
+
+                <p>
+                    Preencha as informações da planta e responda ao questionário
+                    para calcular sua saúde.
+                </p>
+
+                <form
+                    id="form-cadastrar-planta"
+                    method="POST"
+                    action="/meujardim/suasplantas"
+                    enctype="multipart/form-data"
+                >
+
+                    <div class="gh-form-grid">
+
+                        <input
+                            name="nomePlanta"
+                            placeholder="Nome da planta"
+                            maxlength="100"
+                            required
+                        >
+
+                        <input
+                            name="apelidoPlanta"
+                            placeholder="Apelido (opcional)"
+                            maxlength="100"
+                        >
+
+                        <input
+                            name="tipo"
+                            placeholder="Tipo: ornamental, medicinal..."
+                            maxlength="50"
+                            required
+                        >
+
+                    </div>
+
+
+                    <!-- ADICIONAR IMAGEM -->
+
+                    <div class="gh-upload">
+
+                        <label
+                            for="imagem-planta"
+                            class="gh-upload-button"
+                        >
+                            <span>＋</span>
+                            Adicionar imagem
+                        </label>
+
+                        <input
+                            type="file"
+                            name="imagemPlanta"
+                            id="imagem-planta"
+                            accept="image/jpeg,image/png,image/webp,image/gif"
+                        >
+
+                        <span id="nome-imagem-planta">
+                            Nenhuma imagem selecionada
+                        </span>
+
+                    </div>
+
+
+                    <!-- RESPOSTAS DO QUESTIONÁRIO -->
+
+                    <input type="hidden" name="iluminacao" id="resposta-iluminacao">
+                    <input type="hidden" name="rega" id="resposta-rega">
+                    <input type="hidden" name="folhas" id="resposta-folhas">
+                    <input type="hidden" name="pragas" id="resposta-pragas">
+                    <input type="hidden" name="solo" id="resposta-solo">
+
+
+                    <button
+                        type="button"
+                        class="gh-primary"
+                        id="abrir-questionario"
+                    >
+                        Calcular Saúde
+                    </button>
+
+                    <p id="status-questionario" aria-live="polite">
+                        Responda às cinco perguntas para cadastrar a planta.
+                    </p>
+
+                </form>
+
+            </section>
+
+
+            <!-- PESQUISAR PLANTAS -->
+
+            <section class="gh-panel">
+
+                <h2>Pesquisar plantas</h2>
+
+                <form
+                    method="GET"
+                    action="/meujardim/suasplantas"
+                    class="gh-search"
+                >
+
+                    <select name="chave">
+
+                        <option
+                            value="nomePlanta"
+                            ${chave === "nomePlanta" ? "selected" : ""}
+                        >
+                            Nome
+                        </option>
+
+                        <option
+                            value="apelidoPlanta"
+                            ${chave === "apelidoPlanta" ? "selected" : ""}
+                        >
+                            Apelido
+                        </option>
+
+                        <option
+                            value="tipo"
+                            ${chave === "tipo" ? "selected" : ""}
+                        >
+                            Tipo
+                        </option>
+
+                        <option
+                            value="saude"
+                            ${chave === "saude" ? "selected" : ""}
+                        >
+                            Saúde exata
+                        </option>
+
+                    </select>
+
+                    <input
+                        type="text"
+                        name="valor"
+                        value="${escapeHTML(valor)}"
+                        placeholder="Digite sua pesquisa"
+                        required
+                    >
+
+                    <button type="submit">
+                        Pesquisar
+                    </button>
+
+                    <a href="/meujardim/suasplantas">
+                        <button type="button" class="gh-secondary">
+                            Limpar filtro
+                        </button>
+                    </a>
+
+                </form>
+
+            </section>
+
+
+            <!-- MINHAS PLANTAS -->
+
+            <section class="gh-panel">
+
+                <h2>Minhas plantas</h2>
+
+                <div class="gh-table-wrap">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>Imagem</th>
+                                <th>Nome</th>
+                                <th>Apelido</th>
+                                <th>Tipo</th>
+                                <th>Saúde</th>
+                                <th>Classificação</th>
+                                <th>Cuidados</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            ${linhas || `
+                                <tr>
+                                    <td colspan="8">
+                                        Nenhuma planta encontrada.
+                                    </td>
+                                </tr>
+                            `}
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </main>
+
+
+        <!-- MODAL DO QUESTIONÁRIO -->
+
+        <dialog
+            class="gh-modal"
+            id="modal-saude-planta"
+            aria-labelledby="titulo-modal-saude"
+        >
+
+            <div class="gh-modal-content">
+
+                <div class="gh-modal-header">
+
+                    <h2 id="titulo-modal-saude">
+                        Avaliação de saúde
+                    </h2>
+
+                    <button
+                        type="button"
+                        class="gh-close"
+                        id="fechar-modal-saude"
+                        aria-label="Fechar questionário"
+                    >
+                        ✕
+                    </button>
+
+                </div>
+
+
+                <div id="conteudo-questionario">
+
+                    <div class="gh-progress-track" aria-hidden="true">
+                        <div
+                            class="gh-progress-fill"
+                            id="progresso-questionario"
+                        ></div>
+                    </div>
+
+                    <p
+                        class="gh-progress-label"
+                        id="texto-progresso"
+                    ></p>
+
+                    <div id="pergunta-atual"></div>
+
+                    <p
+                        class="gh-error"
+                        id="erro-questionario"
+                        role="alert"
+                    ></p>
+
+                    <div class="gh-modal-actions">
+
+                        <button
+                            type="button"
+                            class="gh-secondary"
+                            id="voltar-pergunta"
+                        >
+                            Voltar
+                        </button>
+
+                        <button
+                            type="button"
+                            id="proxima-pergunta"
+                        >
+                            Próxima
+                        </button>
+
+                    </div>
+
+                </div>
+
+
+                <div id="resultado-questionario" hidden></div>
+
+            </div>
+
+        </dialog>
+        
+        <!-- MODAL DE ANIMAÇÃO DOS CUIDADOS -->
+
+<dialog
+    class="gh-care-modal"
+    id="modal-cuidado-planta"
+    aria-labelledby="titulo-cuidado"
+>
+    <div class="gh-care-content">
+
+        <h2 class="gh-care-title" id="titulo-cuidado">
+            Cuidando da sua planta
+        </h2>
+
+        <p class="gh-care-description" id="descricao-cuidado">
+            Sua planta está recebendo cuidados!
         </p>
+
+        <div class="gh-care-scene" id="cena-cuidado">
+
+            <div class="gh-care-plant" id="icone-planta">
+                🪴
+            </div>
+
+        </div>
+
+        <div class="gh-care-percentage" id="porcentagem-cuidado">
+            0%
+        </div>
+
+        <div class="gh-care-progress">
+            <div
+                class="gh-care-progress-fill"
+                id="barra-cuidado"
+            ></div>
+        </div>
+
+        <p
+            class="gh-care-status"
+            id="status-cuidado"
+            aria-live="polite"
+        >
+            Preparando os cuidados...
+        </p>
+
+    </div>
+</dialog>
+<script>
+(() => {
+
+    const form = document.getElementById("form-cadastrar-planta");
+    const modal = document.getElementById("modal-saude-planta");
+
+    const abrir = document.getElementById("abrir-questionario");
+    const fechar = document.getElementById("fechar-modal-saude");
+
+    const perguntaAtual = document.getElementById("pergunta-atual");
+
+    const progresso = document.getElementById("progresso-questionario");
+    const textoProgresso = document.getElementById("texto-progresso");
+
+    const erro = document.getElementById("erro-questionario");
+
+    const voltar = document.getElementById("voltar-pergunta");
+    const proxima = document.getElementById("proxima-pergunta");
+
+    const conteudo = document.getElementById("conteudo-questionario");
+    const resultado = document.getElementById("resultado-questionario");
+
+    const status = document.getElementById("status-questionario");
+
+
+    /* ========================================
+       1. SELEÇÃO DA IMAGEM
+    ======================================== */
+
+    const inputImagem = document.getElementById("imagem-planta");
+    const nomeImagem = document.getElementById("nome-imagem-planta");
+
+    inputImagem.addEventListener("change", () => {
+
+        if (inputImagem.files.length > 0) {
+            nomeImagem.textContent = inputImagem.files[0].name;
+        } else {
+            nomeImagem.textContent = "Nenhuma imagem selecionada";
+        }
+
+    });
+
+
+    /* ========================================
+       2. PERGUNTAS DO QUESTIONÁRIO
+    ======================================== */
+
+    const perguntas = [
+
+        {
+            campo: "iluminacao",
+            titulo: "1. Como está a iluminação da planta?",
+            descricao: "Boa parte das plantas prefere iluminação indireta forte, perto de uma janela. Algumas espécies, como cactos e suculentas, podem precisar de sol direto.",
+            opcoes: [
+                ["20", "Recebe iluminação adequada"],
+                ["15", "Recebe boa iluminação, mas poderia melhorar"],
+                ["10", "Recebe pouca iluminação"],
+                ["5", "Quase não recebe iluminação"],
+                ["0", "Não recebe iluminação adequada"]
+            ]
+        },
+
+        {
+            campo: "rega",
+            titulo: "2. Como está a frequência de rega?",
+            descricao: "Cada planta tem sua necessidade. Antes de regar, verifique a umidade do solo; excesso de água pode apodrecer as raízes e a falta pode ressecar a planta.",
+            opcoes: [
+                ["20", "Recebe água na quantidade adequada"],
+                ["15", "Às vezes recebe água em excesso ou em falta"],
+                ["10", "A rega é irregular"],
+                ["5", "Frequentemente recebe água em excesso ou em falta"],
+                ["0", "Está muito seca ou encharcada"]
+            ]
+        },
+
+        {
+            campo: "folhas",
+            titulo: "3. Como estão as folhas da planta?",
+            descricao: "Folhas verdes e firmes costumam indicar boas condições. Folhas amareladas, secas ou manchadas podem indicar problemas de rega, iluminação ou pragas.",
+            opcoes: [
+                ["20", "Verdes e saudáveis"],
+                ["15", "Apresentam pequenas alterações"],
+                ["10", "Algumas folhas estão amareladas"],
+                ["5", "Muitas folhas estão secas ou amareladas"],
+                ["0", "A maioria das folhas está deteriorada"]
+            ]
+        },
+
+        {
+            campo: "pragas",
+            titulo: "4. A planta apresenta sinais de pragas?",
+            descricao: "Observe a presença de pulgões, cochonilhas (pequenos pontos brancos semelhantes a algodão) ou ácaros (teias finas).",
+            opcoes: [
+                ["20", "Não apresenta sinais de pragas"],
+                ["15", "Apresenta pequenos sinais suspeitos"],
+                ["10", "Existem alguns insetos ou manchas suspeitas"],
+                ["5", "Apresenta infestação visível"],
+                ["0", "Está bastante afetada por pragas"]
+            ]
+        },
+
+        {
+            campo: "solo",
+            titulo: "5. Como está a condição do solo?",
+            descricao: "O solo deve ser fofo, ter umidade equilibrada e boa drenagem. Vasos com furos ajudam a evitar o acúmulo de água.",
+            opcoes: [
+                ["20", "Solo saudável e bem drenado"],
+                ["15", "Solo em boas condições, com pequenas alterações"],
+                ["10", "Solo compactado ou com drenagem irregular"],
+                ["5", "Solo muito seco ou encharcado"],
+                ["0", "Solo em péssimas condições"]
+            ]
+        }
+
+    ];
+
+
+    const respostas = {};
+
+    let indice = 0;
+
+
+    /* ========================================
+       3. SALVAR RESPOSTAS
+    ======================================== */
+
+    function salvarResposta(campo, valor) {
+
+        respostas[campo] = valor;
+
+        const hidden = document.getElementById("resposta-" + campo);
+
+        if (hidden) {
+            hidden.value = valor;
+        }
+
+    }
+
+
+    /* ========================================
+       4. MOSTRAR PERGUNTA
+    ======================================== */
+
+    function mostrarPergunta() {
+
+        const pergunta = perguntas[indice];
+
+        const selecionada = respostas[pergunta.campo] ?? "";
+
+        conteudo.hidden = false;
+        resultado.hidden = true;
+
+        textoProgresso.textContent =
+            "Pergunta " + (indice + 1) + " de " + perguntas.length;
+
+        progresso.style.width =
+            (((indice + 1) / perguntas.length) * 100) + "%";
+
+        perguntaAtual.innerHTML = "";
+
+        const titulo = document.createElement("h3");
+        titulo.className = "gh-question";
+        titulo.textContent = pergunta.titulo;
+
+        const descricao = document.createElement("p");
+        descricao.className = "gh-description";
+        descricao.textContent = pergunta.descricao;
+
+        const opcoes = document.createElement("div");
+        opcoes.className = "gh-options";
+
+
+        pergunta.opcoes.forEach(([valor, texto]) => {
+
+            const label = document.createElement("label");
+            label.className = "gh-option";
+
+            const radio = document.createElement("input");
+
+            radio.type = "radio";
+            radio.name = "resposta-modal";
+            radio.value = valor;
+            radio.checked = selecionada === valor;
+
+            radio.addEventListener("change", () => {
+
+                salvarResposta(pergunta.campo, valor);
+
+                erro.textContent = "";
+
+            });
+
+            const span = document.createElement("span");
+            span.textContent = texto;
+
+            label.append(radio, span);
+
+            opcoes.append(label);
+
+        });
+
+
+        perguntaAtual.append(titulo, descricao, opcoes);
+
+        voltar.disabled = indice === 0;
+
+        proxima.textContent =
+            indice === perguntas.length - 1
+                ? "Ver resultado"
+                : "Próxima";
+
+        erro.textContent = "";
+
+    }
+
+
+    /* ========================================
+       5. MOSTRAR RESULTADO
+    ======================================== */
+
+    function mostrarResultado() {
+
+        const total = perguntas.reduce((soma, pergunta) => {
+
+            return soma + Number(respostas[pergunta.campo] ?? 0);
+
+        }, 0);
+
+
+        let classificacao = "Crítica";
+
+        let mensagem = "Sua planta precisa de atenção especial.";
+
+
+        if (total >= 80) {
+
+            classificacao = "Excelente";
+
+            mensagem =
+                "Sua planta apresenta ótimos indicadores de saúde.";
+
+        } else if (total >= 60) {
+
+            classificacao = "Boa";
+
+            mensagem =
+                "Sua planta está bem, mas ainda pode melhorar.";
+
+        } else if (total >= 40) {
+
+            classificacao = "Regular";
+
+            mensagem =
+                "Alguns cuidados precisam ser ajustados.";
+
+        }
+
+
+        conteudo.hidden = true;
+        resultado.hidden = false;
+
+        resultado.innerHTML =
+
+            '<div class="gh-result">' +
+
+                '<p>Resultado da avaliação</p>' +
+
+                '<div class="gh-score">' +
+                    total + '/100' +
+                '</div>' +
+
+                '<h3>' + classificacao + '</h3>' +
+
+                '<p>' + mensagem + '</p>' +
+
+                '<p>Confira as respostas antes de cadastrar sua planta.</p>' +
+
+            '</div>' +
+
+            '<div class="gh-modal-actions">' +
+
+                '<button type="button" class="gh-secondary" id="editar-respostas">' +
+                    'Revisar respostas' +
+                '</button>' +
+
+                '<button type="button" id="confirmar-cadastro">' +
+                    'Confirmar e cadastrar planta' +
+                '</button>' +
+
+            '</div>';
+
+
+        document
+            .getElementById("editar-respostas")
+            .addEventListener("click", () => {
+
+                indice = perguntas.length - 1;
+
+                mostrarPergunta();
+
+            });
+
+
+        document
+            .getElementById("confirmar-cadastro")
+            .addEventListener("click", () => {
+
+                const faltando = perguntas.some(pergunta =>
+
+                    !["0", "5", "10", "15", "20"].includes(
+                        respostas[pergunta.campo]
+                    )
+
+                );
+
+
+                if (faltando) {
+
+                    indice = perguntas.findIndex(pergunta =>
+
+                        !["0", "5", "10", "15", "20"].includes(
+                            respostas[pergunta.campo]
+                        )
+
+                    );
+
+                    mostrarPergunta();
+
+                    return;
+
+                }
+
+
+                perguntas.forEach(pergunta => {
+
+                    document.getElementById(
+                        "resposta-" + pergunta.campo
+                    ).value = respostas[pergunta.campo];
+
+                });
+
+
+                status.textContent =
+                    "Questionário concluído. Cadastrando planta...";
+
+                form.requestSubmit();
+
+            });
+
+    }
+
+
+    /* ========================================
+       6. ABRIR QUESTIONÁRIO
+    ======================================== */
+
+    abrir.addEventListener("click", () => {
+
+        if (!form.reportValidity()) return;
+
+        if (perguntas.every(pergunta =>
+
+            ["0", "5", "10", "15", "20"].includes(
+                respostas[pergunta.campo]
+            )
+
+        )) {
+
+            mostrarResultado();
+
+        } else {
+
+            mostrarPergunta();
+
+        }
+
+        if (!modal.open) {
+            modal.showModal();
+        }
+
+    });
+
+
+    /* ========================================
+       7. FECHAR QUESTIONÁRIO
+    ======================================== */
+
+    fechar.addEventListener("click", () => modal.close());
+
+    modal.addEventListener("click", evento => {
+
+        if (evento.target === modal) {
+            modal.close();
+        }
+
+    });
+
+
+    /* ========================================
+       8. VOLTAR PERGUNTA
+    ======================================== */
+
+    voltar.addEventListener("click", () => {
+
+        if (indice > 0) {
+
+            indice--;
+
+            mostrarPergunta();
+
+        }
+
+    });
+
+
+    /* ========================================
+       9. PRÓXIMA PERGUNTA
+    ======================================== */
+
+    proxima.addEventListener("click", () => {
+
+        const pergunta = perguntas[indice];
+
+        if (!["0", "5", "10", "15", "20"].includes(
+            respostas[pergunta.campo]
+        )) {
+
+            erro.textContent =
+                "Selecione uma opção para continuar.";
+
+            return;
+
+        }
+
+
+        if (indice < perguntas.length - 1) {
+
+            indice++;
+
+            mostrarPergunta();
+
+        } else {
+
+            mostrarResultado();
+
+        }
+
+    });
+
+
+    /* ========================================
+       10. VALIDAR ENVIO DO CADASTRO
+    ======================================== */
+
+    form.addEventListener("submit", evento => {
+
+        const todasRespondidas = perguntas.every(pergunta => {
+
+            const campo = document.getElementById(
+                "resposta-" + pergunta.campo
+            );
+
+            return campo && ["0", "5", "10", "15", "20"].includes(
+                campo.value
+            );
+
+        });
+
+
+        if (!todasRespondidas) {
+
+            evento.preventDefault();
+
+            status.textContent =
+                "Conclua o questionário de saúde antes de cadastrar.";
+
+        }
+
+    });
+
+
+    /* ========================================
+       11. ELEMENTOS DO MODAL DE CUIDADOS
+    ======================================== */
+
+    const modalCuidado = document.getElementById(
+        "modal-cuidado-planta"
+    );
+
+    const tituloCuidado = document.getElementById(
+        "titulo-cuidado"
+    );
+
+    const descricaoCuidado = document.getElementById(
+        "descricao-cuidado"
+    );
+
+    const cenaCuidado = document.getElementById(
+        "cena-cuidado"
+    );
+
+    const porcentagemCuidado = document.getElementById(
+        "porcentagem-cuidado"
+    );
+
+    const barraCuidado = document.getElementById(
+        "barra-cuidado"
+    );
+
+    const statusCuidado = document.getElementById(
+        "status-cuidado"
+    );
+
+
+    /* ========================================
+       12. ANIMAÇÃO DE REGAR E PODAR
+    ======================================== */
+
+    document.querySelectorAll(".gh-care-form").forEach(formCuidado => {
+
+        formCuidado.addEventListener("submit", evento => {
+
+            evento.preventDefault();
+
+            if (formCuidado.dataset.animando === "true") {
+                return;
+            }
+
+            formCuidado.dataset.animando = "true";
+
+
+            const tipoEvento = formCuidado.dataset.tipoEvento;
+
+            const nomePlanta = formCuidado.dataset.nomePlanta;
+
+            const saudeAtual = Math.max(
+                0,
+                Math.min(100, Number(formCuidado.dataset.saudeAtual) || 0)
+            );
+
+            const saudeFinal = Math.max(
+                saudeAtual,
+                Math.min(100, Number(formCuidado.dataset.saudeFinal) || saudeAtual)
+            );
+
+
+            // Impede cliques duplicados.
+
+            document.querySelectorAll(".gh-care-form button").forEach(botao => {
+                botao.disabled = true;
+            });
+
+
+            // ========================================
+            // REGAR
+            // ========================================
+
+            if (tipoEvento === "Regar") {
+
+                tituloCuidado.textContent = "Regando sua planta";
+
+                descricaoCuidado.textContent =
+                    nomePlanta + " está recebendo água!";
+
+                cenaCuidado.innerHTML =
+                    '<div class="gh-care-plant">🪴</div>' +
+                    '<span class="gh-water-drop">💧</span>' +
+                    '<span class="gh-water-drop">💧</span>' +
+                    '<span class="gh-water-drop">💧</span>';
+
+                statusCuidado.textContent =
+                    "As gotinhas estão hidratando sua planta...";
+
+            }
+
+
+            // ========================================
+            // PODAR
+            // ========================================
+
+            if (tipoEvento === "Cortar") {
+
+                tituloCuidado.textContent = "Podando sua planta";
+
+                descricaoCuidado.textContent =
+                    "Removendo folhas e partes danificadas de " +
+                    nomePlanta + ".";
+
+                cenaCuidado.innerHTML =
+                    '<div class="gh-care-plant">🪴</div>' +
+                    '<span class="gh-scissors">✂️</span>' +
+                    '<span class="gh-falling-leaf">🍃</span>' +
+                    '<span class="gh-falling-leaf">🍃</span>' +
+                    '<span class="gh-falling-leaf">🍃</span>';
+
+                statusCuidado.textContent =
+                    "Removendo folhas para estimular o crescimento...";
+
+            }
+
+
+            // ========================================
+            // ABRIR MODAL
+            // ========================================
+
+            porcentagemCuidado.textContent =
+                saudeAtual + "%";
+
+            barraCuidado.style.width =
+                saudeAtual + "%";
+
+            modalCuidado.showModal();
+
+
+            // ========================================
+            // AUMENTAR SAÚDE GRADUALMENTE
+            // ========================================
+
+            const duracao = 3000;
+
+            const inicio = Date.now();
+
+            const intervalo = setInterval(() => {
+
+                const tempoDecorrido = Date.now() - inicio;
+
+                const progressoAnimacao = Math.min(
+                    tempoDecorrido / duracao,
+                    1
+                );
+
+                const saudeAtualizada = Math.round(
+
+                    saudeAtual +
+                    (saudeFinal - saudeAtual) * progressoAnimacao
+
+                );
+
+
+                porcentagemCuidado.textContent =
+                    saudeAtualizada + "%";
+
+                barraCuidado.style.width =
+                    saudeAtualizada + "%";
+
+
+                // ========================================
+                // FINALIZAR ANIMAÇÃO
+                // ========================================
+
+                if (progressoAnimacao >= 1) {
+
+                    clearInterval(intervalo);
+
+                    porcentagemCuidado.textContent =
+                        saudeFinal + "%";
+
+                    barraCuidado.style.width =
+                        saudeFinal + "%";
+
+
+                    if (tipoEvento === "Regar") {
+
+                        statusCuidado.textContent =
+                            "Planta regada com sucesso!";
+
+                    } else {
+
+                        statusCuidado.textContent =
+                            "Poda concluída com sucesso!";
+
+                    }
+
+
+                    // Aguarda um instante para mostrar o resultado.
+                    // Depois envia o formulário à rota POST existente.
+
+                    setTimeout(() => {
+
+                        HTMLFormElement.prototype.submit.call(
+                            formCuidado
+                        );
+
+                    }, 700);
+
+                }
+
+            }, 30);
+
+        });
+
+    });
+
+})();
+</script>
+        
 
     `, "Suas Plantas - GardenHub");
 }
+
+
 
 
 
@@ -1965,7 +3689,7 @@ export function perfil(dados = {}) {
                         Conhecer Plantas
                     </a>
 
-                    <a href="/meujardim" class="btn-navbar">
+                    <a href="/meujardim/suasplantas" class="btn-navbar">
                         Meu Jardim
                     </a>
 
@@ -2039,7 +3763,7 @@ export function perfil(dados = {}) {
                     </div>
 
                     <a
-                        href="/meujardim"
+                        href="/meujardim/suasplantas"
                         class="btn-acessar-jardim"
                     >
 
@@ -2303,7 +4027,7 @@ export function perfil(dados = {}) {
 
                     <h1>Explore</h1>
 
-                    <a href="/meujardim" class="a-footer">
+                    <a href="/meujardim/suasplantas" class="a-footer">
                         Meu Jardim
                     </a>
 
@@ -2479,115 +4203,95 @@ export function configuracoes(usuario) {
 }
 
 
-export function admin() {
 
-    return render(`
-        <h1>Painel Administrativo</h1>
-
-        <p>
-            ${link("/admin/dashboard", "Dashboard")}
-        </p>
-
-        <p>
-            ${link("/admin/configuracoes", "Configurações")}
-        </p>
-
-        <p>
-            ${link("/login", "Sair da conta")}
-        </p>
-
-    `, "Administração - GardenHub");
-}
-
-
-export function dashboard(
-    dados,
-    usuariosEncontrados = [],
-    termo = ""
+export function admin(
+    dados = {},
+    recentes = [],
+    usuarioAtualId = null
 ) {
 
-    // Indicadores do sistema
-    const indicadores = [
-        {
-            nome: "Usuários",
-            valor: Number(dados.usuarios) || 0,
-            icone: "👥",
-            classe: "usuarios"
-        },
-        {
-            nome: "Plantas",
-            valor: Number(dados.plantas) || 0,
-            icone: "🌱",
-            classe: "plantas"
-        },
-        {
-            nome: "Publicações",
-            valor: Number(dados.posts) || 0,
-            icone: "📝",
-            classe: "posts"
-        },
-        {
-            nome: "Comentários",
-            valor: Number(dados.comentarios) || 0,
-            icone: "💬",
-            classe: "comentarios"
-        },
-        {
-            nome: "Curtidas",
-            valor: Number(dados.curtidas) || 0,
-            icone: "❤️",
-            classe: "curtidas"
+    const totalPlantas = Number(dados.plantas) || 0;
+    const totalUsuarios = Number(dados.usuarios) || 0;
+    const totalPosts = Number(dados.posts) || 0;
+
+
+    /* ========================================
+       1. INDICADORES DO DASHBOARD
+    ======================================== */
+
+    const linhas = recentes.map(registro => {
+
+        let rotaExcluir = "";
+
+        if (registro.tipo === "Planta") {
+            rotaExcluir = "/admin/plantas/excluir";
+        } else if (registro.tipo === "Usuário") {
+            rotaExcluir = "/admin/usuarios/excluir";
+        } else if (registro.tipo === "Post") {
+            rotaExcluir = "/admin/posts/excluir";
         }
-    ];
 
-    // Maior valor para calcular as barras
-    const maiorValor = Math.max(
-        ...indicadores.map(item => item.valor),
-        1
-    );
+        // Impede que o administrador exclua a própria conta.
+        const ehProprioUsuario =
+            registro.tipo === "Usuário" &&
+            Number(registro.id) === Number(usuarioAtualId);
 
-    // Criar cards
-    const cards = indicadores.map(item => `
-        <article class="dashboard-card ${item.classe}">
+        const botaoExcluir = ehProprioUsuario
+            ? `
+                <span class="admin-sem-exclusao">
+                    Conta atual
+                </span>
+            `
+            : `
+                <form
+                    action="${rotaExcluir}"
+                    method="POST"
+                    onsubmit="return confirm('Deseja realmente excluir este registro?')"
+                >
 
-            <div class="card-topo">
-                <span>${item.nome}</span>
-                <span class="card-icone">${item.icone}</span>
-            </div>
+                    <input
+                        type="hidden"
+                        name="id"
+                        value="${escapeHTML(registro.id)}"
+                    >
 
-            <strong>
-                ${item.valor.toLocaleString("pt-BR")}
-            </strong>
+                    <button
+                        type="submit"
+                        class="btn-excluir-admin"
+                        aria-label="Excluir registro"
+                        title="Excluir registro"
+                    >
+                        <img
+                            src="/assets/icons/icon-delete.svg"
+                            alt="Excluir"
+                        >
+                    </button>
 
-            <small>Total cadastrado</small>
+                </form>
+            `;
 
-        </article>
-    `).join("");
-
-    // Criar gráfico de indicadores
-    const grafico = indicadores.map(item => {
-
-        const porcentagem =
-            (item.valor / maiorValor) * 100;
 
         return `
-            <div class="grafico-item">
+            <div class="linha-cadastro-recente">
 
-                <div class="grafico-info">
-                    <span>${item.icone} ${item.nome}</span>
+                <p title="${escapeHTML(registro.nome ?? "")}">
+                    ${escapeHTML(registro.nome ?? "Sem nome")}
+                </p>
 
-                    <strong>
-                        ${item.valor.toLocaleString("pt-BR")}
-                    </strong>
-                </div>
+                <p>
+                    ${escapeHTML(registro.tipo)}
+                </p>
 
-                <div class="grafico-fundo">
+                <p>
+                    ${escapeHTML(registro.nomeUsuario ?? "Usuário")}
+                </p>
 
-                    <div
-                        class="grafico-barra ${item.classe}"
-                        style="width: ${porcentagem}%"
-                    ></div>
+                <p>
+                    ${escapeHTML(registro.data ?? "—")}
+                </p>
 
+                <div class="admin-acao-recente">
+                    ${botaoExcluir}
                 </div>
 
             </div>
@@ -2595,368 +4299,349 @@ export function dashboard(
 
     }).join("");
 
-    // Criar tabela de usuários encontrados
-    const linhas = usuariosEncontrados.map(usuario => `
-        <tr>
 
-            <td>${escapeHTML(usuario.id)}</td>
-
-            <td>${escapeHTML(usuario.nome)}</td>
-
-            <td>${escapeHTML(usuario.email)}</td>
-
-            <td>
-                ${
-                    Number(usuario.admin) === 1
-                        ? '<span class="admin-sim">Administrador</span>'
-                        : '<span class="admin-nao">Usuário</span>'
-                }
-            </td>
-
-        </tr>
-    `).join("");
+    /* ========================================
+       2. HTML DO PAINEL
+    ======================================== */
 
     return render(`
 
-        <main class="dashboard-container">
+        <link
+            rel="stylesheet"
+            href="/styles/reset.css"
+        >
 
-            <header class="dashboard-header">
-
-                <div>
-                    <span class="dashboard-subtitulo">
-                        GARDENHUB / ADMINISTRAÇÃO
-                    </span>
-
-                    <h1>Dashboard</h1>
-
-                    <p>
-                        Acompanhe os dados e a atividade
-                        da plataforma.
-                    </p>
-                </div>
-
-                <a href="/admin" class="botao-voltar">
-                    ← Voltar ao painel
-                </a>
-
-            </header>
+        <link
+            rel="stylesheet"
+            href="/styles/admin.css"
+        >
 
 
-            <!-- INDICADORES -->
 
-            <section class="dashboard-secao">
+        <!-- CONTEÚDO ADMINISTRATIVO -->
 
-                <div class="secao-titulo">
-
-                    <h2>Visão geral</h2>
-
-                    <p>
-                        Resumo dos dados cadastrados no GardenHub.
-                    </p>
-
-                </div>
-
-                <div class="dashboard-cards">
-
-                    ${cards}
-
-                </div>
-
-            </section>
+        <section class="section-info-admin">
 
 
-            <!-- GRÁFICO -->
+            <!-- MENU LATERAL -->
 
-            <section class="dashboard-secao">
+            <div class="div-left-dados-admin">
 
-                <div class="secao-titulo">
+                <div class="div-img-perfil-admin">
 
-                    <h2>Estatísticas da plataforma</h2>
-
-                    <p>
-                        Comparação entre os indicadores do sistema.
-                    </p>
-
-                </div>
-
-                <div class="dashboard-grafico">
-
-                    ${grafico}
-
-                </div>
-
-            </section>
-
-
-            <!-- PESQUISA DE USUÁRIOS -->
-
-            <section class="dashboard-secao">
-
-                <div class="secao-titulo">
-
-                    <h2>Pesquisar usuários</h2>
-
-                    <p>
-                        Encontre usuários cadastrados pelo nome.
-                    </p>
-
-                </div>
-
-                <form
-                    method="GET"
-                    action="/admin/dashboard"
-                    class="dashboard-pesquisa"
-                >
-
-                    <input
-                        type="text"
-                        name="nome"
-                        value="${escapeHTML(termo)}"
-                        placeholder="Digite o nome do usuário..."
+                    <img
+                        src="/assets/images/img-perfil.svg"
+                        alt="Perfil do administrador"
+                        class="img-perdil-admin"
                     >
 
-                    <button type="submit">
-                        🔍 Pesquisar
-                    </button>
+                </div>
 
-                    <a href="/admin/dashboard">
-                        Limpar
+
+                <div class="div-conjunto-abas-admin">
+
+                    <a
+                        href="#dashboard"
+                        class="div-pages-admin"
+                    >
+
+                        <img
+                            src="/assets/icons/icon-dashboard-verde.svg"
+                            alt=""
+                            class="icon-dashboard"
+                        >
+
+                        <p class="p-pages-admin">
+                            Dashboard
+                        </p>
+
                     </a>
+
+
+                    <a
+                        href="#recentes"
+                        class="div-pages-admin"
+                    >
+
+                        <img
+                            src="/assets/icons/icon-plantas-verde.svg"
+                            alt=""
+                            class="icon-plantas"
+                        >
+
+                        <p class="p-pages-admin">
+                            Plantas
+                        </p>
+
+                    </a>
+
+
+                    <a
+                        href="#recentes"
+                        class="div-pages-admin"
+                    >
+
+                        <img
+                            src="/assets/icons/icon-users-verde.svg"
+                            alt=""
+                            class="icon-users"
+                        >
+
+                        <p class="p-pages-admin">
+                            Usuários
+                        </p>
+
+                    </a>
+
+
+                    <a
+                        href="#recentes"
+                        class="div-pages-admin"
+                    >
+
+                        <img
+                            src="/assets/icons/icon-posts-verde.svg"
+                            alt=""
+                            class="icon-posts"
+                        >
+
+                        <p class="p-pages-admin">
+                            Posts
+                        </p>
+
+                    </a>
+
+                </div>
+
+            </div>
+
+
+            <!-- PAINEL DIREITO -->
+
+            <div class="div-right-dados-admin" id="dashboard">
+
+
+                <!-- INDICADORES -->
+
+                <div class="div-dashboard">
+
+
+                    <!-- PLANTAS -->
+
+                    <div class="div-info-dashboard">
+
+                        <div class="div-infotop-menu-dashboard">
+
+                            <p>
+                                ${totalPlantas.toLocaleString("pt-BR")}
+                            </p>
+
+                            <img
+                                src="/assets/icons/icon-planta-menu-dashboard.svg"
+                                alt=""
+                            >
+
+                        </div>
+
+
+                        <div class="div-infobottom-menu-dashboard">
+
+                            <p>Plantas</p>
+
+                            <p>Cadastradas</p>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- USUÁRIOS -->
+
+                    <div class="div-info-dashboard">
+
+                        <div class="div-infotop-menu-dashboard">
+
+                            <p>
+                                ${totalUsuarios.toLocaleString("pt-BR")}
+                            </p>
+
+                            <img
+                                src="/assets/icons/icon-user-menu-dashboard.svg"
+                                alt=""
+                            >
+
+                        </div>
+
+
+                        <div class="div-infobottom-menu-dashboard">
+
+                            <p>Usuários</p>
+
+                            <p>Cadastrados</p>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- POSTS -->
+
+                    <div class="div-info-dashboard">
+
+                        <div class="div-infotop-menu-dashboard">
+
+                            <p>
+                                ${totalPosts.toLocaleString("pt-BR")}
+                            </p>
+
+                            <img
+                                src="/assets/icons/icon-post-menu-dashboard.svg"
+                                alt=""
+                            >
+
+                        </div>
+
+
+                        <div class="div-infobottom-menu-dashboard">
+
+                            <p>Posts</p>
+
+                            <p>Realizados</p>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- ADMINISTRADOR -->
+
+                    <div
+                        class="div-info-dashboard"
+                        id="prioritario"
+                    >
+
+                        <p>Painel do</p>
+
+                        <p>Administrador</p>
+
+                    </div>
+
+                </div>
+
+
+                <!-- CADASTROS RECENTES -->
+
+                <p
+                    class="p-frase-admin"
+                    id="recentes"
+                >
+                    Adicionados recentemente
+                </p>
+
+
+                <div class="div-cadastros-recentes">
+
+
+                    <!-- CABEÇALHO -->
+
+                    <div class="linha-titulo-cadastro-recente">
+
+                        <p>NOME</p>
+
+                        <p>TIPO</p>
+
+                        <p>USUÁRIO</p>
+
+                        <p>DATA</p>
+
+                        <p>AÇÕES</p>
+
+                    </div>
+
+
+                    <!-- REGISTROS DO BANCO -->
+
+                    ${
+                        linhas ||
+                        `
+                            <div class="admin-sem-registros">
+                                Nenhum cadastro encontrado.
+                            </div>
+                        `
+                    }
+
+                </div>
+
+
+                <!-- SAIR -->
+
+                <form
+                    action="/logout"
+                    method="POST"
+                    class="admin-form-sair"
+                    onsubmit="return confirm('Deseja sair da sua conta?')"
+                >
+
+                    <button type="submit">
+                        Sair da conta
+                    </button>
 
                 </form>
 
+            </div>
 
-                ${
-                    termo
-                        ? `
+        </section>
 
-                            <div class="resultado-pesquisa">
 
-                                <h3>
-                                    Resultados da pesquisa
-                                </h3>
-
-                                <p>
-                                    Pesquisa por:
-                                    <strong>
-                                        ${escapeHTML(termo)}
-                                    </strong>
-                                </p>
-
-                                <div class="tabela-container">
-
-                                    <table class="dashboard-tabela">
-
-                                        <thead>
-                                            <tr>
-                                                <th>ID</th>
-                                                <th>Nome</th>
-                                                <th>E-mail</th>
-                                                <th>Permissão</th>
-                                            </tr>
-                                        </thead>
-
-                                        <tbody>
-
-                                            ${
-                                                linhas ||
-                                                `
-                                                    <tr>
-                                                        <td colspan="4">
-                                                            Nenhum usuário encontrado.
-                                                        </td>
-                                                    </tr>
-                                                `
-                                            }
-
-                                        </tbody>
-
-                                    </table>
-
-                                </div>
-
-                            </div>
-
-                        `
-                        : ""
-                }
-
-            </section>
-
-        </main>
-
+        <!-- AJUSTES COMPLEMENTARES -->
 
         <style>
 
-            .dashboard-container {
-                max-width: 1200px;
-                margin: 40px auto;
-                padding: 25px;
-                color: #263b30;
-                font-family: Arial, sans-serif;
-            }
-
-            .dashboard-header {
+            .admin-acao-recente {
                 display: flex;
-                justify-content: space-between;
                 align-items: center;
-                flex-wrap: wrap;
-                gap: 20px;
-                margin-bottom: 45px;
+                justify-content: center;
             }
 
-            .dashboard-subtitulo {
-                color: #6b9276;
+            .admin-acao-recente form {
+                margin: 0;
+            }
+
+            .btn-excluir-admin {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: transparent;
+                border: none;
+                padding: 5px;
+                cursor: pointer;
+            }
+
+            .btn-excluir-admin img {
+                width: 20px;
+                height: 20px;
+                object-fit: contain;
+            }
+
+            .admin-sem-exclusao {
                 font-size: 12px;
-                font-weight: bold;
-                letter-spacing: 2px;
+                color: #888;
             }
 
-            .dashboard-header h1 {
-                font-size: 34px;
-                margin: 12px 0;
-            }
-
-            .dashboard-header p,
-            .secao-titulo p {
-                color: #7a887f;
-            }
-
-            .botao-voltar {
-                padding: 12px 20px;
-                border: 1px solid #dce6de;
-                border-radius: 8px;
-                color: #42664c;
-                text-decoration: none;
-            }
-
-            .dashboard-secao {
-                margin-bottom: 40px;
-            }
-
-            .secao-titulo {
-                margin-bottom: 20px;
-            }
-
-            .secao-titulo h2 {
-                font-size: 21px;
-                margin-bottom: 8px;
-            }
-
-            .dashboard-cards {
-                display: grid;
-                grid-template-columns:
-                    repeat(auto-fit, minmax(180px, 1fr));
-                gap: 18px;
-            }
-
-            .dashboard-card {
-                background: #fff;
-                border: 1px solid #e3eae4;
-                border-radius: 12px;
-                padding: 22px;
-                display: flex;
-                flex-direction: column;
-                gap: 14px;
-                box-shadow: 0 3px 12px rgba(0,0,0,0.03);
-            }
-
-            .card-topo {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                color: #728078;
-                font-size: 14px;
-            }
-
-            .card-icone {
-                font-size: 23px;
-            }
-
-            .dashboard-card strong {
-                font-size: 30px;
-                color: #315a3c;
-            }
-
-            .dashboard-card small {
-                color: #9aa59d;
-            }
-
-            .dashboard-grafico {
-                background: #fff;
-                border: 1px solid #e3eae4;
-                border-radius: 12px;
+            .admin-sem-registros {
                 padding: 25px;
+                text-align: center;
+                color: #777;
             }
 
-            .grafico-item {
-                margin-bottom: 23px;
-            }
-
-            .grafico-item:last-child {
-                margin-bottom: 0;
-            }
-
-            .grafico-info {
+            .admin-form-sair {
+                margin-top: 25px;
                 display: flex;
-                justify-content: space-between;
-                margin-bottom: 9px;
-                font-size: 14px;
+                justify-content: flex-end;
             }
 
-            .grafico-fundo {
-                width: 100%;
-                height: 12px;
-                background: #edf1ed;
-                border-radius: 20px;
-                overflow: hidden;
-            }
-
-            .grafico-barra {
-                height: 100%;
-                border-radius: 20px;
-                background: #79a985;
-                min-width: 0;
-            }
-
-            .grafico-barra.plantas {
-                background: #91b77d;
-            }
-
-            .grafico-barra.posts {
-                background: #8ca8a0;
-            }
-
-            .grafico-barra.comentarios {
-                background: #b3a28b;
-            }
-
-            .grafico-barra.curtidas {
-                background: #c58c91;
-            }
-
-            .dashboard-pesquisa {
-                display: flex;
-                flex-wrap: wrap;
-                gap: 10px;
-                margin-bottom: 25px;
-            }
-
-            .dashboard-pesquisa input {
-                flex: 1;
-                min-width: 200px;
-                padding: 13px;
-                border: 1px solid #dce5dd;
-                border-radius: 8px;
-                outline: none;
-            }
-
-            .dashboard-pesquisa input:focus {
-                border-color: #78a584;
-            }
-
-            .dashboard-pesquisa button {
-                padding: 12px 20px;
+            .admin-form-sair button {
+                padding: 10px 20px;
                 border: none;
                 border-radius: 8px;
                 background: #527e5e;
@@ -2964,437 +4649,10 @@ export function dashboard(
                 cursor: pointer;
             }
 
-            .dashboard-pesquisa a {
-                padding: 12px 18px;
-                border: 1px solid #dce5dd;
-                border-radius: 8px;
-                text-decoration: none;
-                color: #527e5e;
-            }
-
-            .resultado-pesquisa {
-                margin-top: 25px;
-            }
-
-            .resultado-pesquisa h3 {
-                margin-bottom: 8px;
-            }
-
-            .resultado-pesquisa p {
-                color: #78877d;
-                margin-bottom: 18px;
-            }
-
-            .tabela-container {
-                width: 100%;
-                overflow-x: auto;
-            }
-
-            .dashboard-tabela {
-                width: 100%;
-                border-collapse: collapse;
-                background: white;
-                border: 1px solid #dce5dd;
-            }
-
-            .dashboard-tabela th,
-            .dashboard-tabela td {
-                padding: 14px;
-                text-align: left;
-                border: 1px solid #e3eae4;
-            }
-
-            .dashboard-tabela th {
-                background: #f2f6f2;
-                color: #45664d;
-            }
-
-            .admin-sim {
-                color: #477d53;
-                font-weight: bold;
-            }
-
-            .admin-nao {
-                color: #7b8580;
-            }
-
-            @media (max-width: 600px) {
-
-                .dashboard-container {
-                    padding: 15px;
-                }
-
-                .dashboard-header h1 {
-                    font-size: 27px;
-                }
-
-                .dashboard-pesquisa {
-                    flex-direction: column;
-                }
-
-                .dashboard-pesquisa input,
-                .dashboard-pesquisa button,
-                .dashboard-pesquisa a {
-                    width: 100%;
-                    box-sizing: border-box;
-                    text-align: center;
-                }
-
-            }
-
         </style>
 
-    `, "Dashboard - GardenHub");
-}
+    `, "Painel Administrativo - GardenHub");
 
-
-
-
-export function adminConfiguracoes({
-    usuarios = [],
-    posts = [],
-    comentarios = [],
-    plantas = []
-} = {}) {
-
-    return render(`
-
-        <main class="admin-configuracoes">
-
-            <header class="admin-header">
-
-            
-            <h1>Painel de Controle</h1>
-            
-            <h3>
-            Gerencie usuários, publicações, comentários
-            e plantas do GardenHub.
-            </h3>
-            
-            </header>
-            
-            
-
-            
-            <section class="admin-secao">
-            
-            <h2>👥 Gerenciar Usuários</h2>
-            
-            <table>
-            
-            <thead>
-            <tr>
-            <th>ID</th>
-            <th>Nome</th>
-            <th>E-mail</th>
-            <th>Ações</th>
-            </tr>
-            </thead>
-            
-            <tbody>
-            
-            ${usuarios.length > 0
-                            ? usuarios.map(usuario => `
-                                
-                                <tr>
-                                
-                                <td>
-                                ${escapeHTML(usuario.id)}
-                                </td>
-                                
-                                <td>
-                                ${escapeHTML(usuario.nome)}
-                                </td>
-                                
-                                <td>
-                                ${escapeHTML(usuario.email)}
-                                    </td>
-                                    
-                                    <td>
-                                    
-                                    
-                                    </form>
-                                    
-                                    <!-- EXCLUIR USUÁRIO -->
-                                    <form action="/admin/usuarios/excluir"
-                                    method="POST"
-                                    onsubmit="return confirm('Deseja excluir este usuário?')">
-                                    
-                                    <input
-                                    type="hidden"
-                                    name="id"
-                                    value="${escapeHTML(usuario.id)}"
-                                    >
-                                    
-                                    <button type="submit">
-                                    🗑️ Excluir
-                                    </button>
-                                    
-                                    </form>
-                                    
-                                    </td>
-                                    
-                                    </tr>
-                                    
-                                    `).join("")
-                            : `
-                            <tr>
-                            <td colspan="4">
-                            Nenhum usuário encontrado.
-                            </td>
-                            </tr>
-                            `
-                        }
-                        
-                        </tbody>
-                        
-                        </table>
-                        
-                        </section>
-                        
-                        
-
-                        
-                        <section class="admin-secao">
-                        
-                        <h2>📝 Gerenciar Publicações</h2>
-                        
-                        <table>
-                        
-                        <thead>
-                        <tr>
-                        <th>ID</th>
-                        <th>Autor</th>
-                        <th>Publicação</th>
-                        <th>Ações</th>
-                        </tr>
-                        </thead>
-                        
-                        <tbody>
-                        
-                        ${posts.length > 0
-                            ? posts.map(post => `
-                                
-                                <tr>
-                                
-                                <td>
-                                ${escapeHTML(post.id)}
-                                </td>
-                                
-                                <td>
-                                ${escapeHTML(post.autor ?? "Usuário")}
-                                </td>
-                                
-                                <td>
-                                ${escapeHTML(post.conteudo ?? post.texto ?? "")}
-                                </td>
-                                
-                                    <td>
-                                    
-                                            
-                                            </form>
-                                            
-                                            <!-- EXCLUIR PUBLICAÇÃO -->
-                                            <form action="/admin/posts/excluir"
-                                            method="POST"
-                                            onsubmit="return confirm('Deseja excluir esta publicação?')">
-                                            
-                                            <input
-                                            type="hidden"
-                                            name="id"
-                                            value="${escapeHTML(post.id)}"
-                                            >
-                                            
-                                            <button type="submit">
-                                                🗑️ Excluir
-                                                </button>
-                                                
-                                                </form>
-                                                
-                                                </td>
-                                                
-                                                </tr>
-                                                
-                                                `).join("")
-                            : `
-                            <tr>
-                            <td colspan="4">
-                            Nenhuma publicação encontrada.
-                            </td>
-                            </tr>
-                            `
-                        }
-                        
-                        </tbody>
-                        
-                        </table>
-                        
-                        </section>
-                        
-                        
-
-                        
-                        <section class="admin-secao">
-                        
-                        <h2>💬 Gerenciar Comentários</h2>
-                        
-                        <table>
-                        
-                        <thead>
-                        <tr>
-                        <th>ID</th>
-                        <th>Usuário</th>
-                        <th>Comentário</th>
-                        <th>Ações</th>
-                        </tr>
-                        </thead>
-                        
-                        <tbody>
-                        
-                        ${comentarios.length > 0
-                            ? comentarios.map(comentario => `
-                                
-                                <tr>
-                                
-                                <td>
-                                ${escapeHTML(comentario.id)}
-                                </td>
-                                
-                                <td>
-                                ${escapeHTML(comentario.autor ?? comentario.nome ?? "Usuário")}
-                                </td>
-                                
-                                <td>
-                                ${escapeHTML(comentario.texto ?? comentario.conteudo ?? "")}
-                                </td>
-                                
-                                <td>
-                                
-                                                
-                                        <!-- EXCLUIR COMENTÁRIO -->
-                                        <form action="/admin/comentarios/excluir"
-                                              method="POST"
-                                              onsubmit="return confirm('Deseja excluir este comentário?')">
-                                              
-                                              <input
-                                              type="hidden"
-                                              name="id"
-                                              value="${escapeHTML(comentario.id)}"
-                                              >
-                                              
-                                              <button type="submit">
-                                              🗑️ Excluir
-                                              </button>
-                                              
-                                              </form>
-                                              
-                                              </td>
-                                              
-                                              </tr>
-                                              
-                                              `).join("")
-                            : `
-                            <tr>
-                            <td colspan="4">
-                            Nenhum comentário encontrado.
-                            </td>
-                            </tr>
-                            `
-                        }
-                        
-                        </tbody>
-                        
-                        </table>
-                        
-                        </section>
-                        
-                        
-                        <section class="admin-secao">
-                        
-                        <h2>🌱 Gerenciar Plantas</h2>
-                        
-                        <table>
-                        
-                        <thead>
-                        <tr>
-                        <th>ID</th>
-                        <th>Nome</th>
-                            <th>Apelido</th>
-                            <th>Tipo</th>
-                            <th>Ações</th>
-                            </tr>
-                            </thead>
-                            
-                            <tbody>
-                            
-                            ${plantas.length > 0
-                            ? plantas.map(planta => `
-                                
-                                <tr>
-                                
-                                <td>
-                                ${escapeHTML(planta.id)}
-                                </td>
-                                
-                                <td>
-                                ${escapeHTML(planta.nomePlanta)}
-                                </td>
-                                
-                                <td>
-                                ${escapeHTML(planta.apelidoPlanta ?? "-")}
-                                </td>
-                                
-                                <td>
-                                ${escapeHTML(planta.tipo)}
-                                </td>
-                                
-                                <td>
-
-                                              
-                                              <!-- EXCLUIR PLANTA -->
-                                        <form action="/admin/plantas/excluir"
-                                        method="POST"
-                                              onsubmit="return confirm('Deseja excluir esta planta?')">
-                                              
-                                              <input
-                                              type="hidden"
-                                              name="id"
-                                              value="${escapeHTML(planta.id)}"
-                                              >
-                                              
-                                              <button type="submit">
-                                              🗑️ Excluir
-                                              </button>
-                                              
-                                              </form>
-                                              
-                                              </td>
-                                              
-                                              </tr>
-                                              
-                                              `).join("")
-                            : `
-                            <tr>
-                            <td colspan="5">
-                            Nenhuma planta encontrada.
-                            </td>
-                            </tr>
-                            `
-                        }
-                        
-                        </tbody>
-                        
-                        </table>
-                        
-                        </section>
-                        
-                        
-                        </main>
-                        <nav>
-                            <a href="/admin">Voltar para página principal</a>
-                        </nav>
-                        
-                        `);
 }
 
 

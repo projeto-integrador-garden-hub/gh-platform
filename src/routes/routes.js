@@ -5,13 +5,9 @@ import bcrypt from "bcrypt";
 import { randomUUID } from "node:crypto";
 import Busboy from "busboy";
 import path from "node:path";
-import { mkdir, unlink, readFile } from "node:fs/promises";
+import { mkdir, unlink, readFile, writeFile } from "node:fs/promises";
 import { createWriteStream } from "node:fs";
 import { pipeline } from "node:stream/promises";
-
-
-
-//Páginas que falta -> Feed, Meu Jardim Suas Plantas e Admin
 
 
 const PASTA_IMAGENS_POSTS = path.resolve(
@@ -360,6 +356,110 @@ async function receberMultipart(req) {
 
 }
 
+function receberFormularioPlanta(req) {
+    return new Promise((resolve, reject) => {
+        const campos = new Map();
+        let imagem = null;
+        let erroArquivo = null;
+
+        let finalizado = false;
+
+        const busboy = Busboy({
+            headers: req.headers,
+            limits: {
+                fileSize: 5 * 1024 * 1024,
+                files: 1,
+                fields: 15
+            }
+        });
+
+        function rejeitar(erro) {
+            if (finalizado) return;
+            finalizado = true;
+            reject(erro);
+        }
+
+        busboy.on("field", (nome, valor, info) => {
+            if (info.valueTruncated) {
+                erroArquivo = new Error("Um campo do formulário ultrapassou o limite permitido.");
+                return;
+            }
+
+            campos.set(nome, valor);
+        });
+
+        busboy.on("file", (nomeCampo, arquivo, info) => {
+            if (nomeCampo !== "imagemPlanta" || !info.filename) {
+                arquivo.resume();
+                return;
+            }
+
+            if (imagem) {
+                erroArquivo = new Error("Envie apenas uma imagem.");
+                arquivo.resume();
+                return;
+            }
+
+            const partes = [];
+            let tamanho = 0;
+            let arquivoTruncado = false;
+
+            arquivo.on("data", parte => {
+                tamanho += parte.length;
+                partes.push(parte);
+            });
+
+            arquivo.on("limit", () => {
+                arquivoTruncado = true;
+            });
+
+            arquivo.on("end", () => {
+                if (arquivoTruncado) {
+                    erroArquivo = new Error("A imagem deve ter no máximo 5 MB.");
+                    return;
+                }
+
+                imagem = {
+                    buffer: Buffer.concat(partes),
+                    mimeType: info.mimeType,
+                    nomeOriginal: info.filename,
+                    tamanho
+                };
+            });
+        });
+
+        busboy.on("filesLimit", () => {
+            erroArquivo = new Error("Envie apenas uma imagem.");
+        });
+
+        busboy.on("fieldsLimit", () => {
+            erroArquivo = new Error("Quantidade de campos excedida.");
+        });
+
+        busboy.on("error", erro => {
+            rejeitar(erro);
+        });
+
+        busboy.on("close", () => {
+            if (finalizado) return;
+
+            if (erroArquivo) {
+                rejeitar(erroArquivo);
+                return;
+            }
+
+            finalizado = true;
+            resolve({ campos, imagem });
+        });
+
+        req.on("aborted", () => {
+            rejeitar(new Error("O envio do formulário foi interrompido."));
+        });
+
+        req.pipe(busboy);
+    });
+}
+
 async function receberDados(req) {
     let corpo = "";
 
@@ -391,7 +491,7 @@ export async function diminuirSaude(plantaId) {
         const agora = new Date();
         const ultimaAtualizacao = new Date(planta.ultimaAtualizacao);
 
-        const intervalo = 60 * 60 * 1000;
+        const intervalo = 24 * 60 * 60 * 1000;
 
         const periodos = Math.floor(
             (agora - ultimaAtualizacao) / intervalo
@@ -1194,14 +1294,15 @@ if (
 
         let sql = `
             SELECT
-                id,
-                nomePlanta,
-                apelidoPlanta,
-                tipo,
-                saude,
-                descricaoCuidados
-            FROM plantas
-            WHERE usuario_id = ?
+    id,
+    nomePlanta,
+    apelidoPlanta,
+    tipo,
+    saude,
+    descricaoCuidados,
+    imagemPlanta
+FROM plantas
+WHERE usuario_id = ?
         `;
 
         const params = [usuario.id];
@@ -1270,20 +1371,49 @@ if (
     }
 }
 
-
-
-
 if (
     metodo === "POST" &&
     caminho === "/meujardim/suasplantas"
 ) {
     if (!exigirLogin(res, usuario)) return;
 
-    const dados = await lerFormulario(req);
+    const contentType = req.headers["content-type"] || "";
+    const formularioMultipart = contentType.includes("multipart/form-data");
+
+    let dados;
+    let imagem = null;
+
+    // =========================================
+    // 1. RECEBER FORMULÁRIO
+    // =========================================
+
+    if (formularioMultipart) {
+        try {
+            const resultado = await receberFormularioPlanta(req);
+
+            dados = resultado.campos;
+            imagem = resultado.imagem;
+
+        } catch (erro) {
+            console.error("ERRO AO RECEBER FORMULÁRIO:", erro);
+
+            return enviarTexto(
+                res,
+                erro.message || "Não foi possível receber o formulário.",
+                400
+            );
+        }
+
+    } else {
+        dados = await lerFormulario(req);
+    }
 
     const acao = limparTexto(dados.get("acao"));
 
 
+    // =========================================
+    // 2. REGAR OU PODAR PLANTA
+    // =========================================
 
     if (acao === "cuidar") {
 
@@ -1331,7 +1461,6 @@ if (
             );
         }
 
- 
         await pool.query(
             `INSERT INTO eventosPlanta
              (tipoEvento, dataEvento, planta_id)
@@ -1339,9 +1468,7 @@ if (
             [tipoEvento, plantaId]
         );
 
-
         if (tipoEvento === "Regar") {
-
             await regarPlanta(plantaId);
 
             console.log(
@@ -1349,9 +1476,7 @@ if (
             );
         }
 
-
         if (tipoEvento === "Cortar") {
-
             await podarPlanta(plantaId);
 
             console.log(
@@ -1369,6 +1494,10 @@ if (
         );
     }
 
+
+    // =========================================
+    // 3. RECEBER DADOS DA PLANTA
+    // =========================================
 
     const nomePlanta = limparTexto(
         dados.get("nomePlanta")
@@ -1401,6 +1530,11 @@ if (
             400
         );
     }
+
+
+    // =========================================
+    // 4. VALIDAR QUESTIONÁRIO
+    // =========================================
 
     const campos = [
         "iluminacao",
@@ -1451,32 +1585,176 @@ if (
         0
     );
 
+
+    // =========================================
+    // 5. VALIDAR IMAGEM
+    // =========================================
+
+    let caminhoImagem = null;
+    let arquivoSalvo = null;
+
+    if (imagem) {
+
+        const extensoesPermitidas = {
+            "image/jpeg": "jpg",
+            "image/png": "png",
+            "image/webp": "webp",
+            "image/gif": "gif"
+        };
+
+        const extensao = extensoesPermitidas[imagem.mimeType];
+
+        if (!extensao) {
+            return enviarTexto(
+                res,
+                "Formato de imagem inválido. Envie JPG, PNG, WEBP ou GIF.",
+                400
+            );
+        }
+
+        const buffer = imagem.buffer;
+
+        let assinaturaValida = false;
+
+        if (imagem.mimeType === "image/jpeg") {
+            assinaturaValida =
+                buffer.length >= 3 &&
+                buffer[0] === 0xFF &&
+                buffer[1] === 0xD8 &&
+                buffer[2] === 0xFF;
+        }
+
+        if (imagem.mimeType === "image/png") {
+            assinaturaValida =
+                buffer.length >= 8 &&
+                buffer.subarray(0, 8).equals(
+                    Buffer.from([
+                        0x89, 0x50, 0x4E, 0x47,
+                        0x0D, 0x0A, 0x1A, 0x0A
+                    ])
+                );
+        }
+
+        if (imagem.mimeType === "image/gif") {
+            const assinatura = buffer.subarray(0, 6).toString("ascii");
+
+            assinaturaValida =
+                assinatura === "GIF87a" ||
+                assinatura === "GIF89a";
+        }
+
+        if (imagem.mimeType === "image/webp") {
+            assinaturaValida =
+                buffer.length >= 12 &&
+                buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+                buffer.subarray(8, 12).toString("ascii") === "WEBP";
+        }
+
+        if (!assinaturaValida) {
+            return enviarTexto(
+                res,
+                "O arquivo enviado não parece ser uma imagem válida.",
+                400
+            );
+        }
+
+        // =========================================
+        // 6. SALVAR IMAGEM NO SERVIDOR
+        // =========================================
+
+        const pastaImagens = path.resolve(
+            "public",
+            "assets",
+            "images",
+            "plantas"
+        );
+
+        await mkdir(pastaImagens, {
+            recursive: true
+        });
+
+        const nomeArquivo = `${randomUUID()}.${extensao}`;
+
+        arquivoSalvo = path.join(
+            pastaImagens,
+            nomeArquivo
+        );
+
+        caminhoImagem =
+            `/assets/images/plantas/${nomeArquivo}`;
+
+        await writeFile(
+            arquivoSalvo,
+            imagem.buffer,
+            { flag: "wx" }
+        );
+    }
+
+
+    // =========================================
+    // 7. GERAR DESCRIÇÃO DE CUIDADOS
+    // =========================================
+
     const descricaoCuidados =
         gerarCuidadosPlanta(nomePlanta);
 
-    await pool.query(
-        `INSERT INTO plantas
-         (
-            nomePlanta,
-            apelidoPlanta,
-            tipo,
-            saude,
-            descricaoCuidados,
-            usuario_id
-         )
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        [
-            nomePlanta,
-            apelidoPlanta || null,
-            tipo,
-            saude,
-            descricaoCuidados,
-            usuario.id
-        ]
-    );
+
+    // =========================================
+    // 8. CADASTRAR PLANTA NO MYSQL
+    // =========================================
+
+    try {
+
+        await pool.query(
+            `INSERT INTO plantas
+             (
+                nomePlanta,
+                apelidoPlanta,
+                tipo,
+                saude,
+                descricaoCuidados,
+                imagemPlanta,
+                usuario_id
+             )
+             VALUES (?, ?, ?, ?, ?, ?, ?)`,
+            [
+                nomePlanta,
+                apelidoPlanta || null,
+                tipo,
+                saude,
+                descricaoCuidados,
+                caminhoImagem,
+                usuario.id
+            ]
+        );
+
+    } catch (erro) {
+
+        // Se o banco falhar, remover a imagem
+        // para não deixar arquivos sem cadastro.
+
+        if (arquivoSalvo) {
+            try {
+                await unlink(arquivoSalvo);
+            } catch (erroArquivo) {
+                console.error(
+                    "ERRO AO REMOVER IMAGEM:",
+                    erroArquivo
+                );
+            }
+        }
+
+        throw erro;
+    }
+
+
+    // =========================================
+    // 9. FINALIZAÇÃO
+    // =========================================
 
     console.log("PLANTA CADASTRADA:", nomePlanta);
     console.log("SAÚDE:", saude);
+    console.log("IMAGEM:", caminhoImagem || "Sem imagem");
 
     return redirecionar(
         res,
@@ -2740,277 +3018,197 @@ if (metodo === "POST" && caminho === "/perfil/editar") {
 
 
 
-        if (metodo === "GET" && caminho === "/admin") {
-            if (!exigirAdmin(res, usuario)) return;
+        
+/* ========================================
+   PAINEL ADMINISTRATIVO
+   ÚNICA ROTA GET: /admin
+======================================== */
 
-            return enviarHTML(
-                res,
-                view.admin()
-            );
-        }
-
-
-
-       if (
-    metodo === "GET" &&
-    caminho === "/admin/dashboard"
-) {
+if (metodo === "GET" && caminho === "/admin") {
 
     if (!exigirAdmin(res, usuario)) return;
 
     try {
 
-        // Buscar total de usuários
-        const [[usuarios]] = await pool.query(
-            `SELECT COUNT(*) AS total FROM usuario`
-        );
+        // Buscar todos os indicadores em uma consulta.
+        const [[indicadores]] = await pool.query(`
+            SELECT
+                (SELECT COUNT(*) FROM usuario) AS usuarios,
+                (SELECT COUNT(*) FROM plantas) AS plantas,
+                (SELECT COUNT(*) FROM posts) AS posts
+        `);
 
-        // Buscar total de plantas
-        const [[plantas]] = await pool.query(
-            `SELECT COUNT(*) AS total FROM plantas`
-        );
 
-        // Buscar total de publicações
-        const [[posts]] = await pool.query(
-            `SELECT COUNT(*) AS total FROM posts`
-        );
+        // Buscar os registros mais recentes.
+        // Para usuários, a tabela apresentada não possui
+        // uma coluna de data de cadastro no esquema informado.
 
-        // Buscar total de comentários
-        const [[comentarios]] = await pool.query(
-            `SELECT COUNT(*) AS total FROM comentarios`
-        );
+        const [recentes] = await pool.query(`
 
-        // Buscar total de curtidas
-        const [[curtidas]] = await pool.query(
-            `SELECT COUNT(*) AS total FROM curtidas`
-        );
+            SELECT *
+            FROM (
 
-        // Capturar termo de pesquisa
-        const termo = limparTexto(
-            url.searchParams.get("nome")
-        );
+                SELECT
+                    p.id,
+                    p.descricao AS nome,
+                    'Post' AS tipo,
+                    u.nome AS nomeUsuario,
+                    DATE_FORMAT(p.dataPost, '%d/%m/%Y') AS data,
+                    p.dataPost AS dataOrdem
 
-        let usuariosEncontrados = [];
+                FROM posts p
 
-        // Pesquisar usuários pelo nome
-        if (termo) {
+                LEFT JOIN usuario u
+                    ON u.id = p.usuario_id
 
-            const [resultado] = await pool.query(
-                `SELECT id, nome, email, admin
-                 FROM usuario
-                 WHERE nome LIKE ?
-                 ORDER BY nome ASC`,
-                [`%${termo}%`]
-            );
 
-            usuariosEncontrados = resultado;
-        }
+                UNION ALL
 
-        // Enviar dados para o dashboard
+
+                SELECT
+                    pl.id,
+                    pl.nomePlanta AS nome,
+                    'Planta' AS tipo,
+                    u.nome AS nomeUsuario,
+
+                    CASE
+                        WHEN pl.ultimaAtualizacao IS NOT NULL
+                        THEN DATE_FORMAT(
+                            pl.ultimaAtualizacao,
+                            '%d/%m/%Y'
+                        )
+                        ELSE '—'
+                    END AS data,
+
+                    pl.ultimaAtualizacao AS dataOrdem
+
+                FROM plantas pl
+
+                LEFT JOIN usuario u
+                    ON u.id = pl.usuario_id
+
+
+                UNION ALL
+
+
+                SELECT
+                    u.id,
+                    u.nome AS nome,
+                    'Usuário' AS tipo,
+                    u.nome AS nomeUsuario,
+                    '—' AS data,
+                    NULL AS dataOrdem
+
+                FROM usuario u
+
+            ) AS registros
+
+            ORDER BY
+                dataOrdem IS NULL ASC,
+                dataOrdem DESC
+
+            LIMIT 8
+
+        `);
+
+
         return enviarHTML(
             res,
-            view.dashboard(
+            view.admin(
                 {
-                    usuarios: usuarios.total,
-                    plantas: plantas.total,
-                    posts: posts.total,
-                    comentarios: comentarios.total,
-                    curtidas: curtidas.total
+                    usuarios: Number(indicadores.usuarios) || 0,
+                    plantas: Number(indicadores.plantas) || 0,
+                    posts: Number(indicadores.posts) || 0
                 },
-                usuariosEncontrados,
-                termo
+                recentes,
+                usuario.id
             )
         );
 
     } catch (erro) {
 
         console.error(
-            "Erro ao carregar dashboard:",
+            "Erro ao carregar painel administrativo:",
             erro
         );
 
         return enviarTexto(
             res,
-            "Não foi possível carregar o dashboard.",
+            "Não foi possível carregar o painel administrativo.",
             500
         );
+
     }
+
 }
 
 
-        if (
-    metodo === "GET" &&
-    caminho === "/admin/configuracoes"
-) {
-
-    if (!exigirAdmin(res, usuario)) return;
-
-    try {
+/* =============================================
+   EXCLUSÕES DO PAINEL ADMINISTRATIVO
+   TODAS AS ROTAS UTILIZAM POST
+============================================= */
 
 
-        const [usuarios] = await pool.query(
-            `SELECT id, nome, email, admin
-             FROM usuario
-             ORDER BY id DESC`
-        );
+// =============================================
+// POST /admin/posts/excluir
+// =============================================
 
-
-        const [posts] = await pool.query(
-            `SELECT
-                p.id,
-                p.descricao,
-                p.dataPost,
-                u.nome AS autor
-             FROM posts p
-             INNER JOIN usuario u
-                ON u.id = p.usuario_id
-             ORDER BY p.id DESC`
-        );
-
-
-        const [comentarios] = await pool.query(
-            `SELECT
-                c.id,
-                c.texto,
-                c.dataComentario,
-                u.nome AS autor
-             FROM comentarios c
-             INNER JOIN usuario u
-                ON u.id = c.usuario_id
-             ORDER BY c.id DESC`
-        );
-
-
-        const [plantas] = await pool.query(
-            `SELECT
-                id,
-                nomePlanta,
-                apelidoPlanta,
-                tipo,
-                saude,
-                usuario_id
-             FROM plantas
-             ORDER BY id DESC`
-        );
-
-
-        return enviarHTML(
-            res,
-            view.adminConfiguracoes({
-                usuarios,
-                posts,
-                comentarios,
-                plantas
-            })
-        );
-
-    } catch (erro) {
-
-        console.error(
-            "Erro ao carregar configurações administrativas:",
-            erro
-        );
-
-        return enviarTexto(
-            res,
-            "Não foi possível carregar o painel de controle.",
-            500
-        );
-    }
-}
-
-
-
-
-
-
-if (
-    metodo === "POST" &&
-    caminho === "/admin/posts/excluir"
-) {
+if (metodo === "POST" && caminho === "/admin/posts/excluir") {
 
     if (!exigirAdmin(res, usuario)) return;
 
     let conexao;
-    let transacaoIniciada = false;
 
     try {
-
         const dados = await lerFormulario(req);
-        const id = numeroValido(dados.get("id"));
+        const postId = numeroValido(dados.get("id"));
 
-        if (!id) {
-            return enviarTexto(
-                res,
-                "Publicação inválida.",
-                400
-            );
+        if (!postId) {
+            return enviarTexto(res, "Publicação inválida.", 400);
         }
 
         conexao = await pool.getConnection();
-
         await conexao.beginTransaction();
-        transacaoIniciada = true;
 
-        // Verificar se a publicação existe
         const [posts] = await conexao.query(
-            `SELECT id FROM posts WHERE id = ?`,
-            [id]
+            "SELECT id FROM posts WHERE id = ? FOR UPDATE",
+            [postId]
         );
 
         if (posts.length === 0) {
-
             await conexao.rollback();
-            transacaoIniciada = false;
-
-            return enviarTexto(
-                res,
-                "Publicação não encontrada.",
-                404
-            );
+            return enviarTexto(res, "Publicação não encontrada.", 404);
         }
 
-        // Excluir comentários
         await conexao.query(
-            `DELETE FROM comentarios
-             WHERE post_id = ?`,
-            [id]
+            "DELETE FROM comentarios WHERE post_id = ?",
+            [postId]
         );
 
-        // Excluir curtidas
         await conexao.query(
-            `DELETE FROM curtidas
-             WHERE post_id = ?`,
-            [id]
+            "DELETE FROM curtidas WHERE post_id = ?",
+            [postId]
+        );
+
+        await conexao.query(
+            "DELETE FROM imagensPost WHERE post_id = ?",
+            [postId]
         );
 
 
-
-        // Excluir publicação
         await conexao.query(
-            `DELETE FROM posts
-             WHERE id = ?`,
-            [id]
+            "DELETE FROM posts WHERE id = ?",
+            [postId]
         );
 
         await conexao.commit();
-        transacaoIniciada = false;
 
-        return redirecionar(
-            res,
-            "/admin/configuracoes"
-        );
+        return redirecionar(res, "/admin");
 
     } catch (erro) {
+        if (conexao) await conexao.rollback();
 
-        if (conexao && transacaoIniciada) {
-            await conexao.rollback();
-        }
-
-        console.error(
-            "Erro ao excluir publicação:",
-            erro
-        );
+        console.error("Erro ao excluir post pelo admin:", erro);
 
         return enviarTexto(
             res,
@@ -3019,16 +3217,281 @@ if (
         );
 
     } finally {
-
-        if (conexao) {
-            conexao.release();
-        }
-
+        if (conexao) conexao.release();
     }
 }
 
 
+// =============================================
+// POST /admin/plantas/excluir
+// =============================================
 
+if (metodo === "POST" && caminho === "/admin/plantas/excluir") {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    let conexao;
+
+    try {
+        const dados = await lerFormulario(req);
+        const plantaId = numeroValido(dados.get("id"));
+
+        if (!plantaId) {
+            return enviarTexto(res, "Planta inválida.", 400);
+        }
+
+        conexao = await pool.getConnection();
+        await conexao.beginTransaction();
+
+        const [plantas] = await conexao.query(
+            "SELECT id FROM plantas WHERE id = ? FOR UPDATE",
+            [plantaId]
+        );
+
+        if (plantas.length === 0) {
+            await conexao.rollback();
+            return enviarTexto(res, "Planta não encontrada.", 404);
+        }
+
+        // Buscar todas as publicações associadas à planta.
+
+        const [posts] = await conexao.query(
+            "SELECT id FROM posts WHERE planta_id = ?",
+            [plantaId]
+        );
+
+        const postIds = posts.map(post => post.id);
+
+        // Excluir dados dependentes das publicações.
+
+        if (postIds.length > 0) {
+
+            await conexao.query(
+                "DELETE FROM comentarios WHERE post_id IN (?)",
+                [postIds]
+            );
+
+            await conexao.query(
+                "DELETE FROM curtidas WHERE post_id IN (?)",
+                [postIds]
+            );
+
+            await conexao.query(
+                "DELETE FROM imagensPost WHERE post_id IN (?)",
+                [postIds]
+            );
+
+
+
+            await conexao.query(
+                "DELETE FROM posts WHERE id IN (?)",
+                [postIds]
+            );
+        }
+
+        // Excluir eventos registrados para a planta.
+
+        await conexao.query(
+            "DELETE FROM eventosPlanta WHERE planta_id = ?",
+            [plantaId]
+        );
+
+        // Excluir a planta.
+
+        await conexao.query(
+            "DELETE FROM plantas WHERE id = ?",
+            [plantaId]
+        );
+
+        await conexao.commit();
+
+        return redirecionar(res, "/admin");
+
+    } catch (erro) {
+        if (conexao) await conexao.rollback();
+
+        console.error("Erro ao excluir planta pelo admin:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível excluir a planta.",
+            500
+        );
+
+    } finally {
+        if (conexao) conexao.release();
+    }
+}
+
+
+// =============================================
+// POST /admin/usuarios/excluir
+// =============================================
+
+if (metodo === "POST" && caminho === "/admin/usuarios/excluir") {
+
+    if (!exigirAdmin(res, usuario)) return;
+
+    let conexao;
+
+    try {
+        const dados = await lerFormulario(req);
+        const usuarioId = numeroValido(dados.get("id"));
+
+        if (!usuarioId) {
+            return enviarTexto(res, "Usuário inválido.", 400);
+        }
+
+        // Impedir que o administrador exclua a própria conta.
+
+        if (Number(usuarioId) === Number(usuario.id)) {
+            return enviarTexto(
+                res,
+                "Você não pode excluir sua própria conta.",
+                403
+            );
+        }
+
+        conexao = await pool.getConnection();
+        await conexao.beginTransaction();
+
+        const [usuarios] = await conexao.query(
+            "SELECT id FROM usuario WHERE id = ? FOR UPDATE",
+            [usuarioId]
+        );
+
+        if (usuarios.length === 0) {
+            await conexao.rollback();
+            return enviarTexto(res, "Usuário não encontrado.", 404);
+        }
+
+        // Buscar plantas pertencentes ao usuário.
+
+        const [plantas] = await conexao.query(
+            "SELECT id FROM plantas WHERE usuario_id = ?",
+            [usuarioId]
+        );
+
+        const plantaIds = plantas.map(planta => planta.id);
+
+        // Buscar posts criados pelo usuário e posts
+        // associados às plantas pertencentes a ele.
+
+        let posts;
+
+        if (plantaIds.length > 0) {
+            [posts] = await conexao.query(
+                `SELECT id
+                 FROM posts
+                 WHERE usuario_id = ?
+                    OR planta_id IN (?)`,
+                [usuarioId, plantaIds]
+            );
+        } else {
+            [posts] = await conexao.query(
+                "SELECT id FROM posts WHERE usuario_id = ?",
+                [usuarioId]
+            );
+        }
+
+        const postIds = posts.map(post => post.id);
+
+        // Excluir comentários feitos pelo usuário
+        // e comentários associados aos posts que serão removidos.
+
+        if (postIds.length > 0) {
+            await conexao.query(
+                `DELETE FROM comentarios
+                 WHERE usuario_id = ?
+                    OR post_id IN (?)`,
+                [usuarioId, postIds]
+            );
+
+            await conexao.query(
+                `DELETE FROM curtidas
+                 WHERE usuario_id = ?
+                    OR post_id IN (?)`,
+                [usuarioId, postIds]
+            );
+
+            await conexao.query(
+                "DELETE FROM imagensPost WHERE post_id IN (?)",
+                [postIds]
+            );
+
+            await conexao.query(
+                "DELETE FROM posts WHERE id IN (?)",
+                [postIds]
+            );
+
+        } else {
+
+            await conexao.query(
+                "DELETE FROM comentarios WHERE usuario_id = ?",
+                [usuarioId]
+            );
+
+            await conexao.query(
+                "DELETE FROM curtidas WHERE usuario_id = ?",
+                [usuarioId]
+            );
+
+        }
+
+        // Excluir eventos das plantas do usuário.
+
+        if (plantaIds.length > 0) {
+            await conexao.query(
+                "DELETE FROM eventosPlanta WHERE planta_id IN (?)",
+                [plantaIds]
+            );
+        }
+
+        // Excluir plantas.
+
+        await conexao.query(
+            "DELETE FROM plantas WHERE usuario_id = ?",
+            [usuarioId]
+        );
+
+        // Excluir respostas da pesquisa.
+
+        await conexao.query(
+            "DELETE FROM pesquisa WHERE usuario_id = ?",
+            [usuarioId]
+        );
+
+        // Excluir usuário por último.
+
+        await conexao.query(
+            "DELETE FROM usuario WHERE id = ?",
+            [usuarioId]
+        );
+
+        await conexao.commit();
+
+        return redirecionar(res, "/admin");
+
+    } catch (erro) {
+        if (conexao) await conexao.rollback();
+
+        console.error("Erro ao excluir usuário pelo admin:", erro);
+
+        return enviarTexto(
+            res,
+            "Não foi possível excluir o usuário.",
+            500
+        );
+
+    } finally {
+        if (conexao) conexao.release();
+    }
+}
+
+
+// =============================================
+// POST /admin/comentarios/excluir
+// =============================================
 
 if (
     metodo === "POST" &&
@@ -3038,33 +3501,26 @@ if (
     if (!exigirAdmin(res, usuario)) return;
 
     try {
-
         const dados = await lerFormulario(req);
+        const comentarioId = numeroValido(dados.get("id"));
 
-        const id = numeroValido(dados.get("id"));
-
-        if (!id) {
+        if (!comentarioId) {
             return enviarTexto(res, "Comentário inválido.", 400);
         }
 
         const [resultado] = await pool.query(
-            `DELETE FROM comentarios WHERE id = ?`,
-            [id]
+            "DELETE FROM comentarios WHERE id = ?",
+            [comentarioId]
         );
 
         if (resultado.affectedRows === 0) {
-            return enviarTexto(
-                res,
-                "Comentário não encontrado.",
-                404
-            );
+            return enviarTexto(res, "Comentário não encontrado.", 404);
         }
 
-        return redirecionar(res, "/admin/configuracoes");
+        return redirecionar(res, "/admin");
 
     } catch (erro) {
-
-        console.error("Erro ao excluir comentário:", erro);
+        console.error("Erro ao excluir comentário pelo admin:", erro);
 
         return enviarTexto(
             res,
@@ -3074,444 +3530,6 @@ if (
     }
 }
 
-
-
-
-if (
-    metodo === "POST" &&
-    caminho === "/admin/plantas/excluir"
-) {
-
-    if (!exigirAdmin(res, usuario)) return;
-
-    let conexao;
-    let transacaoIniciada = false;
-
-    try {
-
-        const dados = await lerFormulario(req);
-        const id = numeroValido(dados.get("id"));
-
-        if (!id) {
-            return enviarTexto(
-                res,
-                "Planta inválida.",
-                400
-            );
-        }
-
-        conexao = await pool.getConnection();
-
-        await conexao.beginTransaction();
-        transacaoIniciada = true;
-
-        // Verificar se a planta existe
-        const [plantas] = await conexao.query(
-            `SELECT id FROM plantas WHERE id = ?`,
-            [id]
-        );
-
-        if (plantas.length === 0) {
-
-            await conexao.rollback();
-            transacaoIniciada = false;
-
-            return enviarTexto(
-                res,
-                "Planta não encontrada.",
-                404
-            );
-        }
-
-        // 1. Excluir comentários dos posts da planta
-        await conexao.query(
-            `DELETE FROM comentarios
-             WHERE post_id IN (
-                 SELECT id FROM posts
-                 WHERE planta_id = ?
-             )`,
-            [id]
-        );
-
-        // 2. Excluir curtidas dos posts da planta
-        await conexao.query(
-            `DELETE FROM curtidas
-             WHERE post_id IN (
-                 SELECT id FROM posts
-                 WHERE planta_id = ?
-             )`,
-            [id]
-        );
-
-
-
-        // 4. Excluir posts associados à planta
-        await conexao.query(
-            `DELETE FROM posts
-             WHERE planta_id = ?`,
-            [id]
-        );
-
-        // 5. Excluir eventos da planta
-        await conexao.query(
-            `DELETE FROM eventosPlanta
-             WHERE planta_id = ?`,
-            [id]
-        );
-
-        // 6. Excluir planta
-        await conexao.query(
-            `DELETE FROM plantas
-             WHERE id = ?`,
-            [id]
-        );
-
-        await conexao.commit();
-        transacaoIniciada = false;
-
-        return redirecionar(
-            res,
-            "/admin/configuracoes"
-        );
-
-    } catch (erro) {
-
-        if (conexao && transacaoIniciada) {
-            await conexao.rollback();
-        }
-
-        console.error(
-            "Erro ao excluir planta:",
-            erro
-        );
-
-        return enviarTexto(
-            res,
-            "Não foi possível excluir a planta.",
-            500
-        );
-
-    } finally {
-
-        if (conexao) {
-            conexao.release();
-        }
-
-    }
-}
-
-
-if (
-    metodo === "POST" &&
-    caminho === "/admin/usuarios/excluir"
-) {
-
-    if (!exigirAdmin(res, usuario)) return;
-
-    let conexao;
-    let transacaoIniciada = false;
-
-    try {
-
-        const dados = await lerFormulario(req);
-        const id = numeroValido(dados.get("id"));
-
-        if (!id) {
-            return enviarTexto(res, "Usuário inválido.", 400);
-        }
-
-        // Impedir a exclusão da própria conta
-        if (Number(id) === Number(usuario.id)) {
-            return enviarTexto(
-                res,
-                "Você não pode excluir sua própria conta.",
-                403
-            );
-        }
-
-        conexao = await pool.getConnection();
-
-        await conexao.beginTransaction();
-        transacaoIniciada = true;
-
-        // Verificar se o usuário existe
-        const [usuarios] = await conexao.query(
-            `SELECT id FROM usuario WHERE id = ?`,
-            [id]
-        );
-
-        if (usuarios.length === 0) {
-
-            await conexao.rollback();
-            transacaoIniciada = false;
-
-            return enviarTexto(
-                res,
-                "Usuário não encontrado.",
-                404
-            );
-        }
-
-        // 1. Excluir comentários feitos pelo usuário
-        // e comentários dos posts que serão excluídos
-        await conexao.query(
-            `DELETE FROM comentarios
-             WHERE usuario_id = ?
-             OR post_id IN (
-                 SELECT id FROM posts
-                 WHERE usuario_id = ?
-                 OR planta_id IN (
-                     SELECT id FROM plantas
-                     WHERE usuario_id = ?
-                 )
-             )`,
-            [id, id, id]
-        );
-
-        // 2. Excluir curtidas feitas pelo usuário
-        // e curtidas dos posts que serão excluídos
-        await conexao.query(
-            `DELETE FROM curtidas
-             WHERE usuario_id = ?
-             OR post_id IN (
-                 SELECT id FROM posts
-                 WHERE usuario_id = ?
-                 OR planta_id IN (
-                     SELECT id FROM plantas
-                     WHERE usuario_id = ?
-                 )
-             )`,
-            [id, id, id]
-        );
-
-
-
-        // 4. Excluir posts do usuário
-        // e posts associados às plantas dele
-        await conexao.query(
-            `DELETE FROM posts
-             WHERE usuario_id = ?
-             OR planta_id IN (
-                 SELECT id FROM plantas
-                 WHERE usuario_id = ?
-             )`,
-            [id, id]
-        );
-
-        // 5. Excluir eventos das plantas do usuário
-        await conexao.query(
-            `DELETE FROM eventosPlanta
-             WHERE planta_id IN (
-                 SELECT id FROM plantas
-                 WHERE usuario_id = ?
-             )`,
-            [id]
-        );
-
-        // 6. Excluir pesquisas do usuário
-        await conexao.query(
-            `DELETE FROM pesquisa
-             WHERE usuario_id = ?`,
-            [id]
-        );
-
-        // 7. Excluir plantas do usuário
-        await conexao.query(
-            `DELETE FROM plantas
-             WHERE usuario_id = ?`,
-            [id]
-        );
-
-        // 8. Garantir que não existam curtidas do usuário
-await conexao.query(
-    `DELETE FROM curtidas
-     WHERE usuario_id = ?`,
-    [id]
-);
-
-// Conferir se ainda existem curtidas
-const [curtidasRestantes] = await conexao.query(
-    `SELECT COUNT(*) AS total
-     FROM curtidas
-     WHERE usuario_id = ?`,
-    [id]
-);
-
-console.log(
-    "ID DO USUÁRIO:", id
-);
-
-console.log(
-    "CURTIDAS RESTANTES:",
-    curtidasRestantes[0].total
-);
-
-// Impedir exclusão caso ainda existam curtidas
-if (Number(curtidasRestantes[0].total) > 0) {
-
-    throw new Error(
-        "Ainda existem curtidas vinculadas ao usuário."
-    );
-
-}
-
-// Finalmente excluir o usuário
-await conexao.query(
-    `DELETE FROM usuario
-     WHERE id = ?`,
-    [id]
-);
-
-        await conexao.commit();
-        transacaoIniciada = false;
-
-        return redirecionar(
-            res,
-            "/admin/configuracoes"
-        );
-
-    } catch (erro) {
-
-        if (conexao && transacaoIniciada) {
-            await conexao.rollback();
-        }
-
-        console.error(
-            "Erro ao excluir usuário:",
-            erro
-        );
-
-        return enviarTexto(
-            res,
-            "Não foi possível excluir o usuário. Verifique o terminal para identificar o erro.",
-            500
-        );
-
-    } finally {
-
-        if (conexao) {
-            conexao.release();
-        }
-
-    }
-}
-
-
-
-if (
-    metodo === "POST" &&
-    caminho === "/admin/posts/editar"
-) {
-
-    if (!exigirAdmin(res, usuario)) return;
-
-    try {
-
-        const dados = await lerFormulario(req);
-
-        const id = numeroValido(dados.get("id"));
-        const descricao = dados.get("descricao")?.trim();
-
-        if (!id || !descricao) {
-            return enviarTexto(res, "Dados da publicação inválidos.", 400);
-        }
-
-        await pool.query(
-            `UPDATE posts
-             SET descricao = ?
-             WHERE id = ?`,
-            [descricao, id]
-        );
-
-        return redirecionar(res, "/admin/configuracoes");
-
-    } catch (erro) {
-
-        console.error("Erro ao editar publicação:", erro);
-
-        return enviarTexto(res, "Não foi possível editar a publicação.", 500);
-    }
-}
-
-
-
-
-if (
-    metodo === "POST" &&
-    caminho === "/admin/comentarios/editar"
-) {
-
-    if (!exigirAdmin(res, usuario)) return;
-
-    try {
-
-        const dados = await lerFormulario(req);
-
-        const id = numeroValido(dados.get("id"));
-        const texto = dados.get("texto")?.trim();
-
-        if (!id || !texto) {
-            return enviarTexto(res, "Dados do comentário inválidos.", 400);
-        }
-
-        await pool.query(
-            `UPDATE comentarios
-             SET texto = ?
-             WHERE id = ?`,
-            [texto, id]
-        );
-
-        return redirecionar(res, "/admin/configuracoes");
-
-    } catch (erro) {
-
-        console.error("Erro ao editar comentário:", erro);
-
-        return enviarTexto(res, "Não foi possível editar o comentário.", 500);
-    }
-}
-
-
-
-
-if (
-    metodo === "POST" &&
-    caminho === "/admin/plantas/editar"
-) {
-
-    if (!exigirAdmin(res, usuario)) return;
-
-    try {
-
-        const dados = await lerFormulario(req);
-
-        const id = numeroValido(dados.get("id"));
-        const nomePlanta = dados.get("nomePlanta")?.trim();
-        const apelidoPlanta = dados.get("apelidoPlanta")?.trim() || null;
-        const tipo = dados.get("tipo")?.trim();
-
-        if (!id || !nomePlanta || !tipo) {
-            return enviarTexto(res, "Dados da planta inválidos.", 400);
-        }
-
-        await pool.query(
-            `UPDATE plantas
-             SET nomePlanta = ?,
-                 apelidoPlanta = ?,
-                 tipo = ?
-             WHERE id = ?`,
-            [nomePlanta, apelidoPlanta, tipo, id]
-        );
-
-        return redirecionar(res, "/admin/configuracoes");
-
-    } catch (erro) {
-
-        console.error("Erro ao editar planta:", erro);
-
-        return enviarTexto(res, "Não foi possível editar a planta.", 500);
-    }
-}
 
 
 
