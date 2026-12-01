@@ -4696,27 +4696,35 @@ export function errorPage(titulo, mensagem) {
 }
 
 
+
 export function notFound() {
 
     return render(`
-        <link rel="stylesheet" href="./styles/404.css">
+        <link rel="stylesheet" href="/styles/404.css">
+
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+        <link href="https://fonts.googleapis.com/css2?family=Braah+One&display=swap" rel="stylesheet">
+
         <section class="section-404">
+
             <div class="div-erro-404">
                 <p class="p-erro-404-1">ERRO 404</p>
             </div>
 
             <div class="div-img-404">
-                <img src="./assets/images/img-toalinha-404.svg" alt="">
+                <img
+                    src="/assets/images/img-toalinha-404.svg"
+                    alt="Ilustração da página não encontrada"
+                >
             </div>
 
             <div class="div-erro-404">
                 <p class="p-erro-404-2">ERRO 404</p>
             </div>
-    </section>
 
-        <p>
-            ${link("/", "Ir para o início")}
-        </p>
+        </section>
 
     `, "404 - GardenHub");
 }

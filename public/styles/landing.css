@@ -111,7 +111,7 @@ body{
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 50px;
+    font-size: 40px;
     color: white;
 }
 
@@ -285,8 +285,6 @@ body{
     margin-top: 50px;
 }
 
-<<<<<<< HEAD
-=======
 .p-toda{
     font-size: 38px;
 }
@@ -405,7 +403,7 @@ body{
     color: white;
 }
 
->>>>>>> 7ab77955bd2ca1fac5f2cbccd6ad043dcb6186aa
+
 .div-img-logo-footer{
     width: 100%;
     height: 50%;
