@@ -182,3 +182,143 @@ body{
     border-radius: 10px;
     margin-top: 25px;
 }
+
+/* =========================================
+   RESPONSIVIDADE - NOTEBOOKS E TABLETS
+========================================= */
+
+@media (max-width: 1100px) {
+
+    .img-login {
+        width: 50%;
+    }
+
+    .div-info-login {
+        width: 50%;
+        padding: 50px 30px;
+    }
+
+    .h2-frase {
+        margin-top: 35px;
+        font-size: 25px;
+    }
+
+    .div-input-login {
+        max-width: 350px;
+    }
+
+    .div-criar-conta {
+        margin-top: 60px;
+    }
+}
+
+/* =========================================
+   RESPONSIVIDADE - CELULARES
+========================================= */
+
+@media (max-width: 750px) {
+
+    .section-login {
+        min-height: 100vh;
+        flex-direction: column;
+    }
+
+    .img-login {
+        width: 100%;
+        height: 220px;
+        min-height: 0;
+        max-height: 220px;
+        object-fit: cover;
+    }
+
+    .div-info-login {
+        width: 100%;
+        min-height: auto;
+        flex: 1;
+        padding: 30px 25px 40px;
+    }
+
+    .a-logo-login {
+        min-height: 70px;
+    }
+
+    .img-logo-login {
+        max-width: 160px;
+    }
+
+    .h2-frase {
+        margin-top: 25px;
+        font-size: 23px;
+    }
+
+    .div-input-login {
+        width: 100%;
+        max-width: 450px;
+        margin-top: 30px;
+        gap: 18px;
+    }
+
+    .class-input,
+    .class-input-senha {
+        font-size: 16px;
+    }
+
+    .div-input-senha-login {
+        width: 100%;
+    }
+
+    .a-btn-entrar-login {
+        max-width: 450px;
+        margin-top: 25px;
+    }
+
+    .div-criar-conta {
+        margin-top: 45px;
+    }
+}
+
+/* =========================================
+   TELAS MUITO PEQUENAS
+========================================= */
+
+@media (max-width: 400px) {
+
+    .img-login {
+        height: 170px;
+        max-height: 170px;
+    }
+
+    .div-info-login {
+        padding: 25px 18px 30px;
+    }
+
+    .img-logo-login {
+        max-width: 140px;
+    }
+
+    .h2-frase {
+        font-size: 20px;
+    }
+
+    .div-input-login {
+        gap: 15px;
+    }
+
+    .class-input,
+    .class-input-senha {
+        font-size: 15px;
+    }
+
+    .div-criar-conta {
+        margin-top: 35px;
+    }
+
+    .div-criar-conta > a,
+    .div-criar-conta > p {
+        font-size: 15px;
+    }
+
+    .btn-esqueci-senha {
+        font-size: 14px;
+    }
+}

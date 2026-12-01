@@ -553,3 +553,479 @@ body{
     justify-content: space-between;
     align-items: center;
 }
+
+
+/* =========================================
+   RESPONSIVIDADE - NOTEBOOKS E TABLETS
+========================================= */
+
+@media (max-width: 1100px) {
+
+    .section-home-top {
+        min-height: 650px;
+        height: auto;
+        padding: 35px 25px;
+    }
+
+    .div-navbar {
+        width: 100%;
+        max-width: 950px;
+        padding: 0 35px;
+    }
+
+    .nav-btn-navbar {
+        gap: 10px;
+    }
+
+    .btn-navbar,
+    .btn-navbar-x,
+    .btn-navbar-p {
+        width: auto;
+        padding: 0 12px;
+        font-size: 16px;
+    }
+
+    .div-menu {
+        gap: 35px;
+    }
+
+    .div-frase1 {
+        height: 160px;
+        font-size: 30px;
+        padding: 20px;
+        text-align: center;
+    }
+
+    .div-bloco1-home {
+        height: auto;
+        min-height: 400px;
+        gap: 35px;
+        padding: 30px;
+    }
+
+    .div-img-bloco1-home {
+        width: 55%;
+        height: 400px;
+    }
+
+    .p-escaneie {
+        font-size: 27px;
+    }
+
+    .div-frase2 {
+        padding: 25px;
+    }
+
+    .p-frase2 {
+        font-size: 30px;
+    }
+
+    .p2-frase2 {
+        font-size: 20px;
+    }
+
+    .section-carrossel-lojas {
+        padding: 0 30px;
+    }
+
+    .div-rotacao-cards {
+        gap: 35px;
+        padding: 0 calc((100% - 650px) / 2);
+        scroll-padding-inline: calc((100% - 650px) / 2);
+    }
+
+    .cards {
+        width: 650px;
+        height: 420px;
+    }
+
+    .div-info-card {
+        padding: 35px;
+    }
+
+    .div-btn-carrossel {
+        padding: 40px 30%;
+    }
+
+    .section-comunidade {
+        height: auto;
+        min-height: 600px;
+        padding: 60px 50px;
+        gap: 30px;
+    }
+
+    .div-img-comunidade {
+        width: 45%;
+        height: 450px;
+    }
+
+    .div-p-info-comunidade {
+        font-size: 29px;
+    }
+
+    .section-famous-plants {
+        height: auto;
+        min-height: 600px;
+        gap: 25px;
+    }
+
+    .div-info-famous-plants {
+        padding: 40px;
+        gap: 30px;
+    }
+
+    .div-p-info-famous-plants {
+        font-size: 29px;
+    }
+
+    .section-footer {
+        height: auto;
+        min-height: 600px;
+    }
+
+    .div-info-footer {
+        gap: 35px;
+        padding: 30px;
+    }
+
+    .div-bloco-footer {
+        width: 25%;
+    }
+}
+
+/* =========================================
+   RESPONSIVIDADE - CELULARES
+========================================= */
+
+@media (max-width: 750px) {
+
+    .section-home-top {
+        min-height: 600px;
+        padding: 20px 15px;
+    }
+
+    .div-navbar {
+        width: 100%;
+        height: auto;
+        min-height: 65px;
+        padding: 15px;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    .div-navbar img {
+        max-width: 150px;
+        height: auto;
+    }
+
+    .nav-btn-navbar {
+        width: 100%;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .btn-navbar,
+    .btn-navbar-x,
+    .btn-navbar-p {
+        width: auto;
+        min-width: 85px;
+        height: 38px;
+        font-size: 14px;
+    }
+
+    .div-menu {
+        height: auto;
+        min-height: 60px;
+        padding: 12px;
+        flex-wrap: wrap;
+        gap: 15px 25px;
+    }
+
+    .btn-menu {
+        font-size: 14px;
+    }
+
+    .div-frase1 {
+        height: auto;
+        min-height: 150px;
+        font-size: 24px;
+        padding: 25px 15px;
+        text-align: center;
+    }
+
+    .div-bloco1-home {
+        width: 100%;
+        height: auto;
+        flex-direction: column;
+        gap: 25px;
+        padding: 25px 18px;
+    }
+
+    .div-info-bloco1-home {
+        width: 100%;
+        height: auto;
+        align-items: center;
+        text-align: center;
+        gap: 20px;
+    }
+
+    .p-escaneie {
+        justify-content: center;
+        font-size: 25px;
+        text-align: center;
+    }
+
+    .div-img-bloco1-home {
+        width: 100%;
+        height: 280px;
+    }
+
+    .btn-acessar-jardim {
+        width: 180px;
+        height: 50px;
+        font-size: 17px;
+    }
+
+    .div-frase2 {
+        height: auto;
+        min-height: 180px;
+        padding: 30px 18px;
+        gap: 10px;
+    }
+
+    .p-frase2 {
+        font-size: 25px;
+    }
+
+    .p2-frase2 {
+        font-size: 17px;
+    }
+
+    .section-carrossel-lojas {
+        padding: 0 15px;
+    }
+
+    .div-rotacao-cards {
+        height: 450px;
+        gap: 20px;
+        padding: 0;
+        scroll-padding-inline: 0;
+    }
+
+    .cards {
+        width: 100%;
+        max-width: 340px;
+        height: 400px;
+        flex-direction: column;
+        scroll-snap-align: center;
+    }
+
+    .div-img-cards {
+        width: 100%;
+        height: 45%;
+    }
+
+    .div-info-card {
+        width: 100%;
+        height: 55%;
+        padding: 20px;
+        font-size: 14px;
+    }
+
+    .p-endereco-card {
+        margin: 15px 0;
+    }
+
+    .div-btn-carrossel {
+        height: 100px;
+        padding: 20px 25%;
+    }
+
+    .btn-carrossel {
+        width: 42px;
+        height: 42px;
+    }
+
+    .section-comunidade {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        padding: 45px 20px;
+        flex-direction: column;
+        gap: 30px;
+    }
+
+    .div-info-comunidade {
+        width: 100%;
+        gap: 25px;
+        align-items: center;
+        text-align: center;
+    }
+
+    .div-p-info-comunidade {
+        font-size: 26px;
+    }
+
+    .div-img-comunidade {
+        width: 100%;
+        height: 300px;
+    }
+
+    .a-btn-comunidade {
+        width: 100%;
+        max-width: 300px;
+        height: 55px;
+        justify-content: center;
+        font-size: 18px;
+    }
+
+    .section-famous-plants {
+        height: auto;
+        min-height: 0;
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .div-img-famous-plants {
+        width: 100%;
+        height: 320px;
+    }
+
+    .div-info-famous-plants {
+        width: 100%;
+        height: auto;
+        padding: 35px 20px;
+        align-items: center;
+        text-align: center;
+        gap: 25px;
+    }
+
+    .div-p-info-famous-plants {
+        font-size: 26px;
+    }
+
+    .p-frase-famous-plants {
+        font-size: 17px;
+    }
+
+    .a-btn-famous-plants {
+        width: 100%;
+        max-width: 300px;
+        height: 55px;
+        font-size: 18px;
+    }
+
+    .section-footer {
+        height: auto;
+        min-height: 0;
+        padding: 35px 20px;
+    }
+
+    .div-img-logo-footer {
+        height: auto;
+        min-height: 120px;
+    }
+
+    .div-img-logo-footer img {
+        max-width: 180px;
+        height: auto;
+    }
+
+    .div-info-footer {
+        width: 100%;
+        height: auto;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 30px;
+        padding: 25px 0;
+    }
+
+    .div-bloco-footer {
+        width: 100%;
+        height: auto;
+        gap: 12px;
+    }
+
+    .div-btn-footer {
+        gap: 10px;
+    }
+
+    .input-footer {
+        width: 70%;
+        min-width: 0;
+    }
+
+    .a-enviar-footer {
+        width: 30%;
+    }
+
+    .modal-questionario {
+        width: 95%;
+        max-width: 450px;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+
+    .form-questionario {
+        padding: 18px;
+        gap: 15px;
+    }
+}
+
+/* =========================================
+   TELAS MUITO PEQUENAS
+========================================= */
+
+@media (max-width: 400px) {
+
+    .div-frase1 {
+        font-size: 21px;
+    }
+
+    .div-img-bloco1-home {
+        height: 230px;
+    }
+
+    .p-frase2 {
+        font-size: 22px;
+    }
+
+    .p2-frase2 {
+        font-size: 15px;
+    }
+
+    .div-rotacao-cards {
+        height: 400px;
+    }
+
+    .cards {
+        height: 360px;
+    }
+
+    .div-p-info-comunidade,
+    .div-p-info-famous-plants {
+        font-size: 22px;
+    }
+
+    .div-img-comunidade {
+        height: 240px;
+    }
+
+    .div-img-famous-plants {
+        height: 250px;
+    }
+
+    .a-btn-comunidade,
+    .a-btn-famous-plants {
+        font-size: 16px;
+    }
+
+    .div-info-card {
+        padding: 15px;
+    }
+
+    .div-btn-carrossel {
+        padding: 20px 20%;
+    }
+}

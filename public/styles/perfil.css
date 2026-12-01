@@ -1,21 +1,32 @@
-*{
+
+* {
     margin: 0;
+    padding: 0;
     border: none;
     box-sizing: border-box;
 }
 
-body{
+html {
     width: 100%;
-    margin: 0px;
-    box-sizing: border-box;
-    border: none;
+    min-height: 100%;
+    scroll-behavior: smooth;
+}
+
+body {
+    width: 100%;
+    max-width: 100%;
+    min-height: 100vh;
     font-family: "Braah One", sans-serif;
     font-weight: 400;
     font-style: normal;
-    box-sizing: border-box;
+    overflow-x: hidden;
 }
 
-.section-header-perfil{
+/* =========================================
+   HEADER E NAVBAR
+========================================= */
+
+.section-header-perfil {
     width: 100%;
     height: 300px;
     background-image: url("../assets/images/img-bg-header-perfil.svg");
@@ -24,127 +35,123 @@ body{
     background-size: cover;
     display: flex;
     justify-content: center;
-    padding: 50px 0px 0px 0px;
+    align-items: flex-start;
+    padding: 50px 25px 0;
 }
 
-.div-navbar{
-    width: 1300px;
+.div-navbar {
+    width: 100%;
+    max-width: 1300px;
     height: 70px;
     background-color: rgba(255, 242, 209, 0.2);
     border-radius: 16px;
-    padding: 8px 26px;
+    padding: 0 110px;
     display: flex;
     align-items: center;
-    padding: 0px 110px;
-    box-sizing: border-box;
     justify-content: space-between;
     box-shadow: 4px 4px 4px;
 }
 
-.nav-btn-navbar{
+.nav-btn-navbar {
     display: flex;
+    align-items: center;
     gap: 30px;
 }
 
-.btn-navbar{
+.btn-navbar,
+.btn-navbar-x,
+.btn-navbar-p {
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    text-decoration: none;
+    color: white;
+    background-color: transparent;
+    border-radius: 80px;
+}
+
+.btn-navbar {
     width: 150px;
-    height: 40px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-    text-decoration: none;
-    color: white;
-    background-color: none;
-    border-radius: 80px;
 }
 
-.btn-navbar-x{
+.btn-navbar-x {
     width: 200px;
-    height: 40px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-    text-decoration: none;
-    color: white;
-    background-color: none;
-    border-radius: 80px;
 }
 
-.btn-navbar-p{
+.btn-navbar-p {
     width: 100px;
-    height: 40px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 20px;
-    text-decoration: none;
-    color: white;
-    background-color: none;
-    border-radius: 80px;
 }
 
-.btn-navbar:hover{
+.btn-navbar:hover,
+.btn-navbar-x:hover,
+.btn-navbar-p:hover {
     color: #042a12;
     background-color: white;
-    box-sizing: border-box;
 }
 
-.btn-navbar-x:hover{
-    color: #042a12;
-    background-color: white;
-    box-sizing: border-box;
-}
+/* =========================================
+   DADOS DO PERFIL
+========================================= */
 
-.btn-navbar-p:hover{
-    color: #042a12;
-    background-color: white;
-    box-sizing: border-box;
-}
-
-.div-dados-perfil{
+.div-dados-perfil {
     width: 100%;
     height: 300px;
     background-color: transparent;
-    padding: 0px 120px;  
+    padding: 0 120px;
     display: flex;
     align-items: center;
     position: relative;
     margin-top: -80px;
     z-index: 1;
-    box-sizing: border-box;
 }
 
-.div-img-perfil{
+.div-img-perfil {
     width: 300px;
     height: 300px;
+    min-width: 300px;
     border-radius: 60px;
     background-image: url("../assets/images/img-perfil.svg");
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;
+    flex-shrink: 0;
 }
 
-.div-info-perfil{
+.div-separadora {
+    flex: 1;
+    height: 100%;
+    min-width: 0;
+    padding-left: 30px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+}
+
+.div-info-perfil {
     height: 300px;
+    min-width: 0;
     display: flex;
     background-color: transparent;
     flex-direction: column;
     justify-content: end;
 }
 
-.p-ola-perfil{
+.p-ola-perfil {
     font-size: 26px;
 }
 
-.p-nome-perfil{
+.p-nome-perfil {
     font-size: 44px;
+    overflow-wrap: anywhere;
 }
 
-.btn-editar-perfil{
+.btn-editar-perfil {
     width: 100%;
-    height: 50px;
+    min-height: 50px;
     border-radius: 14px;
     background-image: url("../assets/images/img-bg-btn-editar-perfil.png");
     background-position: center;
@@ -160,7 +167,7 @@ body{
     margin-top: 20px;
 }
 
-.div-social-info-perfil{
+.div-social-info-perfil {
     height: 300px;
     display: flex;
     flex-direction: column;
@@ -168,13 +175,13 @@ body{
     justify-content: end;
 }
 
-.div-stats-perfil{
+.div-stats-perfil {
     display: flex;
     align-items: center;
     gap: 50px;
 }
 
-.div-class-stat-perfil{
+.div-class-stat-perfil {
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -182,9 +189,9 @@ body{
     font-size: 40px;
 }
 
-.btn-acessar-jardim{
+.btn-acessar-jardim {
     width: 100%;
-    height: 50px;
+    min-height: 50px;
     border-radius: 14px;
     background-image: url("../assets/images/img-bg-btn-acessar-jardim-perfil.svg");
     background-position: center;
@@ -200,119 +207,214 @@ body{
     font-size: 22px;
 }
 
-.div-separadora{
-    flex: 1;
-    height: 100%;
-    padding: 0px 0px 0px 30px;
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-}
+/* =========================================
+   SOBRE MIM
+========================================= */
 
-.section-sobre-mim{
+.section-sobre-mim {
     width: 100%;
-    height: 450px;
-    padding: 100px 120px 0px 120px;
-}
-
-.div-sobre-mim{
-    width: 100%;
-    height: 100%;
-    border: 1px solid #D9D9D9;
-    border-radius: 20px;
-
-}
-
-.section-plantas-adicionadas{
-    width: 100%;
-    height: 500px;
-    padding: 50px 120px 0px 120px;
-}
-
-.div-plantas-adicionadas{
-    width: 100%;
-    height: 100%;
-    border: 1px solid #D9D9D9;
-    border-radius: 20px;
-}
-
-.section-publicacoes-adicionadas{
-    width: 100%;
-    height: 550px;
-    padding: 50px 120px 50px 120px;
-}
-
-.div-publicacoes-adicionadas{
-    width: 100%;
-    height: 100%;
-    border: 1px solid #D9D9D9;
-    border-radius: 20px;
-}
-
-.section-footer{
-    width: 100%;
-    height: 700px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    background-color: #042a12;
-    color: white;
+    padding: 40px 8%;
     box-sizing: border-box;
 }
 
-.div-img-logo-footer{
+.div-sobre-mim {
     width: 100%;
-    height: 50%;
+    min-height: 250px;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
+    gap: 15px;
+    padding: 25px;
+    background: #f5f8f3;
+    border: 1px solid #D9D9D9;
+    border-radius: 20px;
 }
 
-.div-info-footer{
-    width: 100%;
-    height: 50%;
-    display: flex;
-    justify-content: center;
-    gap: 80px;
+.div-sobre-mim h2 {
+    color: #315c3b;
+    font-size: 24px;
 }
 
-.div-bloco-footer{
-    width: 20%;
-    height: 100%;
+.texto-sobre-mim {
+    color: #555;
+    font-size: 15px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================
+   PLANTAS ADICIONADAS
+========================================= */
+
+.section-plantas-adicionadas {
+    width: 100%;
+    padding: 40px 8%;
+    box-sizing: border-box;
+}
+
+.div-plantas-adicionadas {
+    width: 100%;
+    min-height: 250px;
+    border: 1px solid #D9D9D9;
+    border-radius: 20px;
+}
+
+.div-plantas-adicionadas h2 {
+    color: #315c3b;
+    font-size: 24px;
+    margin-bottom: 25px;
+}
+
+.lista-plantas-perfil {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+.card-planta-perfil {
+    background: #f5f8f3;
+    padding: 20px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.2s;
+}
+
+.card-planta-perfil:hover {
+    transform: translateY(-4px);
+}
+
+.card-planta-perfil h3 {
+    color: #315c3b;
+    font-size: 19px;
+}
+
+.card-planta-perfil p {
+    color: #666;
+    font-size: 14px;
+}
+
+/* =========================================
+   PUBLICAÇÕES ADICIONADAS
+========================================= */
+
+.section-publicacoes-adicionadas {
+    width: 100%;
+    padding: 40px 8%;
+    box-sizing: border-box;
+}
+
+.div-publicacoes-adicionadas {
+    width: 100%;
+    min-height: 250px;
+    border: 1px solid #D9D9D9;
+    border-radius: 20px;
+}
+
+.div-publicacoes-adicionadas h2 {
+    color: #315c3b;
+    font-size: 24px;
+    margin-bottom: 25px;
+}
+
+.lista-publicacoes-perfil {
     display: flex;
     flex-direction: column;
     gap: 20px;
 }
 
-.a-redes-footer{
+.card-publicacao-perfil {
+    background: #f5f8f3;
+    padding: 25px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.descricao-publicacao-perfil {
+    color: #444;
+    font-size: 15px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.card-publicacao-perfil p {
+    color: #555;
+}
+
+.card-publicacao-perfil small {
+    color: #888;
+    font-size: 12px;
+}
+
+/* =========================================
+   FOOTER
+========================================= */
+
+.section-footer {
+    width: 100%;
+    min-height: 700px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background-color: #042a12;
+    color: white;
+}
+
+.div-img-logo-footer {
+    width: 100%;
+    height: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.div-info-footer {
+    width: 100%;
+    min-height: 50%;
+    display: flex;
+    justify-content: center;
+    gap: 80px;
+}
+
+.div-bloco-footer {
+    width: 20%;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.a-redes-footer {
     display: flex;
     align-items: center;
 }
 
-.div-bloco-footer > a{
+.div-bloco-footer > a {
     text-decoration: none;
     color: white;
 }
 
-.input-footer{
+.input-footer {
     width: 66%;
+    min-width: 0;
     height: 50px;
     border-radius: 5px;
     background-color: white;
     padding-left: 20px;
     font-size: 16px;
-    border-color: transparent;
     border: 1px solid black;
 }
 
-.input-footer::placeholder{
+.input-footer::placeholder {
     font-family: "Braah One", sans-serif;
     font-weight: 400;
     font-style: normal;
 }
 
-.a-enviar-footer{
+.a-enviar-footer {
     width: 30%;
     height: 50px;
     border-radius: 5px;
@@ -326,160 +428,29 @@ body{
     text-decoration: none;
 }
 
-.div-btn-footer{
+.div-btn-footer {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
 }
 
-.a-footer{
+.a-footer {
     font-size: 16px;
 }
 
-.a-footer:hover{
+.a-footer:hover {
     color: #5F8237 !important;
 }
 
-.a-enviar-footer:hover{
+.a-enviar-footer:hover {
     background-color: white;
     color: #042a12;
 }
 
-
-/* Fundo do modal */
-.modal-perfil {
-    display: none;
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.6);
-    z-index: 9999;
-
-    justify-content: center;
-    align-items: center;
-
-    padding: 20px;
-    box-sizing: border-box;
-}
-
-/* Modal aberto */
-.modal-perfil.ativo {
-    display: flex;
-}
-
-/* Conteúdo */
-.conteudo-modal-perfil {
-    position: relative;
-    background: #fff;
-    width: 100%;
-    max-width: 450px;
-    padding: 35px;
-    border-radius: 15px;
-    box-sizing: border-box;
-
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-}
-
-.conteudo-modal-perfil h2 {
-    color: #315c3b;
-    font-size: 26px;
-}
-
-.conteudo-modal-perfil > p {
-    color: #777;
-    margin-bottom: 10px;
-}
-
-/* Botão fechar */
-.btn-fechar-modal {
-    position: absolute;
-    top: 12px;
-    right: 18px;
-
-    background: none;
-    border: none;
-    font-size: 30px;
-    cursor: pointer;
-    color: #555;
-}
-
-/* Campos */
-.campo-modal-perfil {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-bottom: 15px;
-}
-
-.campo-modal-perfil label {
-    color: #315c3b;
-    font-weight: bold;
-}
-
-.campo-modal-perfil input {
-    padding: 12px;
-    border: 1px solid #ccc;
-    border-radius: 8px;
-    outline: none;
-    font-size: 15px;
-}
-
-.campo-modal-perfil input:focus {
-    border-color: #548b5c;
-}
-
-.campo-modal-perfil small {
-    color: #888;
-    font-size: 12px;
-}
-
-/* Botões */
-.botoes-modal-perfil {
-    display: flex;
-    justify-content: flex-end;
-    gap: 10px;
-    margin-top: 10px;
-}
-
-.botoes-modal-perfil button {
-    padding: 11px 16px;
-    border: none;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: bold;
-}
-
-#cancelar-modal {
-    background: #e8e8e8;
-    color: #444;
-}
-
-.botoes-modal-perfil button[type="submit"] {
-    background: #315c3b;
-    color: white;
-}
-
-.botoes-modal-perfil button:hover {
-    opacity: 0.85;
-}
-
-@media (max-width: 480px) {
-    .conteudo-modal-perfil {
-        padding: 25px 20px;
-    }
-
-    .botoes-modal-perfil {
-        flex-direction: column;
-    }
-}
-
-
-/* =====================================
+/* =========================================
    MODAL DE EDIÇÃO DO PERFIL
-===================================== */
+========================================= */
 
 .modal-perfil {
     display: none;
@@ -487,14 +458,10 @@ body{
     inset: 0;
     width: 100%;
     height: 100%;
-
     background: rgba(0, 0, 0, 0.6);
-
     z-index: 9999;
-
     justify-content: center;
     align-items: center;
-
     padding: 20px;
     box-sizing: border-box;
 }
@@ -505,21 +472,14 @@ body{
 
 .conteudo-modal-perfil {
     position: relative;
-
     background: #fff;
-
     width: 100%;
     max-width: 450px;
-
     max-height: 90vh;
     overflow-y: auto;
-
     padding: 35px;
-
     border-radius: 15px;
-
     box-sizing: border-box;
-
     display: flex;
     flex-direction: column;
     gap: 15px;
@@ -535,32 +495,21 @@ body{
     margin-bottom: 10px;
 }
 
-/* Botão fechar */
-
 .btn-fechar-modal {
     position: absolute;
-
     top: 12px;
     right: 18px;
-
     background: none;
     border: none;
-
     font-size: 30px;
-
     cursor: pointer;
-
     color: #555;
 }
-
-/* Campos do formulário */
 
 .campo-modal-perfil {
     display: flex;
     flex-direction: column;
-
     gap: 8px;
-
     margin-bottom: 15px;
 }
 
@@ -572,14 +521,10 @@ body{
 .campo-modal-perfil input,
 .campo-modal-perfil textarea {
     padding: 12px;
-
     border: 1px solid #ccc;
     border-radius: 8px;
-
     outline: none;
-
     font-size: 15px;
-
     font-family: inherit;
 }
 
@@ -598,25 +543,18 @@ body{
     font-size: 12px;
 }
 
-/* Botões do modal */
-
 .botoes-modal-perfil {
     display: flex;
     justify-content: flex-end;
-
     gap: 10px;
-
     margin-top: 10px;
 }
 
 .botoes-modal-perfil button {
     padding: 11px 16px;
-
     border: none;
     border-radius: 8px;
-
     cursor: pointer;
-
     font-weight: bold;
 }
 
@@ -634,190 +572,10 @@ body{
     opacity: 0.85;
 }
 
+/* =========================================
+   BOTÕES DE PERFIL E LOGOUT
+========================================= */
 
-/* =====================================
-   SOBRE MIM
-===================================== */
-
-.section-sobre-mim {
-    width: 100%;
-    padding: 40px 8%;
-    box-sizing: border-box;
-}
-
-.div-sobre-mim {
-    display: flex;
-    flex-direction: column;
-
-    gap: 15px;
-
-    padding: 25px;
-
-    background: #f5f8f3;
-
-    border-radius: 12px;
-}
-
-.div-sobre-mim h2 {
-    color: #315c3b;
-    font-size: 24px;
-}
-
-.texto-sobre-mim {
-    color: #555;
-
-    font-size: 15px;
-    line-height: 1.7;
-
-    white-space: pre-wrap;
-
-    overflow-wrap: anywhere;
-}
-
-
-/* =====================================
-   PLANTAS ADICIONADAS
-===================================== */
-
-.section-plantas-adicionadas {
-    width: 100%;
-    padding: 40px 8%;
-    box-sizing: border-box;
-}
-
-.div-plantas-adicionadas h2 {
-    color: #315c3b;
-    font-size: 24px;
-
-    margin-bottom: 25px;
-}
-
-.lista-plantas-perfil {
-    display: grid;
-
-    grid-template-columns: repeat(
-        auto-fill,
-        minmax(200px, 1fr)
-    );
-
-    gap: 20px;
-}
-
-.card-planta-perfil {
-    background: #f5f8f3;
-
-    padding: 20px;
-
-    border-radius: 12px;
-
-    display: flex;
-    flex-direction: column;
-
-    gap: 10px;
-
-    transition: transform 0.2s;
-}
-
-.card-planta-perfil:hover {
-    transform: translateY(-4px);
-}
-
-.card-planta-perfil h3 {
-    color: #315c3b;
-    font-size: 19px;
-}
-
-.card-planta-perfil p {
-    color: #666;
-    font-size: 14px;
-}
-
-
-/* =====================================
-   PUBLICAÇÕES ADICIONADAS
-===================================== */
-
-.section-publicacoes-adicionadas {
-    width: 100%;
-    padding: 40px 8%;
-    box-sizing: border-box;
-}
-
-.div-publicacoes-adicionadas h2 {
-    color: #315c3b;
-    font-size: 24px;
-
-    margin-bottom: 25px;
-}
-
-.lista-publicacoes-perfil {
-    display: flex;
-    flex-direction: column;
-
-    gap: 20px;
-}
-
-.card-publicacao-perfil {
-    background: #f5f8f3;
-
-    padding: 25px;
-
-    border-radius: 12px;
-
-    display: flex;
-    flex-direction: column;
-
-    gap: 12px;
-}
-
-.descricao-publicacao-perfil {
-    color: #444;
-
-    font-size: 15px;
-    line-height: 1.7;
-
-    overflow-wrap: anywhere;
-}
-
-.card-publicacao-perfil p {
-    color: #555;
-}
-
-.card-publicacao-perfil small {
-    color: #888;
-    font-size: 12px;
-}
-
-
-/* =====================================
-   RESPONSIVIDADE
-===================================== */
-
-@media (max-width: 600px) {
-
-    .section-sobre-mim,
-    .section-plantas-adicionadas,
-    .section-publicacoes-adicionadas {
-        padding: 25px 5%;
-    }
-
-    .conteudo-modal-perfil {
-        padding: 25px 20px;
-    }
-
-    .botoes-modal-perfil {
-        flex-direction: column;
-    }
-
-    .botoes-modal-perfil button {
-        width: 100%;
-    }
-
-    .lista-plantas-perfil {
-        grid-template-columns: 1fr;
-    }
-
-}
 .botoes-perfil {
     display: flex;
     align-items: center;
@@ -841,4 +599,461 @@ body{
 
 .btn-logout:hover {
     background-color: #b52b27;
+}
+
+/* =========================================
+   NOTEBOOKS E TABLETS
+========================================= */
+
+@media (max-width: 1100px) {
+
+    .section-header-perfil {
+        height: 260px;
+        padding: 35px 25px 0;
+    }
+
+    .div-navbar {
+        max-width: 950px;
+        padding: 0 35px;
+    }
+
+    .nav-btn-navbar {
+        gap: 12px;
+    }
+
+    .btn-navbar,
+    .btn-navbar-x,
+    .btn-navbar-p {
+        width: auto;
+        padding: 0 12px;
+        font-size: 16px;
+    }
+
+    .div-dados-perfil {
+        height: auto;
+        min-height: 250px;
+        padding: 0 45px;
+        margin-top: -60px;
+    }
+
+    .div-img-perfil {
+        width: 220px;
+        height: 220px;
+        min-width: 220px;
+    }
+
+    .div-info-perfil,
+    .div-social-info-perfil {
+        height: 220px;
+    }
+
+    .p-ola-perfil {
+        font-size: 22px;
+    }
+
+    .p-nome-perfil {
+        font-size: 34px;
+    }
+
+    .div-separadora {
+        padding-left: 20px;
+    }
+
+    .div-stats-perfil {
+        gap: 25px;
+    }
+
+    .div-class-stat-perfil {
+        font-size: 30px;
+    }
+
+    .btn-editar-perfil,
+    .btn-acessar-jardim {
+        font-size: 17px;
+        gap: 10px;
+    }
+
+    .section-sobre-mim,
+    .section-plantas-adicionadas,
+    .section-publicacoes-adicionadas {
+        padding-left: 6%;
+        padding-right: 6%;
+    }
+
+    .section-footer {
+        min-height: 600px;
+        height: auto;
+    }
+
+    .div-info-footer {
+        gap: 35px;
+        padding: 30px;
+    }
+
+    .div-bloco-footer {
+        width: 25%;
+    }
+}
+
+/* =========================================
+   CELULARES E TABLETS PEQUENOS
+========================================= */
+
+@media (max-width: 750px) {
+
+    /*
+       A navbar fica dentro do header.
+       A seção dos dados não invade mais o header.
+    */
+
+    .section-header-perfil {
+        width: 100%;
+        height: auto;
+        min-height: 170px;
+        padding: 20px 15px;
+        position: relative;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        background-position: center;
+        background-size: cover;
+        overflow: visible;
+    }
+
+    .section-header-perfil .div-navbar {
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        min-height: 65px;
+        padding: 12px 15px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+    }
+
+    .section-header-perfil .div-navbar > a {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .section-header-perfil .div-navbar > a img {
+        width: 130px;
+        max-width: 100%;
+        height: auto;
+        object-fit: contain;
+    }
+
+    .nav-btn-navbar {
+        width: 100%;
+        height: auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .btn-navbar,
+    .btn-navbar-x,
+    .btn-navbar-p {
+        width: auto;
+        min-width: 85px;
+        height: 38px;
+        padding: 0 12px;
+        font-size: 15px;
+    }
+
+    .btn-navbar-x {
+        min-width: 145px;
+    }
+
+    /*
+       Remove a sobreposição da foto com a navbar.
+       No celular, os dados começam abaixo do header.
+    */
+
+    .div-dados-perfil {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        margin-top: 0;
+        padding: 30px 20px;
+        position: relative;
+        z-index: auto;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 25px;
+    }
+
+    .div-img-perfil {
+        width: 170px;
+        height: 170px;
+        min-width: 170px;
+        border-radius: 35px;
+        margin: 0 auto;
+        position: relative;
+        flex-shrink: 0;
+    }
+
+    .div-separadora {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 25px;
+    }
+
+    .div-info-perfil {
+        width: 100%;
+        height: auto;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .p-ola-perfil {
+        font-size: 22px;
+    }
+
+    .p-nome-perfil {
+        font-size: 34px;
+        text-align: center;
+    }
+
+    .btn-editar-perfil {
+        width: 100%;
+        max-width: 250px;
+        min-height: 45px;
+        margin-top: 15px;
+        font-size: 18px;
+    }
+
+    .div-social-info-perfil {
+        width: 100%;
+        height: auto;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+    }
+
+    .div-stats-perfil {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 25px;
+    }
+
+    .div-class-stat-perfil {
+        font-size: 27px;
+    }
+
+    .btn-acessar-jardim {
+        width: 100%;
+        max-width: 300px;
+        min-height: 45px;
+        margin-top: 0;
+        font-size: 17px;
+    }
+
+    .section-sobre-mim,
+    .section-plantas-adicionadas,
+    .section-publicacoes-adicionadas {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        padding: 30px 5%;
+    }
+
+    .div-sobre-mim,
+    .div-plantas-adicionadas,
+    .div-publicacoes-adicionadas {
+        width: 100%;
+        height: auto;
+        min-height: 180px;
+        padding: 20px;
+    }
+
+    .lista-plantas-perfil {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 15px;
+    }
+
+    .card-planta-perfil {
+        padding: 15px;
+    }
+
+    .card-publicacao-perfil {
+        padding: 20px;
+    }
+
+    .section-footer {
+        width: 100%;
+        min-height: 0;
+        height: auto;
+        padding: 35px 20px;
+    }
+
+    .div-img-logo-footer {
+        width: 100%;
+        height: auto;
+        min-height: 120px;
+    }
+
+    .div-img-logo-footer img {
+        max-width: 180px;
+        height: auto;
+    }
+
+    .div-info-footer {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 30px;
+        padding: 25px 0;
+    }
+
+    .div-bloco-footer {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        gap: 12px;
+    }
+
+    .div-btn-footer {
+        width: 100%;
+        gap: 10px;
+    }
+
+    .input-footer {
+        width: 70%;
+        min-width: 0;
+    }
+
+    .a-enviar-footer {
+        width: 30%;
+    }
+
+    .conteudo-modal-perfil {
+        padding: 25px 20px;
+    }
+
+    .botoes-modal-perfil {
+        flex-direction: column;
+    }
+
+    .botoes-modal-perfil button {
+        width: 100%;
+    }
+}
+
+/* =========================================
+   CELULARES PEQUENOS
+========================================= */
+
+@media (max-width: 400px) {
+
+    .section-header-perfil {
+        min-height: 160px;
+        padding: 15px 10px;
+    }
+
+    .section-header-perfil .div-navbar {
+        padding: 10px;
+        gap: 10px;
+    }
+
+    .section-header-perfil .div-navbar > a img {
+        width: 115px;
+    }
+
+    .nav-btn-navbar {
+        gap: 5px;
+    }
+
+    .btn-navbar,
+    .btn-navbar-x,
+    .btn-navbar-p {
+        min-width: 0;
+        height: 34px;
+        padding: 0 8px;
+        font-size: 13px;
+    }
+
+    .btn-navbar-x {
+        min-width: 120px;
+    }
+
+    .div-dados-perfil {
+        padding: 25px 15px;
+        gap: 20px;
+    }
+
+    .div-img-perfil {
+        width: 140px;
+        height: 140px;
+        min-width: 140px;
+        border-radius: 28px;
+    }
+
+    .p-ola-perfil {
+        font-size: 19px;
+    }
+
+    .p-nome-perfil {
+        font-size: 28px;
+    }
+
+    .div-stats-perfil {
+        gap: 18px;
+    }
+
+    .div-class-stat-perfil {
+        font-size: 23px;
+    }
+
+    .btn-editar-perfil,
+    .btn-acessar-jardim {
+        font-size: 15px;
+    }
+
+    .section-sobre-mim,
+    .section-plantas-adicionadas,
+    .section-publicacoes-adicionadas {
+        padding: 25px 15px;
+    }
+
+    .div-sobre-mim,
+    .div-plantas-adicionadas,
+    .div-publicacoes-adicionadas {
+        padding: 15px;
+    }
+
+    .lista-plantas-perfil {
+        grid-template-columns: 1fr;
+    }
+
+    .conteudo-modal-perfil {
+        padding: 25px 20px;
+    }
+
+    .botoes-modal-perfil {
+        flex-direction: column;
+    }
+
+    .botoes-modal-perfil button {
+        width: 100%;
+    }
 }

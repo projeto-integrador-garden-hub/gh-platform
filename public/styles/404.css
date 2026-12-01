@@ -1,11 +1,22 @@
+
+/* =========================================
+   CONFIGURAÇÕES GERAIS
+========================================= */
+
 * {
     margin: 0;
+    padding: 0;
     box-sizing: border-box;
 }
 
+html,
 body {
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    min-height: 100%;
+    overflow-x: hidden;
+}
+
+body {
     font-family: "Braah One", sans-serif;
     font-weight: 400;
     font-style: normal;
@@ -13,7 +24,7 @@ body {
 
 section {
     width: 100%;
-    height: 100%;
+    min-height: 100vh;
     display: flex;
     flex-direction: column;
     background-color: #042a12;
@@ -21,11 +32,12 @@ section {
 
 .section-404 {
     position: relative;
+    min-height: 100vh;
 }
 
 .div-img-404 {
     width: 100%;
-    height: 100%;
+    min-height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -35,27 +47,69 @@ section {
 
 .div-erro-404 {
     position: absolute;
+    inset: 0;
     width: 100%;
-    height: 100%;
+    min-height: 100%;
     display: flex;
     justify-content: center;
     align-items: center;
     background-color: transparent;
-    
+}
+
+.p-erro-404-1,
+.p-erro-404-2 {
+    font-size: clamp(100px, 18vw, 250px);
+    line-height: 1;
 }
 
 .p-erro-404-1 {
-    font-size: 250px;
     z-index: 1;
     color: white;
     background-color: transparent;
 }
 
 .p-erro-404-2 {
-    font-size: 250px;
     z-index: 3;
     color: transparent;
     -webkit-text-stroke: 2px white;
     background-color: transparent;
     transform: translate(4px, 4px);
+}
+
+/* =========================================
+   RESPONSIVIDADE - TABLETS
+========================================= */
+
+@media (max-width: 1100px) {
+    .p-erro-404-1,
+    .p-erro-404-2 {
+        font-size: 22vw;
+    }
+}
+
+/* =========================================
+   RESPONSIVIDADE - CELULARES
+========================================= */
+
+@media (max-width: 750px) {
+    .p-erro-404-1,
+    .p-erro-404-2 {
+        font-size: 28vw;
+    }
+
+    .p-erro-404-2 {
+        -webkit-text-stroke: 1.5px white;
+        transform: translate(3px, 3px);
+    }
+}
+
+/* =========================================
+   TELAS MUITO PEQUENAS
+========================================= */
+
+@media (max-width: 400px) {
+    .p-erro-404-1,
+    .p-erro-404-2 {
+        font-size: 30vw;
+    }
 }

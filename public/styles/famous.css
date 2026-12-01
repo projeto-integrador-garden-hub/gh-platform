@@ -336,3 +336,290 @@ body{
     width: 140px;
     height: 40px;
 }
+
+
+/* =========================================
+   RESPONSIVIDADE - NOTEBOOKS E TABLETS
+========================================= */
+
+@media (max-width: 1100px) {
+
+    .section-famous-navbar {
+        height: 350px;
+        padding: 35px 25px 0;
+    }
+
+    .div-navbar {
+        width: 100%;
+        max-width: 950px;
+        padding: 0 35px;
+    }
+
+    .nav-btn-navbar {
+        gap: 12px;
+    }
+
+    .btn-navbar {
+        width: 120px;
+        font-size: 17px;
+    }
+
+    .btn-navbar-x {
+        width: 150px;
+        font-size: 17px;
+    }
+
+    .btn-navbar-p {
+        width: 90px;
+        font-size: 17px;
+    }
+
+    .div-info-header {
+        padding-left: 80px;
+    }
+
+    #p1-header {
+        font-size: 52px;
+    }
+
+    #p2-header {
+        font-size: 32px;
+    }
+
+    .div-frase1-famous {
+        font-size: 32px;
+        padding: 20px;
+        text-align: center;
+    }
+
+    .div-input {
+        width: 70%;
+    }
+
+    .div-btn-pesquisa {
+        width: 90%;
+        flex-wrap: wrap;
+    }
+
+    .section-cards {
+        padding: 50px 0;
+        gap: 35px;
+    }
+
+    .div-card {
+        width: 90%;
+        min-height: 350px;
+        height: auto;
+    }
+
+    .div-info-card {
+        padding: 30px;
+        font-size: 17px;
+    }
+
+    .div-info-bottom-card {
+        gap: 12px;
+    }
+}
+
+/* =========================================
+   RESPONSIVIDADE - CELULARES
+========================================= */
+
+@media (max-width: 750px) {
+
+    .section-famous-top {
+        min-height: 650px;
+        background-position: center;
+    }
+
+    .section-famous-navbar {
+        height: auto;
+        padding: 20px 15px 0;
+    }
+
+    .div-navbar {
+        width: 100%;
+        height: auto;
+        min-height: 65px;
+        padding: 12px 18px;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .div-navbar img {
+        max-width: 150px;
+        height: auto;
+    }
+
+    .nav-btn-navbar {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .btn-navbar,
+    .btn-navbar-x,
+    .btn-navbar-p {
+        width: auto;
+        min-width: 85px;
+        height: 38px;
+        padding: 0 10px;
+        font-size: 14px;
+    }
+
+    .div-info-header {
+        height: auto;
+        min-height: 300px;
+        padding: 40px 25px;
+        justify-content: center;
+    }
+
+    #p1-header {
+        font-size: 38px;
+    }
+
+    #p2-header {
+        font-size: 25px;
+    }
+
+    .div-frase1-famous {
+        height: auto;
+        min-height: 180px;
+        padding: 30px 20px;
+        font-size: 25px;
+        text-align: center;
+    }
+
+    .div-pesquisa {
+        height: auto;
+        padding: 20px 15px;
+        gap: 15px;
+    }
+
+    .div-input {
+        width: 100%;
+        height: 48px;
+    }
+
+    .input-pesquisa {
+        width: 85%;
+        height: 48px;
+        padding-left: 18px;
+        font-size: 15px;
+    }
+
+    .div-img-icon-pesquisa {
+        width: 15%;
+    }
+
+    .div-btn-pesquisa {
+        width: 100%;
+        height: auto;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .btn-pesquisa,
+    .btn-limpar {
+        width: auto;
+        min-width: 105px;
+        flex: 1 1 100px;
+        font-size: 12px;
+    }
+
+    .section-cards {
+        padding: 35px 15px;
+        gap: 30px;
+    }
+
+    .div-card {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        flex-direction: column;
+        gap: 0;
+        border-radius: 25px;
+        overflow: hidden;
+    }
+
+    .div-img-card {
+        width: 100%;
+        height: 240px;
+        border-radius: 0;
+    }
+
+    .div-info-card {
+        width: 100%;
+        height: auto;
+        min-height: 320px;
+        padding: 25px 20px;
+        font-size: 15px;
+        border-radius: 0;
+    }
+
+    .div-nome-planta {
+        min-height: 55px;
+        height: auto;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    #p-interno {
+        flex-shrink: 0;
+    }
+
+    .div-info-bottom-card {
+        height: auto;
+        margin-top: 20px;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    .div-info1-card,
+    .div-info2-card {
+        width: 100%;
+        height: auto;
+        gap: 12px;
+    }
+}
+
+/* =========================================
+   TELAS MUITO PEQUENAS
+========================================= */
+
+@media (max-width: 400px) {
+
+    .div-info-header {
+        padding: 30px 18px;
+    }
+
+    #p1-header {
+        font-size: 32px;
+    }
+
+    #p2-header {
+        font-size: 21px;
+    }
+
+    .div-frase1-famous {
+        font-size: 21px;
+    }
+
+    .div-info-card {
+        padding: 20px 15px;
+        font-size: 14px;
+    }
+
+    .div-img-card {
+        height: 190px;
+    }
+
+    .btn-pesquisa,
+    .btn-limpar {
+        min-width: 90px;
+        font-size: 11px;
+    }
+}
