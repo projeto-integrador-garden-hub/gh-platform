@@ -37,6 +37,7 @@ export function home() {
     return render(`
         <link rel="stylesheet" href="/styles/reset.css">
         <link rel="stylesheet" href="/styles/home.css">
+        <script src="/pages/landing.js" defer></script>
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Braah+One&display=swap" rel="stylesheet">
@@ -193,7 +194,6 @@ export function home() {
             <button type="button" class="a-btn-famous-plants">
                 <p>Responder</p>
                 <img src="../assets/icons/vector-btn-comunidade.png" alt="">
-            
             </button>
         </div>
     </section>
@@ -1017,6 +1017,15 @@ export function suasPlantas(
                 background: #fff;
                 border: 1px solid #dce7dd;
                 border-radius: 14px;
+            }
+
+            .gh-page-title{
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #042a12;
+                padding: 25px 0;
+                font-size: 48px;
             }
 
 
@@ -1912,7 +1921,7 @@ export function suasPlantas(
             </div>
 
 
-            <h1>Meu Jardim</h1>
+            <h1 class="gh-page-title">Meu Jardim</h1>
 
 
             <!-- CADASTRAR PLANTA -->
@@ -4481,7 +4490,7 @@ export function admin(
                 <div class="div-img-perfil-admin">
 
                     <img
-                        src="/assets/images/img-perfil.svg"
+                        src="/assets/icons/admin.png"
                         alt="Perfil do administrador"
                         class="img-perdil-admin"
                     >

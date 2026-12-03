@@ -463,7 +463,7 @@ export async function diminuirSaude(plantaId) {
         const agora = new Date();
         const ultimaAtualizacao = new Date(planta.ultimaAtualizacao);
 
-        const intervalo =  60 * 60 * 1000;
+        const intervalo =  10 * 60 * 1000;
 
         const periodos = Math.floor(
             (agora - ultimaAtualizacao) / intervalo

@@ -112,7 +112,7 @@ body {
     height: 300px;
     min-width: 300px;
     border-radius: 60px;
-    background-image: url("../assets/images/img-perfil.svg");
+    background-image: url("../assets/icons/admin.png");
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;
