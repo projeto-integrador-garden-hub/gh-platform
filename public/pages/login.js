@@ -1,4 +1,3 @@
-
 const senha = document.getElementById("btn-senha");
 const viewSenha = document.getElementById("viewsenha");
 
@@ -19,4 +18,6 @@ function confirmSenha() {
     }
 
 }
+
+viewSenha.addEventListener("click", confirmSenha);
 

@@ -40,8 +40,8 @@ export function home() {
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Braah+One&display=swap" rel="stylesheet">
-        <script src="/pages/main.js" defer></script>
-        <section class="section-home-top">
+        <script src="/public/pages/main.js" defer></script>
+        <section class="section-home-top" id="home">
         <div class="div-navbar">
             <a href="../pages/home.html">
                 <img src="../assets/images/logo-branco.svg" alt="">
@@ -262,11 +262,9 @@ export function login() {
         
         <div class="div-info-login">
         
-        <img
-        src="/assets/images/GardenHub.svg"
-        alt="GardenHub"
-        class="img-logo-login"
-        >
+        <a href="/" class="a-logo-login">
+                <img src="../assets/images/GardenHub.svg" alt="Imagem da tela de login.">
+        </a>
         
         <h2 class="h2-frase">
         Entre na sua conta
@@ -293,6 +291,7 @@ export function login() {
         <input
         type="password"
         name="senha"
+        id="btn-senha"
         placeholder="Senha"
         class="class-input-senha"
         required
@@ -301,6 +300,7 @@ export function login() {
         
         <button
         type="button"
+        id="viewsenha"
         class="button-view-senha-login"
         aria-label="Mostrar senha"
         ></button>
@@ -358,11 +358,9 @@ export function login() {
 
             <div class="div-info-register">
 
-                <img
-                    src="/assets/images/GardenHub.svg"
-                    alt="GardenHub"
-                    class="img-logo-register"
-                >
+            <a href="/" class="a-logo-register">
+                <img src="../assets/images/GardenHub.svg" alt="Imagem da tela de registro." class="img-logo-register">
+            </a>
 
                 <h2 class="h2-frase">
                     Crie sua conta
