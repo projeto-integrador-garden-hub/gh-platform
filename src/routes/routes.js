@@ -118,9 +118,6 @@ async function receberMultipart(req) {
         }
 
 
-        // =====================================
-        // CAMPOS DO FORMULÁRIO
-        // =====================================
 
         busboy.on("field", (nome, valor) => {
 
@@ -129,13 +126,9 @@ async function receberMultipart(req) {
         });
 
 
-        // =====================================
-        // ARQUIVOS ENVIADOS
-        // =====================================
 
         busboy.on("file", (nomeCampo, arquivo, informacoes) => {
 
-            // Ignora campos de arquivo diferentes de imagens.
 
             if (nomeCampo !== "imagens") {
 
@@ -144,9 +137,6 @@ async function receberMultipart(req) {
                 return;
 
             }
-
-
-            // Ignora campo vazio quando nenhuma imagem foi selecionada.
 
             if (!informacoes.filename) {
 
@@ -161,8 +151,6 @@ async function receberMultipart(req) {
 
             const extensao = TIPOS_IMAGEM[mimeType];
 
-
-            // Valida formato.
 
             if (!extensao) {
 
@@ -193,8 +181,6 @@ async function receberMultipart(req) {
             let excedeuLimite = false;
 
 
-            // Verifica limite de tamanho.
-
             arquivo.on("limit", () => {
 
                 excedeuLimite = true;
@@ -207,8 +193,6 @@ async function receberMultipart(req) {
 
             });
 
-
-            // Salva e valida a imagem.
 
             const tarefa = (async () => {
 
@@ -269,10 +253,6 @@ async function receberMultipart(req) {
         });
 
 
-        // =====================================
-        // LIMITES DO BUSBOY
-        // =====================================
-
         busboy.on("filesLimit", () => {
 
             registrarErro(
@@ -313,9 +293,6 @@ async function receberMultipart(req) {
         });
 
 
-        // =====================================
-        // FINALIZAÇÃO DO RECEBIMENTO
-        // =====================================
 
         busboy.on("close", async () => {
 
@@ -324,12 +301,8 @@ async function receberMultipart(req) {
             finalizado = true;
 
 
-            // Aguarda todas as imagens terminarem de ser gravadas.
-
             await Promise.all(tarefas);
 
-
-            // Se ocorreu erro, remove os arquivos já recebidos.
 
             if (erroRecebimento) {
 
@@ -348,7 +321,6 @@ async function receberMultipart(req) {
         });
 
 
-        // Inicia leitura do formulário.
 
         req.pipe(busboy);
 
@@ -491,7 +463,7 @@ export async function diminuirSaude(plantaId) {
         const agora = new Date();
         const ultimaAtualizacao = new Date(planta.ultimaAtualizacao);
 
-        const intervalo = 24 * 60 * 60 * 1000;
+        const intervalo =  60 * 60 * 1000;
 
         const periodos = Math.floor(
             (agora - ultimaAtualizacao) / intervalo
@@ -579,7 +551,7 @@ export async function toggleCurtidas(usuario, postId) {
 
         await conexao.beginTransaction();
 
-        // Verificar se o post existe
+
         const [posts] = await conexao.query(
             `SELECT id
              FROM posts
@@ -597,7 +569,6 @@ export async function toggleCurtidas(usuario, postId) {
             };
         }
 
-        // Verificar se já existe curtida
         const [curtida] = await conexao.query(
             `SELECT id
              FROM curtidas
@@ -610,7 +581,7 @@ export async function toggleCurtidas(usuario, postId) {
 
         if (curtida.length > 0) {
 
-            // Remover curtida
+
             await conexao.query(
                 `DELETE FROM curtidas
                  WHERE usuario_id = ?
@@ -622,7 +593,7 @@ export async function toggleCurtidas(usuario, postId) {
 
         } else {
 
-            // Adicionar curtida
+
             await conexao.query(
                 `INSERT INTO curtidas
                  (usuario_id, post_id)
@@ -633,7 +604,6 @@ export async function toggleCurtidas(usuario, postId) {
             curtiu = true;
         }
 
-        // Consultar quantidade atualizada
         const [resultado] = await conexao.query(
             `SELECT COUNT(*) AS total
              FROM curtidas

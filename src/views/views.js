@@ -123,7 +123,7 @@ export function home() {
     </section>
     <section class="section-footer">
         <div class="div-img-logo-footer">
-            <a href="../pages/home.html">
+            <a href="/">
                 <img src="../assets/images/img-logo-footer.svg" alt="">
             </a>
         </div>
@@ -818,7 +818,6 @@ export function homePage() {
         </div>
     </form>
 </dialog>
-        ${logoutButton()}
 
     `, "Início - GardenHub");
 }
@@ -2954,7 +2953,6 @@ export function explorar(plantas, chave = "", valor = "", recomendadas = []) {
             ${cardsTodas || `<p>Nenhuma planta encontrada.</p>`}
         </section>
 
-        <p>${link("/home", "Voltar para home")}</p>
     `, "Explore - GardenHub");
 }
 

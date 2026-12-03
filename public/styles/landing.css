@@ -1,7 +1,6 @@
 
 * {
     margin: 0;
-    padding: 0;
     box-sizing: border-box;
 }
 
@@ -21,10 +20,6 @@ body {
     overflow-x: hidden;
     scrollbar-width: none;
 }
-
-/* =========================================
-   PRIMEIRA SEÇÃO E NAVBAR
-========================================= */
 
 .section-landing-top {
     width: 100%;
@@ -101,10 +96,6 @@ body {
     object-fit: contain;
 }
 
-/* =========================================
-   FRASE E IMAGEM PRINCIPAL
-========================================= */
-
 .div-frase1-landing {
     width: 100%;
     min-height: 400px;
@@ -139,10 +130,6 @@ body {
 .fonte-destacada {
     color: #5F8237;
 }
-
-/* =========================================
-   CARROSSEL DE PLANTAS
-========================================= */
 
 .carrossel-plantas {
     width: 100%;
@@ -220,9 +207,6 @@ body {
     background-size: cover;
 }
 
-/* =========================================
-   CONHECER PLANTAS
-========================================= */
 
 .section-conhecer-plantas {
     width: 100%;
@@ -266,8 +250,6 @@ body {
 .p-toda {
     font-size: 38px;
 }
-
-/* Botões */
 
 .div-btn-conhecer-plantas {
     width: 100%;
@@ -322,9 +304,6 @@ body {
     height: 34px;
 }
 
-/* =========================================
-   QUESTIONÁRIO
-========================================= */
 
 .section-questionario {
     width: 100%;
@@ -416,9 +395,6 @@ body {
     transform: translate(0, -10px);
 }
 
-/* =========================================
-   FOOTER
-========================================= */
 
 .section-footer {
     width: 100%;
@@ -436,6 +412,7 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
+    padding: 120px;
 }
 
 .div-info-footer {
