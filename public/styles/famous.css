@@ -18,7 +18,7 @@ body{
 
   .section-famous-top{
     width: 100%;
-    height: 100%;
+    height: 88%;
     background-image: url("../assets/images/bg-header-famous.svg");
     background-position: center;
     background-repeat: no-repeat;
@@ -228,6 +228,7 @@ body{
     flex-direction: column;
     align-items: center;
     padding: 80px 0px;
+    gap: 50px;
 }
 
 .div-card{
@@ -282,7 +283,7 @@ body{
 }
 
 #p-interno{
-    width: 100px;
+    width: 150px;
     height: 30px;
     display: flex;
     align-items: center;
@@ -622,4 +623,98 @@ body{
         min-width: 90px;
         font-size: 11px;
     }
+}
+
+.section-footer{
+    width: 100%;
+    height: 700px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background-color: #042a12;
+    color: white;
+}
+
+.div-img-logo-footer{
+    width: 100%;
+    height: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.div-info-footer{
+    width: 100%;
+    height: 50%;
+    display: flex;
+    justify-content: center;
+    gap: 80px;
+}
+
+.div-bloco-footer{
+    width: 20%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.a-redes-footer{
+    display: flex;
+    align-items: center;
+}
+
+.div-bloco-footer > a{
+    text-decoration: none;
+    color: white;
+}
+
+.input-footer{
+    width: 66%;
+    height: 50px;
+    border-radius: 5px;
+    background-color: white;
+    padding-left: 20px;
+    font-size: 16px;
+    border-color: transparent;
+    border: 1px solid black;
+}
+
+.input-footer::placeholder{
+    font-family: "Braah One", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.a-enviar-footer{
+    width: 30%;
+    height: 50px;
+    border-radius: 5px;
+    background-color: #042a12;
+    box-shadow: 4px 4px 4px rgba(0, 0, 0, 0.4);
+    border: 1px solid black;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+
+.div-btn-footer{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.a-footer{
+    font-size: 16px;
+}
+
+.a-footer:hover{
+    color: #5F8237 !important;
+}
+
+.a-enviar-footer:hover{
+    background-color: white;
+    color: #042a12;
 }

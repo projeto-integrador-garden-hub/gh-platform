@@ -36,91 +36,168 @@ function logoutButton() {
 export function home() {
     return render(`
         <link rel="stylesheet" href="/styles/reset.css">
-        <link rel="stylesheet" href="/styles/landing.css">
-        <script src="/pages/landing.js" defer></script>
-        <section class="section-landing-top">
+        <link rel="stylesheet" href="/styles/home.css">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Braah+One&display=swap" rel="stylesheet">
+        <script src="/pages/main.js" defer></script>
+        <section class="section-home-top">
         <div class="div-navbar">
-            <a href="/" class="a-logo-navbar">
-                <img src="/assets/images/logo-branco.svg" alt="" class="logo-navbar">
+            <a href="../pages/home.html">
+                <img src="../assets/images/logo-branco.svg" alt="">
             </a>
-            <div class="div-a-navbar">
-                <a href="/login" class="a-btn-entre-navbar">Entre</a>
-                <a href="/cadastro" class="a-btn-cadastrar-navbar">Cadastre-se</a>
-            </div>
+            <nav class="nav-btn-navbar">
+                <a href="/login" class="btn-navbar-x">Entre</a>
+                <a href="/cadastro" class="btn-navbar">Cadastre-se</a>
+            </nav>
         </div>
     </section>
-    <section class="div-frase1-landing">
-        <div class="div-frase">
-            <h1>Talvez você <span class="fonte-destacada">conheça</span> a planta, <br>
-            mas <span class="fonte-destacada">não saiba</span> o seu nome. </h1>
-        </div>
-        <div class="div-img-planta1">
-            <img src="/assets/images/Jungle_Plant_4.svg" alt="">
-        </div>
-    </section>
-    <div class="carrossel-plantas">
-        <div class="div-rotacao-cards">
-            <div class="class-card">
-                <img src="/assets/images/jiboia.png" alt="" class="img-card-plantas">
-                <p class="p-card-plantas">Jiboia</p>
-            </div>
-            <div class="class-card" id="card2">
-                <img src="/assets/images/jiboia.png" alt=""class="img-card-plantas">
-                <p class="p-card-plantas">Jiboia</p>
-            </div>
-            <div class="class-card">
-                <img src="/assets/images/jiboia.png" alt=""class="img-card-plantas">
-                <p class="p-card-plantas">Jiboia</p>
-            </div>
-            <div class="class-card">
-                <img src="/assets/images/jiboia.png" alt=""class="img-card-plantas">
-                <p class="p-card-plantas">Jiboia</p>
-            </div>
-        </div>
+
+    <div class="div-menu">
+        <a href="#redirect-meujardim" class="btn-menu">MEU JARDIM</a>
+        <a href="#redirect-lojas-proximas" class="btn-menu" id="redirect-meujardim">LOJAS PRÓXIMAS DE VOCÊ</a>
+        <a href="#redirect-comunidade" class="btn-menu">COMUNIDADE</a>
+        <a href="#redirect-questionario" class="btn-menu">DESCUBRA SUA PLANTA</a>
     </div>
 
-    <div class="div-btn-carrossel">
-        <button class="btn-carrossel" id="btn-carrossel-left" onclick="voltar()"></button>
-        <button class="btn-carrossel" id="btn-carrossel-right" onclick="avancar()"></button>
-    </div>
+    <div class="div-frase1">ADICIONE PLANTAS NO SEU JARDIM PESSOAL</div>
 
-    <section class="section-conhecer-plantas">
-        <div class="div-img-planta2">
-            <img src="/assets/images/Jungle_Plant_2.svg" alt="">
-        </div>
-        <div class="div-info-conhecer-plantas">
-            <h1>Toda planta merece um cuidado especial.</h1>
-            <p class="p-frase1">Não sabe por que sua planta <br>
-            <span class="fonte-destacada">não está crescendo</span>?</p>
-            <p class="p-frase2">Aqui você encontra tudo o que precisa para cuidar das suas plantas: <br>
-            dicas de rega, iluminação, ambiente  ideal e muito mais. <br>
-            <span class="fonte-destacada">Aprenda</span> a cultivar e mantenha suas plantas sempre saudáveis.</p>
-            <div class="div-btn-conhecer-plantas">
-                <div class="div-btn-conhecer">
-                    <a href="" class="btn-conhecer">Conhecer plantas</a>
-                    <img src="/assets/images/Vector.svg" alt="" class="img-btn-conhecer">
+    <div class="div-bloco1-home">
+        <div class="div-img-bloco1-home"></div>
+        <div class="div-info-bloco1-home">
+            <div class="div-p-escaneie">
+                <p class="p-escaneie" id="fonte-destacada">ESCANEIE AS</p>
+                <p class="p-escaneie">PLANTAS DA SUA</p>
+                <p class="p-escaneie">CASA E TRAGA ELAS</p>
+                <p class="p-escaneie">PARA SEU JARDIM</p>
+                <p class="p-escaneie" id="fonte-destacada">VIRTUAL.</p>
                 </div>
-                <a href="" class="btn-jardim">Meu Jardim</a>
+            <a href="/meujardim/suasplantas" class="btn-acessar-jardim">Acessar Jardim</a>
+        </div>
+    </div>
+
+    <div class="div-frase2" id="redirect-lojas-proximas">
+        <p class="p-frase2">TEM ALGO FALTANDO PARA SUA PLANTA?</p>
+        <p class="p2-frase2">ENCONTRE LOJAS PERTO DE VOCÊ!</p>
+    </div>
+
+    <section class="section-carrossel-lojas">
+        <div class="div-rotacao-cards">
+            <div id="card1" class="cards">
+            <div class="div-img-cards"></div>
+            <div class="div-info-card">
+                <div class="div-infos-top-card">
+                    <h1>Flores ale</h1>
+                    <p><span id="fonte-destacada">Aberto</span> agora</p>
+                </div>
+                <p class="p-endereco-card">Av. das Nações Unidas, 22540 - Jurubatuba, São Paulo - SP</p>
+                <div class="div-infos-bottom-card">
+                    <p>Proximidade: 1,0km</p>
+                    <div class="div-estrelas">
+                        <p>Avaliação: </p>
+                        <img src="../assets/images/image 93.svg" alt="">
+                        <img src="../assets/images/image 93.svg" alt="">
+                        <img src="../assets/images/image 93.svg" alt="">
+                        <img src="../assets/images/image 93.svg" alt="">
+                        <img src="../assets/images/image 93.svg" alt="">
+                    </div>
+                    <p>Funcionamento: 10hrs - 22hrs</p>
+                    <p>Contato: 011950527989</p>
+                </div>
             </div>
+        </div>
+
+        <div id="card2" class="cards">
+            <div class="div-img-cards"></div>
+            <div class="div-info-card">
+                <div class="div-infos-top-card">
+                    <h1>Giuliana Flores</h1>
+                    <p><span id="fonte-destacada">Aberto</span> agora</p>
+                </div>
+                <p class="p-endereco-card">Av. das Nações Unidas, 22540 - Jurubatuba, São Paulo - SP</p>
+                <div class="div-infos-bottom-card">
+                    <p>Proximidade: 1,0km</p>
+                    <div class="div-estrelas">
+                        <p>Avaliação: </p>
+                        <img src="../assets/images/image 93.svg" alt="">
+                        <img src="../assets/images/image 93.svg" alt="">
+                        <img src="../assets/images/image 93.svg" alt="">
+                        <img src="../assets/images/image 93.svg" alt="">
+                        <img src="../assets/images/image 93.svg" alt="">
+                    </div>
+                    <p>Funcionamento: 10hrs - 22hrs</p>
+                    <p>Contato: 011950527989</p>
+                </div>
+            </div>
+        </div>
+
+        <div id="card2" class="cards">
+            <div class="div-img-cards"></div>
+            <div class="div-info-card">
+                <div class="div-infos-top-card">
+                    <h1>Art Barro Garden</h1>
+                    <p><span id="fonte-destacada">Aberto</span> agora</p>
+                </div>
+                <p class="p-endereco-card">Av. das Nações Unidas, 22540 - Jurubatuba, São Paulo - SP</p>
+                <div class="div-infos-bottom-card">
+                    <p>Proximidade: 1,0km</p>
+                    <div class="div-estrelas">
+                        <p>Avaliação: </p>
+                        <img src="../assets/images/image 93.svg" alt="">
+                        <img src="../assets/images/image 93.svg" alt="">
+                        <img src="../assets/images/image 93.svg" alt="">
+                        <img src="../assets/images/image 93.svg" alt="">
+                        <img src="../assets/images/image 93.svg" alt="">
+                    </div>
+                    <p>Funcionamento: 10hrs - 22hrs</p>
+                    <p>Contato: 011950527989</p>
+                </div>
+            </div>
+        </div>
         </div>
     </section>
 
-    <section class="section-questionario">
-        <div class="div-info1-questionario">
-            <p>Descubra qual a planta ideal</p>
-            <p>para sua rotina.</p>
+    <div class="div-btn-carrossel" id="redirect-comunidade">
+            <button class="btn-carrossel" id="btn-carrossel-left" onclick="voltar()"></button>
+            <button class="btn-carrossel" id="btn-carrossel-right" onclick="avancar()"></button>
+    </div>
+
+    <section class="section-comunidade">
+        <div class="div-info-comunidade">
+            <div class="div-p-info-comunidade">
+                <p class="p-info-comunidade">COMPARTILHE, SE</p>
+                <p class="p-info-comunidade"><span id="fonte-destacada">CONECTE</span> E INTERAJA</p>
+                <p class="p-info-comunidade">COM OUTRAS <span id="fonte-destacada">PESSOAS</span></p>
+                <p class="p-info-comunidade">QUE TAMBÉM AMEM</p>
+                <p class="p-info-comunidade">PLANTAS.</p>
+            </div>
+
+            <a href="/feed" class="a-btn-comunidade">
+                <p>Ver Comunidade</p>
+                <img src="../assets/icons/vector-btn-comunidade.png" alt="">
+            </a>
         </div>
-        <div class="div-info2-questionario">
-            <div class="div-pesquisar-info2">
-                <p class="p-pesquisar-info2">Explore as plantas <span class="fonte-destacada">mais populares</span> <br> do Brasil, conheça suas características e descubra os cuidados essenciais para cada espécie.</p>
-                <a href="../public/pages/famous.html" class="a-pesquisar-info2">Pesquisar</a>
+        <div class="div-img-comunidade"></div>
+    </section>
+
+    <section class="section-famous-plants" id="redirect-questionario">
+        <div class="div-img-famous-plants"></div>
+        <div class="div-info-famous-plants">
+            <div class="div-p-info-famous-plants">
+                <p><span id="fonte-destacada">RESPONDA</span> UM </p>
+                <p>FORMULÁRIO E</p>
+                <p><span id="fonte-destacada">DESCUBRA</span> QUAL SUA</p>
+                <p>PLANTA IDEAL</p>
             </div>
-            <div class="div-sugestoes-info2">
-                <p class="p-sugestoes-info2">Descubra qual planta combina com você! <span class="fonte-destacada">Responda a algumas perguntas</span> e encontre a espécie ideal para sua rotina e seu ambiente.</p>
-                <a href="../public/pages/famous.html" class="a-sugestoes-info2">Ver sugestões</a>
-            </div>
+            <p class="p-frase-famous-plants">PREENCHA SUAS NECESSIDADES E LIMITES PARA QUE POSSAMOS TE AJUDAR A ESCOLHER UMA PLANTA.</p>
+            <button type="button" class="a-btn-famous-plants">
+                <p>Responder</p>
+                <img src="../assets/icons/vector-btn-comunidade.png" alt="">
+            
+            </button>
         </div>
     </section>
+
     <section class="section-footer">
         <div class="div-img-logo-footer">
             <a href="/">
@@ -131,11 +208,11 @@ export function home() {
         <div class="div-info-footer">
             <div class="div-bloco-footer">
                 <h1>Explore</h1>
-                <a href="#redirect-meujardim" class="a-footer">Meu Jardim</a>
-                <a href="#redirect-questionario" class="a-footer">Encontre sua planta</a>
-                <a href="#redirect-lojas-proximas" class="a-footer">Lojas próximas</a>
-                <a href="#redirect-comunidade" class="a-footer">Comunidade</a>
-                <a href="" class="a-footer">Ver perfil</a>
+                <a href="/meujardim/suasplantas" class="a-footer">Meu Jardim</a>
+                <a href="/meujardim/explorar" class="a-footer">Encontre sua planta</a>
+                <a href="/lojas-proximas" class="a-footer">Lojas próximas</a>
+                <a href="/feed" class="a-footer">Comunidade</a>
+                <a href="/perfil" class="a-footer">Ver perfil</a>
             </div>
 
             <div class="div-bloco-footer">
@@ -177,98 +254,98 @@ export function login() {
         <section class="section-login">
         <link rel="stylesheet" href="/styles/login.css">
         <link rel="stylesheet" href="/styles/reset.css">
-            <img
-                src="/assets/images/Rectangle 514.svg"
-                alt=""
-                class="img-login"
-            >
-
-            <div class="div-info-login">
-
-                <img
-                    src="/assets/images/GardenHub.svg"
-                    alt="GardenHub"
-                    class="img-logo-login"
-                >
-
-                <h2 class="h2-frase">
-                    Entre na sua conta
-                </h2>
-
-                <form
-                    class="div-input-login"
-                    method="POST"
-                    action="/login"
-                >
-
-                    <input
-                        type="email"
-                        name="email"
-                        placeholder="Seu melhor email"
-                        class="class-input"
-                        maxlength="100"
-                        required
-                        autocomplete="email"
-                    >
-
-                    <div class="div-input-senha-login">
-
-                        <input
-                            type="password"
-                            name="senha"
-                            placeholder="Senha"
-                            class="class-input-senha"
-                            required
-                            autocomplete="current-password"
-                        >
-
-                        <button
-                            type="button"
-                            class="button-view-senha-login"
-                            aria-label="Mostrar senha"
-                        ></button>
-
-                    </div>
-
-                    <button
-                        type="submit"
-                        class="a-btn-entrar-login"
-                    >
-                        <p>Entrar</p>
-                    </button>
-
-                </form>
-
-                <a
-                    href="/esqueceu-senha"
-                    class="btn-esqueci-senha"
-                >
-                    Esqueceu a senha?
-                </a>
-
-                <div class="div-criar-conta">
-
-                    <p>Não tem uma conta?</p>
-
-                    <a href="/cadastro">
-                        Criar conta
-                    </a>
-
-                </div>
-
-            </div>
-
+        <img
+        src="/assets/images/Rectangle 514.svg"
+        alt=""
+        class="img-login"
+        >
+        
+        <div class="div-info-login">
+        
+        <img
+        src="/assets/images/GardenHub.svg"
+        alt="GardenHub"
+        class="img-logo-login"
+        >
+        
+        <h2 class="h2-frase">
+        Entre na sua conta
+        </h2>
+        
+        <form
+        class="div-input-login"
+        method="POST"
+        action="/login"
+        >
+        
+        <input
+        type="email"
+        name="email"
+        placeholder="Seu melhor email"
+        class="class-input"
+        maxlength="100"
+        required
+        autocomplete="email"
+        >
+        
+        <div class="div-input-senha-login">
+        
+        <input
+        type="password"
+        name="senha"
+        placeholder="Senha"
+        class="class-input-senha"
+        required
+        autocomplete="current-password"
+        >
+        
+        <button
+        type="button"
+        class="button-view-senha-login"
+        aria-label="Mostrar senha"
+        ></button>
+        
+        </div>
+        
+        <button
+        type="submit"
+        class="a-btn-entrar-login"
+        >
+        <p>Entrar</p>
+        </button>
+        
+        </form>
+        
+        <a
+        href="/esqueceu-senha"
+        class="btn-esqueci-senha"
+        >
+        Esqueceu a senha?
+        </a>
+        
+        <div class="div-criar-conta">
+        
+        <p>Não tem uma conta?</p>
+        
+        <a href="/cadastro">
+        Criar conta
+        </a>
+        
+        </div>
+        
+        </div>
+        
         </section>
-
-        <script src="/login.js" defer></script>
-    `, "Login - GardenHub");
-}
-
-
-
-
-export function cadastro() {
-    return render(`
+        <script src="/pages/login.js" defer></script>
+        
+        `, "Login - GardenHub");
+    }
+    
+    
+    
+    
+    export function cadastro() {
+        return render(`
         <link rel="stylesheet" href="/styles/register.css">
         <link rel="stylesheet" href="/styles/reset.css">
         <section class="section-register">
@@ -570,6 +647,9 @@ export function homePage() {
     return render(`
         <link rel="stylesheet" href="/styles/home.css">
         <link rel="stylesheet" href="/styles/reset.css">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Braah+One&display=swap" rel="stylesheet">
         <script src="../pages/main.js" defer></script>
         <section class="section-home-top">
         <div class="div-navbar">
@@ -1519,6 +1599,28 @@ export function suasPlantas(
                     align-items: flex-start;
                     flex-direction: column;
                 }
+            }
+
+            #proxima-pergunta{
+                background-color: #042a12;
+                color: white;
+                width: 100px;
+                height: 30px;
+                border-radius: 10px;
+                border:none;
+            }
+
+            #voltar-pergunta{
+                background-color: #042a12;
+                color: white;
+                width: 100px;
+                height: 30px;
+                border-radius: 10px;
+                border:none;
+            }
+
+            #fechar-modal-saude{
+                border:none;
             }
 
             /* ========================================
@@ -2895,6 +2997,9 @@ export function explorar(plantas, chave = "", valor = "", recomendadas = []) {
     return render(`
         <link rel="stylesheet" href="/styles/reset.css">
         <link rel="stylesheet" href="/styles/famous.css">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Braah+One&display=swap" rel="stylesheet">
 
         <section class="section-famous-top">
             <div class="section-famous-navbar">
@@ -2952,6 +3057,55 @@ export function explorar(plantas, chave = "", valor = "", recomendadas = []) {
         <section class="section-cards">
             ${cardsTodas || `<p>Nenhuma planta encontrada.</p>`}
         </section>
+
+            <section class="section-footer">
+        <div class="div-img-logo-footer">
+            <a href="/">
+                <img src="../assets/images/img-logo-footer.svg" alt="">
+            </a>
+        </div>
+
+        <div class="div-info-footer">
+            <div class="div-bloco-footer">
+                <h1>Explore</h1>
+                <a href="#redirect-meujardim" class="a-footer">Meu Jardim</a>
+                <a href="#redirect-questionario" class="a-footer">Encontre sua planta</a>
+                <a href="#redirect-lojas-proximas" class="a-footer">Lojas próximas</a>
+                <a href="#redirect-comunidade" class="a-footer">Comunidade</a>
+                <a href="" class="a-footer">Ver perfil</a>
+            </div>
+
+            <div class="div-bloco-footer">
+                <h1>Nossas Redes</h1>
+                <a href="" class="a-redes-footer">
+                    <p class="a-footer">Instagram</p>
+                    <img src="" alt="">
+                </a>
+                <a href="" class="a-redes-footer">
+                    <p class="a-footer">Facebook</p>
+                    <img src="" alt="">
+                </a>
+                <a href="" class="a-redes-footer">
+                    <p class="a-footer">WhatsApp</p>
+                    <img src="" alt="">
+                </a>
+                <a href="" class="a-redes-footer">
+                    <p class="a-footer">Twitter</p>
+                    <img src="" alt="">
+                </a>
+            </div>
+
+            <div class="div-bloco-footer">
+                <h1>Receba atualizações</h1>
+                <p>Cadastre seu email para receber notificações sobre suas plantas e atualizações sobre a nossa plataforma.</p>
+                <div class="div-btn-footer">
+                    <input type="text" name="" id="" placeholder="Seu melhor email" class="input-footer">
+                    <a href="" class="a-enviar-footer">Enviar</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
 
     `, "Explore - GardenHub");
 }
@@ -3357,6 +3511,9 @@ export function feed(posts = [], minhasPlantas = [], usuarioId = null) {
 
         <link rel="stylesheet" href="/styles/reset.css">
         <link rel="stylesheet" href="/styles/feed.css">
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Braah+One&display=swap" rel="stylesheet">
 
 
         <!-- NAVBAR -->
@@ -3710,8 +3867,6 @@ export function perfil(dados = {}) {
             <div class="div-separadora">
 
                 <div class="div-info-perfil">
-
-                    <p class="p-ola-perfil">Olá,</p>
 
                     <p class="p-nome-perfil">
                         ${nome}

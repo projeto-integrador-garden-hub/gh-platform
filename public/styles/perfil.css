@@ -167,6 +167,10 @@ body {
     margin-top: 20px;
 }
 
+#abrir-modal{
+    width: 160px !important;
+}
+
 .div-social-info-perfil {
     height: 300px;
     display: flex;

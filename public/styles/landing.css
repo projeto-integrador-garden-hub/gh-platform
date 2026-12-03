@@ -238,7 +238,6 @@ body {
 
 .p-frase1 {
     font-size: 50px;
-    text-decoration: underline;
     margin-top: 50px;
 }
 
@@ -314,6 +313,7 @@ body {
     background-position: center;
     background-repeat: no-repeat;
     background-size: cover;
+    justify-content: center;
 }
 
 .div-info1-questionario {
