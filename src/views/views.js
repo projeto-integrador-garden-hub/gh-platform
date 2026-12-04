@@ -16,7 +16,21 @@ function render(content, title = "GardenHub") {
     <title>${escapeHTML(title)}</title>
 </head>
 <body>
+    <!-- VLibras -->
+    <div vw class="enabled">
+        <div vw-access-button class="active"></div>
+        <div vw-plugin-wrapper>
+            <div class="vw-plugin-top-wrapper"></div>
+        </div>
+    </div>
+
     ${content}
+
+    <!-- Script do VLibras -->
+    <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+    <script>
+        new window.VLibras.Widget('https://vlibras.gov.br/app');
+    </script>
 </body>
 </html>`;
 }
@@ -994,6 +1008,10 @@ export function suasPlantas(
                1. CONFIGURAÇÕES GERAIS
             ======================================== */
 
+            body{
+                background-color: #f0f4ec;
+            }
+
             .gh-page {
                 max-width: 1100px;
                 margin: 0 auto;
@@ -1020,14 +1038,25 @@ export function suasPlantas(
             }
 
             .gh-page-title{
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                color: #042a12;
-                padding: 25px 0;
-                font-size: 48px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    color: #042a12;
+                    padding: 25px 0;
+                    font-size: 48px;
             }
 
+            .gh-page-subtitle {
+                color: #042a12;
+                font-size: 24px;
+                line-height: 1.3;
+                text-align: center;
+                margin: 0 auto;
+            }
+
+            .gh-highlight {
+                color: #628952;
+            }
 
             /* ========================================
                2. NAVBAR
@@ -1922,6 +1951,11 @@ export function suasPlantas(
 
 
             <h1 class="gh-page-title">Meu Jardim</h1>
+            <p class="gh-page-subtitle">
+                Seu cantinho verde,<br>
+                <span class="gh-highlight">crescendo</span> com você no 
+                <span class="gh-highlight">GardenHub</span>
+            </p>
 
 
             <!-- CADASTRAR PLANTA -->
