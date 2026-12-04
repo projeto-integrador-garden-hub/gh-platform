@@ -259,6 +259,11 @@ export function home() {
             </div>
         </div>
     </section>
+
+    <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+<script>
+  new window.VLibras.Widget('https://vlibras.gov.br/app') position('L');
+</script>
     `);
 }
 
@@ -268,6 +273,13 @@ export function login() {
         <section class="section-login">
         <link rel="stylesheet" href="/styles/login.css">
         <link rel="stylesheet" href="/styles/reset.css">
+
+        <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+<script>
+  new window.VLibras.Widget('https://vlibras.gov.br/app') position('L');
+</script>
+
+
         <img
         src="/assets/images/Rectangle 514.svg"
         alt=""
@@ -363,6 +375,11 @@ export function login() {
         <link rel="stylesheet" href="/styles/register.css">
         <link rel="stylesheet" href="/styles/reset.css">
         <section class="section-register">
+
+        <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+<script>
+  new window.VLibras.Widget('https://vlibras.gov.br/app') position('L');
+</script>
 
             <img
                 src="/assets/images/Rectangle 514.svg"
@@ -466,6 +483,11 @@ export function esqueceuSenha() {
         <link rel="stylesheet" href="/styles/reset.css">
         <link rel="stylesheet" href="/styles/register.css">
 
+        <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+<script>
+  new window.VLibras.Widget('https://vlibras.gov.br/app') position('L');
+</script>
+
         <section class="section-register">
 
             <img
@@ -529,6 +551,11 @@ export function alterarSenha(email = "") {
     return render(`
         <link rel="stylesheet" href="/styles/reset.css">
         <link rel="stylesheet" href="/styles/register.css">
+
+        <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+<script>
+  new window.VLibras.Widget('https://vlibras.gov.br/app') position('L');
+</script>
 
         <section class="section-register">
 
@@ -614,6 +641,11 @@ export function senhaAlterada() {
     return render(`
         <link rel="stylesheet" href="/styles/reset.css">
         <link rel="stylesheet" href="/styles/register.css">
+
+        <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+<script>
+  new window.VLibras.Widget('https://vlibras.gov.br/app') position('L');
+</script>
 
         <section class="section-register">
 
@@ -867,6 +899,19 @@ export function homePage() {
                 </div>
             </div>
         </div>
+
+        <div vw class="enabled">
+  <div vw-access-button class="active"></div>
+  <div vw-plugin-wrapper>
+    <div class="vw-plugin-top-wrapper"></div>
+  </div>
+</div>
+
+<script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+<script>
+  new window.VLibras.Widget('https://vlibras.gov.br/app') position('L');
+</script>
+
     </section>
 <dialog id="modal-questionario" class="modal-questionario">
     <form method="POST" action="/meujardim/pesquisa" class="form-questionario">
@@ -997,6 +1042,11 @@ export function suasPlantas(
     </form>
 </td>
             </tr>
+
+            <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+<script>
+  new window.VLibras.Widget('https://vlibras.gov.br/app') position('L');
+</script>
         `;
     }).join("");
 
@@ -3030,6 +3080,11 @@ export function explorar(plantas, chave = "", valor = "", recomendadas = []) {
                 </div>
             </div>
         </div>
+
+        <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+<script>
+  new window.VLibras.Widget('https://vlibras.gov.br/app') position('L');
+</script>
     `;
 
     const cardsRecomendadas = recomendadas.map(p => montarCard(p, true)).join("");
@@ -3041,6 +3096,11 @@ export function explorar(plantas, chave = "", valor = "", recomendadas = []) {
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Braah+One&display=swap" rel="stylesheet">
+
+        <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+<script>
+  new window.VLibras.Widget('https://vlibras.gov.br/app') position('L');
+</script>
 
         <section class="section-famous-top">
             <div class="section-famous-navbar">
@@ -3866,6 +3926,11 @@ export function perfil(dados = {}) {
         <link rel="stylesheet" href="/styles/reset.css">
         <link rel="stylesheet" href="/styles/perfil.css">
 
+        <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+<script>
+  new window.VLibras.Widget('https://vlibras.gov.br/app') position('L');
+</script>
+
         <!-- CABEÇALHO -->
 
         <section class="section-header-perfil">
@@ -4509,6 +4574,11 @@ export function admin(
             rel="stylesheet"
             href="/styles/admin.css"
         >
+
+        <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+<script>
+  new window.VLibras.Widget('https://vlibras.gov.br/app') position('L');
+</script>
 
 
 
